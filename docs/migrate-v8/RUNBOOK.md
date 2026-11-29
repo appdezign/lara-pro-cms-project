@@ -521,7 +521,7 @@ The site repo tracks `public/assets/admin` and `public/assets/themes/{base,clien
 - **Clear the caches again after the domains move.** Cached widgets (menus, sliders) keep absolute URLs of the host of the request that filled the cache: a check on the staging domain after setting the production `APP_URL` left every menu link on www pointing to the removed staging domain (macgyverbouw). Run `optimize:clear`, `cache:clear`, `responsecache:clear`, `lara:route:cache` once the production domains are on the app.
 - **The non-www → www redirect on Cloudways (no Cloudflare):** the apps run on pure nginx (`.htaccess` has no effect), Cloudways' rewrite rules drop the path and query (confirmed by Cloudways support), and it offers no nginx server block. macgyverbouw has it in the app: global middleware `RedirectToCanonicalHost` (`app/Http/Middleware`, prepended in `bootstrap/app.php`, production only, 301 to `APP_URL` + path + query; test `tests/Feature/RedirectToCanonicalHostTest.php`). Static files on the other host are served by nginx and not redirected. Behind Cloudflare a Redirect Rule does the same (doormode).
 
-- **Updating a migrated site** (the four sites, 2026-11-24; plan `__migrate/_notes/2026-11-24-update-migrated-sites-10-7-25.md`): after the git cleanup a site repo has only its own remote, so composer brings the core and themes, but **project-level changes** (`app/`, `bootstrap/app.php`, `laracms/app/Sitemap/…`, `.gitignore`, tests) must be ported by hand: compare the site's file with the project version it is based on, take the project version and put the site's own changes back on top. Site copies of base views (form views) need the base change too. Rebuild and commit the assets (base CSS changes with base views). Deploy straight to production after a manual Cloudways backup, with a text snapshot before and after (`__migrate/_notes/text_snapshot.py`). On these clones `git flow release start` refuses while `package-lock.json` is modified (create `release/{version}` with git), `release finish` needs a clean tree, `GIT_MERGE_AUTOEDIT=no` and a tag message without spaces; check `gitflow.prefix.versiontag` (anpak had none and tagged `2.0.5`).
+- **Updating a migrated site** (the four sites, 2026-11-24; plan `__migrate/_notes/2026-11-24-update-migrated-sites-10-7-25.md`): after the git cleanup a site repo has only its own remote, so composer brings the core and themes, but **project-level changes** (`app/`, `bootstrap/app.php`, `laracms/app/Sitemap/…`, `.gitignore`, tests) must be ported by hand: compare the site's file with the project version it is based on, take the project version and put the site's own changes back on top. Site copies of base views (form views) need the base change too. Rebuild and commit the assets (base CSS changes with base views). Deploy straight to production after a manual Cloudways backup, with a text snapshot before and after (`__migrate/_notes/text_snapshot.py`). On these clones `git flow release start` refuses while `package-lock.json` is modified (create `release/{version}` with git), `release finish` needs a clean tree, `GIT_MERGE_AUTOEDIT=no` and a tag message without spaces; check `gitflow.prefix.versiontag` (anpak had none and tagged `2.0.5`). **Second round, 2026-11-29: all seven sites to 10.7.35** (plan `__migrate/_notes/2026-11-29-move-and-update-sites-10-7-35.md`; snapshots in `__migrate/_notes/update-10.7.35/`): first the local clones moved to `__lara10_cloudways/_local/{site}10` (Local setup per site), then per site the pins, the site's own version in `composer.json` (gain, hwn and inventiverepair carried the project's), `config/livewire.php` as the project's (10.7.30), and the tooling-only sitemap fix from `v8-migration` (a page item whose page is trashed is left out; ported on top of each site's own rules). Port from `v8-migration` too, not only from `main`: `laracms/app/Sitemap/…` changes there first. Check the site's own copies of base views against the base diff between the two versions (10.7.25 → 10.7.35: only `_search/result/result.blade.php`, which gain already had). A text snapshot of the local update against production first shows content edited in production after go-live (gain's mega-menu widget, hwn's new photo album and renamed news slugs): explain it before the deploy. No test form submissions on live sites (they mail the webmasters, user 2026-11-29): a page save in the admin checks the deploy; a way to test forms on a live site is still open.
 
 ## Sites
 
@@ -530,6 +530,8 @@ The site repo tracks `public/assets/admin` and `public/assets/themes/{base,clien
 v8.2.46 (`anpak8246`, Bootstrap theme `anpak2024`) → Lara CMS 10.7.20 (`anpak1077`; local clone since 2026-11-29 `__lara10_cloudways/_local/anpak10`, `https://anpak10.test`; theme `anpak`). Site repository: `appdezign/anpak-eu`, branch `v10`; staging https://dev.anpak.eu. Plan with every decision and detail: `anpak8246/.ai/plans/2026-11-14-migrate-v8-to-v10.md`; go-live list: `sites/anpak-go-live.md`; inventory: `sites/anpak-inventory.md`.
 
 **Update 2026-11-24:** 2.0.5 on Lara CMS 10.7.25 (from 10.7.22): the form spinner (its own contact-form copy too), the language-aware widget cache, `RedirectToCanonicalHost` (Cloudways' www redirect off), the 10.7.24 sitemap generator (65 URLs), the form mail pages fixed. Anpak was upgraded in place: its v10 database is the former v8 production database `zhgkvpwmcx`. Details: `sites/anpak-go-live.md` (Updates).
+
+**Update 2026-11-29:** 2.0.6 on Lara CMS 10.7.35 (from 10.7.25): `config/livewire.php`, the sitemap without trashed page items; 73 URLs identical before and after the deploy. Details: `sites/anpak-go-live.md` (Updates).
 
 **Time.** Elapsed time between the commits of each step, including waiting for decisions and core releases; the tooling was written during this first site, so the next sites should be much faster.
 
@@ -588,6 +590,8 @@ v8.2.46 (`seerden8246`, Bootstrap 5 "Silicon" theme `seerden`) → Lara CMS 10.7
 
 **Update 2026-11-24:** 1.0.2 on Lara CMS 10.7.25: the form spinner, the language-aware widget cache, `RedirectToCanonicalHost` (Cloudways' www redirect off), the form mail pages fixed; its sitemap generator already was the 10.7.24 version. Details: `sites/seerden-go-live.md` (Updates).
 
+**Update 2026-11-29:** 1.0.3 on Lara CMS 10.7.35 (from 10.7.25): `config/livewire.php`, the sitemap without trashed page items (on top of its own rules); 20 URLs identical before and after. Details: `sites/seerden-go-live.md` (Updates).
+
 **Time.** Elapsed time between the commits of each step, including decisions and breaks.
 
 | Steps | What | Time |
@@ -644,6 +648,8 @@ v8.2.46 (`doormode8246`, Bootstrap 5 theme `doormode`) → Lara CMS 10.7.23 (`do
 
 **Update 2026-11-24:** 1.0.1 on Lara CMS 10.7.25: the form spinner, `RedirectToCanonicalHost` (behind the Cloudflare rule), the 10.7.24 sitemap generator with the site rule (19 URLs, with the blog posts), the form mail pages fixed. Details: `sites/doormode-go-live.md` (Updates).
 
+**Update 2026-11-29:** 1.0.2 on Lara CMS 10.7.35 (from 10.7.25): `config/livewire.php`, the sitemap without trashed page items (on top of `LINKED_ROUTES`); 25 URLs identical before and after. Details: `sites/doormode-go-live.md` (Updates).
+
 **Time.** The whole migration in one day (2026-11-23): setup, inventory and import in the morning, the theme around midday, staging done at 14:00 (including one admin fix), the switch in the evening in about an hour (freeze 16:45, checks done 17:35). Smaller than seerden: 45 v8 views, no earlier v10 theme.
 
 **Results.**
@@ -682,6 +688,8 @@ v8.2.46 (`macgyv8246`, Bootstrap 5 "Silicon" theme `macgyver`) → Lara CMS 10.7
 
 **Update 2026-11-24:** 1.0.1 on Lara CMS 10.7.25: the form spinner (the quote and call-me form views and the call-me modal), `RedirectToCanonicalHost` from the project. Details: `sites/macgyv-go-live.md` (Updates).
 
+**Update 2026-11-29:** 1.0.2 on Lara CMS 10.7.35 (from 10.7.25): `config/livewire.php`, the sitemap without trashed page items (on top of its own rules); 22 URLs identical before and after. Details: `sites/macgyv-go-live.md` (Updates).
+
 **Time.** Setup, inventory, import and the theme on the evening of 2026-11-23 (start ~20:00; site code and assets committed 21:18), staging steps 1–3 that evening, the rest of staging, the 10.7.24 update and the switch on the morning of 2026-11-24 (freeze ~10:20, live and checked ~11:00, the www redirect at 11:00). The theme was a full port from `demo` (no earlier v10 theme).
 
 **Results.**
@@ -716,6 +724,8 @@ v8.2.46 (`macgyv8246`, Bootstrap 5 "Silicon" theme `macgyver`) → Lara CMS 10.7
 ### inventiverepair.nl (fifth site, 2026-11)
 
 v8.2.46 (`invent8246`, theme `inventive`: the fixed 960 px pre-Lara design on Bootstrap 5 / Silicon) → Lara CMS 10.7.34 (`invent10725`; local clone since 2026-11-29 `__lara10_cloudways/_local/invent10`, `https://invent10.test`; theme `inventive`). Site repository: `appdezign/inventiverepair-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since 2026-11-29 on the former staging app (v10.inventiverepair.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `invent8246/.ai/plans/2026-11-24-migrate-v8-to-v10-inventiverepair.md`; go-live list: `sites/invent-go-live.md`; inventory: `sites/invent-inventory.md`; text passes: `invent8246/.ai/plans/inventive-compare/`.
+
+**Update 2026-11-29:** 1.0.1 on Lara CMS 10.7.35 (from 10.7.34): the pins and the site's own version; 62 URLs identical before and after. Details: `sites/invent-go-live.md` (Updates).
 
 **Time.** Setup, inventory, import and the theme on 2026-11-24 (start ~17:05; site code and assets committed 17:56), staging the same evening; the switch, planned for 2026-11-25, waited until 2026-11-29. In between the tooling went to 10.7.29 (nannewijd, gain) and the project to 10.7.33: merged on 2026-11-28, imports again (div lines), staging redeployed; then 10.7.34 (a core fix found on staging, below) and a second redeploy. Switch on 2026-11-29 (final dump 11:10, live and checked before midday).
 
@@ -752,6 +762,8 @@ v8.2.46 (`invent8246`, theme `inventive`: the fixed 960 px pre-Lara design on Bo
 
 v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729`; local clone since 2026-11-29 `__lara10_cloudways/_local/hwn10`, `https://hwn10.test`; theme `hwn`). Site repository: `appdezign/watersportverenigingnannewijd-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the afternoon of 2026-11-27 on the former staging app (v10.watersportverenigingnannewijd.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. The club's mail domain `dehwn.nl` (Microsoft 365, on Cloudflare) is separate. Plan with every decision and detail: `hwn8246/.ai/plans/2026-11-26-migrate-v8-to-v10-hwn.md`; go-live list: `sites/hwn-go-live.md`; inventory: `sites/hwn-inventory.md`.
 
+**Update 2026-11-29:** 1.0.1 on Lara CMS 10.7.35 (from 10.7.29): `config/livewire.php`, the sitemap without trashed page items, the site's own version; the leftover project tags removed from the clone; 64 URLs identical before and after. Details: `sites/hwn-go-live.md` (Updates).
+
 **Time.** Setup, inventory, import and the theme on 2026-11-26 (production dump 19:23, site code and assets committed 21:39), staging on the morning of 2026-11-27 (with the div fix, below), the switch at midday (freeze ~12:30, live and checked ~13:00). The theme was a full port from `demo` (no earlier v10 theme).
 
 **Results.**
@@ -787,6 +799,8 @@ v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729
 ### vereniginggain.nl (seventh site, 2026-11)
 
 v8.2.46 (`gain8246`, theme `gain`) → Lara CMS 10.7.33 (`gain10729`; local clone since 2026-11-29 `__lara10_cloudways/_local/gain10`, `https://gain10.test`; theme `gain`). Site repository: `appdezign/vereniginggain-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-11-28 on the former staging app (v10.vereniginggain.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `gain8246/.ai/plans/2026-11-27-migrate-v8-to-v10-gain.md`; go-live list: `sites/gain-go-live.md`; inventory: `sites/gain-inventory.md`.
+
+**Update 2026-11-29:** 1.0.1 on Lara CMS 10.7.35 (from 10.7.33): `config/livewire.php`, the site's own version; 92 URLs identical before and after. Details: `sites/gain-go-live.md` (Updates).
 
 **Time.** Setup, inventory, import, the custom v8 code and the theme on 2026-11-27 (production dump 14:37), staging that evening; on 2026-11-28 the staging checks, the slug fix, three core releases (10.7.31–10.7.33, see below) and the switch in the evening. The theme was a full port from `demo` (no earlier v10 theme), starting from the v8 theme's own SCSS.
 
