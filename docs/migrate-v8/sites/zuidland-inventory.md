@@ -85,7 +85,7 @@
 | ? | hasMany | ? | location_id | no | yes |
 | ? | hasMany | ? | location_id | no | yes |
 | ? | belongsTo | ? | location_id | no | yes |
-| blog | hasOne | breaking | breaking_id | no | NO |
+| blog | hasOne | breaking | breaking_id | no | yes |
 | breaking | belongsTo | blog | breaking_id | no | yes |
 | area | hasMany | service | area_id | no | yes |
 | service | belongsTo | area | area_id | no | yes |
@@ -123,12 +123,13 @@
 
 | Entity | v10 field | v8 column | Live records | Other records | Added to options by import-entities |
 | --- | --- | --- | --- | --- | --- |
-| larawidget | hook | hook | content_between (7), content_bottom (6), footer1 (1), home1 (1), home2 (1), home3 (1), home4 (1), home5 (1), home6 (1), home7 (1), home8 (1), home9 (1) | content_between (3), content_bottom (4) | content_between |
+| larawidget | align | align | imageleft (7), imageright (2) | imageleft (2), imageright (1) | — |
+| larawidget | hook | hook | content_between (7), content_bottom (6), footer1 (1), home1 (1), home2 (1), home3 (1), home4 (1), home5 (1), home6 (1), home7 (1), home8 (1), home9 (1) | content_between (3), content_bottom (4) | — |
 | larawidget | iconalign | iconalign | — | — | — |
 | larawidget | resource_slug | relentkey | areas (1), blogs (4) | blogs (3), phases (1) | dynamic (get_entity_resources): check the theme |
 | larawidget | resource_term | term | de-zuidlanden (1), gerealiseerde-projecten (1), none (1), toekomstige-ontwikkeling (1), unia (1) | de-klamp (1), phase-de-zuidlanden (1), projecten-in-aanbouw (1), voorzieningen (1) | dynamic (get_entity_terms): check the theme |
 | larawidget | template | template | default (11), footer (1), landing (2) | — | dynamic (get_widget_templates): check the theme |
-| larawidget | type | type | blockimage (7), feature (6), module (5), quote (1), text (2), video (2) | blockimage (2), module (4), text (1) | blockimage, quote, video |
+| larawidget | type | type | blockimage (7), feature (6), module (5), quote (1), text (2), video (2) | blockimage (2), module (4), text (1) | — |
 | cta | hook | hook | — | newsletter1 (1), newsletter2 (1) | — |
 | cta | overlaycolor | overlaycolor | — | brand (2) | — |
 | cta | overlaytransp | overlaytransp | — | — | — |
@@ -137,7 +138,7 @@
 | slider | overlaycolor | overlaycolor | black (5) | — | — |
 | slider | overlaysize | overlaysize | full (5) | — | — |
 | slider | overlaytransp | overlaytransp | — | — | — |
-| slider | textposition | textposition | bottomcenter (5) | — | bottomcenter |
+| slider | textposition | textposition | bottomcenter (5) | — | — |
 | slider | type | type | image (21) | image (4) | — |
 
 ### Front views
@@ -258,22 +259,17 @@
 | # | Finding |
 | --- | --- |
 | 1 | Field type 'intunsigned': the column becomes a signed integer (phase.startyear, phase.endyear). |
-| 2 | Relation type 'hasOne' (blog) has no v10 counterpart. |
-| 3 | larawidget.hook: 'content_between' is used by 7 live record(s) and is not a v10 option; import-entities adds it to widgets.hook. |
-| 4 | larawidget.type: 'blockimage' is used by 7 live record(s) and is not a v10 option; import-entities adds it to widgets.type. |
-| 5 | larawidget.type: 'quote' is used by 1 live record(s) and is not a v10 option; import-entities adds it to widgets.type. |
-| 6 | larawidget.type: 'video' is used by 2 live record(s) and is not a v10 option; import-entities adds it to widgets.type. |
-| 7 | cta.hook: 'newsletter1' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
-| 8 | cta.hook: 'newsletter2' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
-| 9 | cta.type: 'blank' is only used by unpublished or trashed records (2x); not added as an option, the value is imported unchanged. |
-| 10 | slider.textposition: 'bottomcenter' is used by 5 live record(s) and is not a v10 option; import-entities adds it to sliders.textposition. |
-| 11 | 8 media row(s) of 'page' point to a file that is only in page/_archive (the import takes it from there). |
-| 12 | Custom field service.latitude is defined 2 times. |
-| 13 | Custom field service.longitude is defined 2 times. |
-| 14 | Custom field service.address is defined 2 times. |
-| 15 | Custom field service.pcode is defined 2 times. |
-| 16 | Custom field service.city is defined 2 times. |
-| 17 | Custom field service.country is defined 2 times. |
-| 18 | Core content type field larawidget.align (selectone) is the site's own and v10 lacks it; used by 9 live record(s), so import-entities adds it as a custom field. |
+| 2 | Site field settings (v8-fields.php): larawidget.align selectone. |
+| 3 | Site field settings (v8-fields.php): v8 column page.lead becomes the custom field 'intro' (richeditor). |
+| 4 | cta.hook: 'newsletter1' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
+| 5 | cta.hook: 'newsletter2' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
+| 6 | cta.type: 'blank' is only used by unpublished or trashed records (2x); not added as an option, the value is imported unchanged. |
+| 7 | 8 media row(s) of 'page' point to a file that is only in page/_archive (the import takes it from there). |
+| 8 | Custom field service.latitude is defined 2 times. |
+| 9 | Custom field service.longitude is defined 2 times. |
+| 10 | Custom field service.address is defined 2 times. |
+| 11 | Custom field service.pcode is defined 2 times. |
+| 12 | Custom field service.city is defined 2 times. |
+| 13 | Custom field service.country is defined 2 times. |
 
-18 finding(s): see the last section.
+13 finding(s): see the last section.

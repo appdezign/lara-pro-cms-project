@@ -18,7 +18,7 @@ class V8Inventory
     /**
      * The relation types of v10 (EntityRelationForm).
      */
-    private const V10_RELATION_TYPES = ['belongsTo', 'hasMany'];
+    private const V10_RELATION_TYPES = ['belongsTo', 'hasMany', 'hasOne'];
 
     /** @var list<string> */
     private array $findings = [];

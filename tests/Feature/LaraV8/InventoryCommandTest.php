@@ -54,6 +54,18 @@ class InventoryCommandTest extends TestCase
         }
     }
 
+    public function test_relation_types_the_v10_builder_offers_are_not_findings(): void
+    {
+        // EntityRelationForm offers hasOne and hasMany (with belongsTo on the other side); zuidland: blog hasOne breaking
+        $inventory = new V8Inventory($this->source);
+        $inventory->sections();
+        $findings = collect($inventory->findings());
+
+        foreach (['hasOne', 'hasMany', 'belongsTo'] as $type) {
+            $this->assertFalse($findings->contains(fn (string $finding): bool => str_contains($finding, "Relation type '{$type}'")), "{$type} is a v10 relation type.");
+        }
+    }
+
     public function test_system_screens_are_not_listed_as_content_types(): void
     {
         $contentKeys = collect($this->section('Content types')['rows'])->pluck(0);
