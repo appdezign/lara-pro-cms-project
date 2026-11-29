@@ -164,6 +164,7 @@ class ContentImporter
         $withoutOwner = in_array('user_id', $v10Columns, true) && ! in_array('user_id', $map, true);
         $ownerless = 0;
         $defaultTemplates = 0;
+        $defaultGroups = [];
         $shortcodeRows = [];
         $divRows = [];
         $imageFields = array_values(array_intersect(SiteFields::imageFields($key), $map));
@@ -238,7 +239,18 @@ class ContentImporter
                 $defaultTemplates++;
             }
 
+            // a page without a v8 group (zuidland: four "Project Index Block" pages from 2019) breaks the
+            // group filter of the admin Pages list (a NULL option label): it is a page
+            if ($key === 'page' && array_key_exists('cgroup', $row) && V8Source::isEmpty($row['cgroup'])) {
+                $row['cgroup'] = 'page';
+                $defaultGroups[] = $row['id'];
+            }
+
             $rows->push($row);
+        }
+
+        if ($defaultGroups !== []) {
+            $this->add('info', $key, count($defaultGroups).' page(s) without a v8 group get the group \'page\' (the admin Pages list filters on it): '.implode(', ', $defaultGroups).'.');
         }
 
         if ($defaultTemplates > 0) {

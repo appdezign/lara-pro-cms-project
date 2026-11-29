@@ -519,7 +519,9 @@ class FixtureImportTest extends TestCase
 
         $pages = DB::table('lara_content_pages')->orderBy('id')->get()->keyBy('id');
 
-        $this->assertSame([19, 1125, 1126, 1127, 2001, 2002], $pages->keys()->all(), 'v8 pages replace the essential pages (--fresh).');
+        $this->assertSame([19, 1125, 1126, 1127, 2001, 2002, 2003], $pages->keys()->all(), 'v8 pages replace the essential pages (--fresh).');
+        $this->assertSame('page', $pages[2003]->cgroup, 'A page without a v8 group is a page (the admin Pages list filters on the group).');
+        $this->assertTrue(collect(self::$contentReport)->contains(fn (array $line): bool => $line['level'] === 'info' && str_contains($line['message'], "1 page(s) without a v8 group get the group 'page'")));
         $this->assertSame('v8fxbooks-index-module-nl', $pages[2001]->slug, 'v10 finds a module page by the resource slug in its slug.');
         $this->assertSame('v8fxforms-email-nl', $pages[2002]->slug, 'v10 finds a form\'s mail page by the resource slug, and creates an empty one otherwise.');
         $this->assertSame('standard', $pages[2002]->template, 'A page without a v8 template gets the standard one (v10\'s page form requires one).');

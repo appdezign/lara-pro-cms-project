@@ -585,7 +585,9 @@ INSERT INTO `lara_content_pages` (`id`, `user_id`, `language_parent`, `language`
 (1127, 2, NULL, 'nl', 'Overzicht', 'fxlanding', 0, NULL, 'overzicht', 0, NULL, '<p>Tekst</p>\n<div><strong>Gastheer<br /></strong>Jan Pit</div>\n<div>Telefoon: 06-12345678&nbsp;</div>\n<div>&nbsp;</div>', '2023-01-01 10:00:00', '2024-01-01 10:00:00', 0, '2023-01-01 10:00:00', 0, 'page', NULL),
 (2001, 2, NULL, 'nl', 'Onze boeken', 'standard', 0, NULL, 'v8fxbook-index-module-nl', 0, NULL, '<p>Intro van de boekenlijst</p>', '2023-01-01 10:00:00', '2024-01-01 10:00:00', 1, '2023-01-01 10:00:00', 0, 'module', NULL),
 -- A form's mail page: v10 finds it by the resource slug (macgyverbouw); no template (v10 gives it 'standard').
-(2002, 2, NULL, 'nl', 'Aanvraag via de website', NULL, 0, NULL, 'v8fxform-email-nl', 0, NULL, NULL, '2023-01-01 10:00:00', '2024-01-01 10:00:00', 1, '2023-01-01 10:00:00', 0, 'email', NULL);
+(2002, 2, NULL, 'nl', 'Aanvraag via de website', NULL, 0, NULL, 'v8fxform-email-nl', 0, NULL, NULL, '2023-01-01 10:00:00', '2024-01-01 10:00:00', 1, '2023-01-01 10:00:00', 0, 'email', NULL),
+-- A page without a group (zuidland: "Project Index Block"): the admin Pages list filters on cgroup.
+(2003, 2, NULL, 'nl', 'Index Block', NULL, 0, NULL, 'v8fxbook-index-block-nl', 0, NULL, NULL, '2023-01-01 10:00:00', '2024-01-01 10:00:00', 1, '2023-01-01 10:00:00', 0, NULL, NULL);
 
 UPDATE `lara_content_pages` SET `subtitle` = 'Welkom bij de boeken' WHERE `id` = 19;
 
