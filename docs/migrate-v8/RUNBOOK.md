@@ -30,6 +30,8 @@ Claude then sets up, in this order, and reports before the import starts (keys, 
 | v10 target (Herd, PHP 8.4; Claude) | `__migrate/seerden10723`, db `v10_seerden` |
 | deploy files (Claude) | `__migrate/seerden-deploy/` |
 
+**After go-live the local clone moves** to `__cloudways/__lara10_cloudways/_local/{site}10` (the user's place for local site repos, served by Herd as `https://{site}10.test`; user, 2026-11-29): `herd unlink {old name}`, move the folder, `herd secure {site}10` and `herd isolate 8.4`, `.env` `APP_URL=https://{site}10.test` and the `LARA_V8_*` block removed, `rm public/storage && php artisan storage:link` (the link is absolute), caches and `lara:route:cache`; then every menu URL, the admin, the log and an image. The v8 working copy `__migrate/{site}8246` (with the plan and the text-pass scripts) and the `v8_{site}` snapshot database stay.
+
 The v8 reference site is for clicking through the old site and admin. Its database changes as soon as it is used, so the import never reads from it; it reads from the snapshot.
 
 ### 1. v10 target
@@ -525,7 +527,7 @@ The site repo tracks `public/assets/admin` and `public/assets/themes/{base,clien
 
 ### anpak.eu (first site, 2026-11)
 
-v8.2.46 (`anpak8246`, Bootstrap theme `anpak2024`) → Lara CMS 10.7.20 (`anpak1077`, theme `anpak`). Site repository: `appdezign/anpak-eu`, branch `v10`; staging https://dev.anpak.eu. Plan with every decision and detail: `anpak8246/.ai/plans/2026-11-14-migrate-v8-to-v10.md`; go-live list: `sites/anpak-go-live.md`; inventory: `sites/anpak-inventory.md`.
+v8.2.46 (`anpak8246`, Bootstrap theme `anpak2024`) → Lara CMS 10.7.20 (`anpak1077`; local clone since 2026-11-29 `__lara10_cloudways/_local/anpak10`, `https://anpak10.test`; theme `anpak`). Site repository: `appdezign/anpak-eu`, branch `v10`; staging https://dev.anpak.eu. Plan with every decision and detail: `anpak8246/.ai/plans/2026-11-14-migrate-v8-to-v10.md`; go-live list: `sites/anpak-go-live.md`; inventory: `sites/anpak-inventory.md`.
 
 **Update 2026-11-24:** 2.0.5 on Lara CMS 10.7.25 (from 10.7.22): the form spinner (its own contact-form copy too), the language-aware widget cache, `RedirectToCanonicalHost` (Cloudways' www redirect off), the 10.7.24 sitemap generator (65 URLs), the form mail pages fixed. Anpak was upgraded in place: its v10 database is the former v8 production database `zhgkvpwmcx`. Details: `sites/anpak-go-live.md` (Updates).
 
@@ -582,7 +584,7 @@ For a next site with the tooling in place, plan roughly: 1–3 h for the import 
 
 ### seerdencommunicatie.nl (second site, 2026-11)
 
-v8.2.46 (`seerden8246`, Bootstrap 5 "Silicon" theme `seerden`) → Lara CMS 10.7.23 (`seerden10723`, theme `seerden`). Site repository: `appdezign/seerdencommunicatie-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since 2026-11-20 on the former staging app (dev.seerdencommunicatie.nl, now removed). Plan with every decision and detail: `seerden8246/.ai/plans/2026-11-18-migrate-v8-to-v10.md`; go-live list: `sites/seerden-go-live.md`; inventory: `sites/seerden-inventory.md`.
+v8.2.46 (`seerden8246`, Bootstrap 5 "Silicon" theme `seerden`) → Lara CMS 10.7.23 (`seerden10723`; local clone since 2026-11-29 `__lara10_cloudways/_local/seerden10`, `https://seerden10.test`; theme `seerden`). Site repository: `appdezign/seerdencommunicatie-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since 2026-11-20 on the former staging app (dev.seerdencommunicatie.nl, now removed). Plan with every decision and detail: `seerden8246/.ai/plans/2026-11-18-migrate-v8-to-v10.md`; go-live list: `sites/seerden-go-live.md`; inventory: `sites/seerden-inventory.md`.
 
 **Update 2026-11-24:** 1.0.2 on Lara CMS 10.7.25: the form spinner, the language-aware widget cache, `RedirectToCanonicalHost` (Cloudways' www redirect off), the form mail pages fixed; its sitemap generator already was the 10.7.24 version. Details: `sites/seerden-go-live.md` (Updates).
 
@@ -638,7 +640,7 @@ With the tooling in place the import took about 2 hours, including four tooling 
 
 ### doormode.nl (third site, 2026-11)
 
-v8.2.46 (`doormode8246`, Bootstrap 5 theme `doormode`) → Lara CMS 10.7.23 (`doormode10723`, theme `doormode`). Site repository: `appdezign/doormode-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-11-23 on the former staging app (v10.doormode.nl, now removed); behind **Cloudflare** (proxy, SSL mode Full). Plan with every decision and detail: `doormode8246/.ai/plans/2026-11-23-migrate-v8-to-v10.md`; go-live list: `sites/doormode-go-live.md`; inventory: `sites/doormode-inventory.md`.
+v8.2.46 (`doormode8246`, Bootstrap 5 theme `doormode`) → Lara CMS 10.7.23 (`doormode10723`; local clone since 2026-11-29 `__lara10_cloudways/_local/doormode10`, `https://doormode10.test`; theme `doormode`). Site repository: `appdezign/doormode-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-11-23 on the former staging app (v10.doormode.nl, now removed); behind **Cloudflare** (proxy, SSL mode Full). Plan with every decision and detail: `doormode8246/.ai/plans/2026-11-23-migrate-v8-to-v10.md`; go-live list: `sites/doormode-go-live.md`; inventory: `sites/doormode-inventory.md`.
 
 **Update 2026-11-24:** 1.0.1 on Lara CMS 10.7.25: the form spinner, `RedirectToCanonicalHost` (behind the Cloudflare rule), the 10.7.24 sitemap generator with the site rule (19 URLs, with the blog posts), the form mail pages fixed. Details: `sites/doormode-go-live.md` (Updates).
 
@@ -676,7 +678,7 @@ v8.2.46 (`doormode8246`, Bootstrap 5 theme `doormode`) → Lara CMS 10.7.23 (`do
 
 ### macgyverbouw.nl (fourth site, 2026-11)
 
-v8.2.46 (`macgyv8246`, Bootstrap 5 "Silicon" theme `macgyver`) → Lara CMS 10.7.24 (`macgyv10723`, theme `macgyver`). Site repository: `appdezign/macgyverbouw-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the morning of 2026-11-24 on the former staging app (v10.macgyverbouw.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `macgyv8246/.ai/plans/2026-11-23-migrate-v8-to-v10-macgyverbouw.md`; go-live list: `sites/macgyv-go-live.md`; inventory: `sites/macgyv-inventory.md`.
+v8.2.46 (`macgyv8246`, Bootstrap 5 "Silicon" theme `macgyver`) → Lara CMS 10.7.24 (`macgyv10723`; local clone since 2026-11-29 `__lara10_cloudways/_local/macgyv10`, `https://macgyv10.test`; theme `macgyver`). Site repository: `appdezign/macgyverbouw-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the morning of 2026-11-24 on the former staging app (v10.macgyverbouw.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `macgyv8246/.ai/plans/2026-11-23-migrate-v8-to-v10-macgyverbouw.md`; go-live list: `sites/macgyv-go-live.md`; inventory: `sites/macgyv-inventory.md`.
 
 **Update 2026-11-24:** 1.0.1 on Lara CMS 10.7.25: the form spinner (the quote and call-me form views and the call-me modal), `RedirectToCanonicalHost` from the project. Details: `sites/macgyv-go-live.md` (Updates).
 
@@ -713,7 +715,7 @@ v8.2.46 (`macgyv8246`, Bootstrap 5 "Silicon" theme `macgyver`) → Lara CMS 10.7
 
 ### inventiverepair.nl (fifth site, 2026-11)
 
-v8.2.46 (`invent8246`, theme `inventive`: the fixed 960 px pre-Lara design on Bootstrap 5 / Silicon) → Lara CMS 10.7.34 (`invent10725`, theme `inventive`). Site repository: `appdezign/inventiverepair-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since 2026-11-29 on the former staging app (v10.inventiverepair.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `invent8246/.ai/plans/2026-11-24-migrate-v8-to-v10-inventiverepair.md`; go-live list: `sites/invent-go-live.md`; inventory: `sites/invent-inventory.md`; text passes: `invent8246/.ai/plans/inventive-compare/`.
+v8.2.46 (`invent8246`, theme `inventive`: the fixed 960 px pre-Lara design on Bootstrap 5 / Silicon) → Lara CMS 10.7.34 (`invent10725`; local clone since 2026-11-29 `__lara10_cloudways/_local/invent10`, `https://invent10.test`; theme `inventive`). Site repository: `appdezign/inventiverepair-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since 2026-11-29 on the former staging app (v10.inventiverepair.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `invent8246/.ai/plans/2026-11-24-migrate-v8-to-v10-inventiverepair.md`; go-live list: `sites/invent-go-live.md`; inventory: `sites/invent-inventory.md`; text passes: `invent8246/.ai/plans/inventive-compare/`.
 
 **Time.** Setup, inventory, import and the theme on 2026-11-24 (start ~17:05; site code and assets committed 17:56), staging the same evening; the switch, planned for 2026-11-25, waited until 2026-11-29. In between the tooling went to 10.7.29 (nannewijd, gain) and the project to 10.7.33: merged on 2026-11-28, imports again (div lines), staging redeployed; then 10.7.34 (a core fix found on staging, below) and a second redeploy. Switch on 2026-11-29 (final dump 11:10, live and checked before midday).
 
@@ -748,7 +750,7 @@ v8.2.46 (`invent8246`, theme `inventive`: the fixed 960 px pre-Lara design on Bo
 
 ### watersportverenigingnannewijd.nl (sixth site, 2026-11)
 
-v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729`, theme `hwn`). Site repository: `appdezign/watersportverenigingnannewijd-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the afternoon of 2026-11-27 on the former staging app (v10.watersportverenigingnannewijd.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. The club's mail domain `dehwn.nl` (Microsoft 365, on Cloudflare) is separate. Plan with every decision and detail: `hwn8246/.ai/plans/2026-11-26-migrate-v8-to-v10-hwn.md`; go-live list: `sites/hwn-go-live.md`; inventory: `sites/hwn-inventory.md`.
+v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729`; local clone since 2026-11-29 `__lara10_cloudways/_local/hwn10`, `https://hwn10.test`; theme `hwn`). Site repository: `appdezign/watersportverenigingnannewijd-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the afternoon of 2026-11-27 on the former staging app (v10.watersportverenigingnannewijd.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. The club's mail domain `dehwn.nl` (Microsoft 365, on Cloudflare) is separate. Plan with every decision and detail: `hwn8246/.ai/plans/2026-11-26-migrate-v8-to-v10-hwn.md`; go-live list: `sites/hwn-go-live.md`; inventory: `sites/hwn-inventory.md`.
 
 **Time.** Setup, inventory, import and the theme on 2026-11-26 (production dump 19:23, site code and assets committed 21:39), staging on the morning of 2026-11-27 (with the div fix, below), the switch at midday (freeze ~12:30, live and checked ~13:00). The theme was a full port from `demo` (no earlier v10 theme).
 
@@ -784,7 +786,7 @@ v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729
 
 ### vereniginggain.nl (seventh site, 2026-11)
 
-v8.2.46 (`gain8246`, theme `gain`) → Lara CMS 10.7.33 (`gain10729`, theme `gain`). Site repository: `appdezign/vereniginggain-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-11-28 on the former staging app (v10.vereniginggain.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `gain8246/.ai/plans/2026-11-27-migrate-v8-to-v10-gain.md`; go-live list: `sites/gain-go-live.md`; inventory: `sites/gain-inventory.md`.
+v8.2.46 (`gain8246`, theme `gain`) → Lara CMS 10.7.33 (`gain10729`; local clone since 2026-11-29 `__lara10_cloudways/_local/gain10`, `https://gain10.test`; theme `gain`). Site repository: `appdezign/vereniginggain-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-11-28 on the former staging app (v10.vereniginggain.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `gain8246/.ai/plans/2026-11-27-migrate-v8-to-v10-gain.md`; go-live list: `sites/gain-go-live.md`; inventory: `sites/gain-inventory.md`.
 
 **Time.** Setup, inventory, import, the custom v8 code and the theme on 2026-11-27 (production dump 14:37), staging that evening; on 2026-11-28 the staging checks, the slug fix, three core releases (10.7.31–10.7.33, see below) and the switch in the evening. The theme was a full port from `demo` (no earlier v10 theme), starting from the v8 theme's own SCSS.
 
