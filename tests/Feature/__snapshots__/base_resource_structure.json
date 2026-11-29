@@ -6,7 +6,6 @@
                 "publish",
                 "publish_from",
                 "title",
-                "seo.score",
                 "has_images",
                 "has_documents",
                 "has_videos",
@@ -296,7 +295,6 @@
                 "publish_from",
                 "menuroute",
                 "title",
-                "seo.score",
                 "has_images",
                 "has_documents",
                 "has_videos",
@@ -484,7 +482,6 @@
                 "publish",
                 "publish_from",
                 "title",
-                "seo.score",
                 "has_images",
                 "terms"
             ],

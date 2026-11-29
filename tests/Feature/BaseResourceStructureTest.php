@@ -34,6 +34,10 @@ class BaseResourceStructureTest extends TestCase
     {
         parent::setUp();
 
+        // the shipped default (core config/lara-admin.php), not the git-ignored local config:
+        // the SEO score column is hidden by default since 2026-11-28 (core 5d51bf0)
+        config(['lara-admin.filarank.show_in_table' => false]);
+
         $user = User::where('name', 'admin')->first();
 
         if (! $user) {
