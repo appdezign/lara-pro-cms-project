@@ -722,7 +722,8 @@ class FixtureImportTest extends TestCase
         $entity = fn (string $slug): int => (int) Entity::where('resource_slug', $slug)->value('id');
         $view = fn (string $slug, string $method): int => (int) DB::table('lara_resource_entity_views')->where('entity_id', $entity($slug))->where('method', $method)->orderBy('id')->value('id');
 
-        $this->assertSame([$entity('v8fxbooks'), $view('v8fxbooks', 'index'), 12], [(int) $items[3]->entity_id, (int) $items[3]->entity_view_id, (int) $items[3]->tag_id]);
+        $this->assertSame([$entity('v8fxbooks'), $view('v8fxbooks', 'index'), 12], [(int) $items[3]->entity_id, (int) $items[3]->entity_view_id, (int) $items[3]->tag_id], 'v8 view 3 is the event index: the item gets its own entity\'s index view.');
+        $this->assertTrue(collect(self::$menuReport)->contains(fn (array $line): bool => $line['level'] === 'warning' && str_contains($line['message'], "Menu item 3 'Romans': v8 view 3 belongs to another content type; the item's own 'index' view is used.")));
         $this->assertSame([$entity('v8fxforms'), $view('v8fxforms', 'form')], [(int) $items[4]->entity_id, (int) $items[4]->entity_view_id]);
 
         $standard = (int) DB::table('lara_resource_entity_views')->where('entity_id', $entity('pages'))->where('template', 'standard')->value('id');

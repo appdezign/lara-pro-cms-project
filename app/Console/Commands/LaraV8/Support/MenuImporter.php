@@ -109,7 +109,15 @@ class MenuImporter
                 $entityId = $item->entity_id ? ($entities[$item->entity_id] ?? null) : null;
                 // the page template only for page items: the object_id of an entity or tag item is no page id
                 $pageTemplate = $item->type === 'page' ? ($pageTemplates[$item->object_id] ?? null) : null;
-                $viewId = $item->entity_view_id ? $this->viewId($views, (int) $item->entity_view_id, $pageTemplate) : null;
+                $viewId = $item->entity_view_id ? $this->viewId($views, (int) $item->entity_view_id, $pageTemplate, $entityId) : null;
+
+                // v8 builds an entity item's route from the item's entity and the view's method, so a view
+                // of another entity still worked there (zuidland: area items on location's index view)
+                $viewEntity = $item->entity_view_id ? ($views[(int) $item->entity_view_id][3] ?? null) : null;
+
+                if ($viewId !== null && $item->entity_id && $viewEntity !== null && (int) $viewEntity !== (int) $item->entity_id) {
+                    $this->add('warning', 'menu items', "Menu item {$item->id} '{$item->title}': v8 view {$item->entity_view_id} belongs to another content type; the item's own '{$views[(int) $item->entity_view_id][1]}' view is used.");
+                }
 
                 if ($item->entity_id && $entityId === null) {
                     $this->add('warning', 'menu items', "Menu item {$item->id} '{$item->title}': v8 entity {$item->entity_id} has no v10 entity.");
@@ -271,37 +279,41 @@ class MenuImporter
     }
 
     /**
-     * v8 view id => [v10 entity id, method, filename].
+     * v8 view id => [v10 entity id (null when the entity is not built), method, filename, v8 entity id].
      *
      * @param  array<int, int>  $entities
-     * @return array<int, array{0: int, 1: string, 2: string}>
+     * @return array<int, array{0: int|null, 1: string, 2: string, 3: int}>
      */
     private function viewMap(array $entities): array
     {
         $map = [];
 
         foreach ($this->source->connection()->table('lara_ent_entity_views')->get() as $view) {
-            if (isset($entities[(int) $view->entity_id])) {
-                $map[(int) $view->id] = [$entities[(int) $view->entity_id], $view->method, $view->filename];
-            }
+            $map[(int) $view->id] = [$entities[(int) $view->entity_id] ?? null, $view->method, $view->filename, (int) $view->entity_id];
         }
 
         return $map;
     }
 
     /**
-     * The v10 view of a v8 view: same entity, method and filename; for a page with several
-     * show views (templates) the one with the page's template.
+     * The v10 view of a v8 view: the item's entity (else the view's own), the view's method and
+     * filename; for a page with several show views (templates) the one with the page's template.
      *
-     * @param  array<int, array{0: int, 1: string, 2: string}>  $views
+     * @param  array<int, array{0: int|null, 1: string, 2: string, 3: int}>  $views
      */
-    private function viewId(array $views, int $v8ViewId, ?string $pageTemplate): ?int
+    private function viewId(array $views, int $v8ViewId, ?string $pageTemplate, ?int $itemEntityId = null): ?int
     {
         if (! isset($views[$v8ViewId])) {
             return null;
         }
 
-        [$entityId, $method, $filename] = $views[$v8ViewId];
+        [$viewEntityId, $method, $filename] = $views[$v8ViewId];
+        $entityId = $itemEntityId ?? $viewEntityId;
+
+        if ($entityId === null) {
+            return null;
+        }
+
         // the v10 views, read once: entity id#method => views
         $this->v10Views ??= EntityView::orderBy('id')->get()->groupBy(fn (EntityView $view): string => $view->entity_id.'#'.$view->method)->all();
         $candidates = $this->v10Views[$entityId.'#'.$method] ?? collect();

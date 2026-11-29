@@ -855,10 +855,11 @@ INSERT INTO `lara_ent_entity_views` (`id`, `entity_id`, `title`, `method`, `file
 INSERT INTO `lara_menu_menus` (`id`, `title`, `slug`, `slug_lock`) VALUES
 (1, 'Main', 'main', 1), (2, 'Footer', 'footer', 0);
 
+-- Item 3 (a book item) points to the event index view (3): v8 uses the item's entity and the view's method (zuidland: area items on location's index view).
 INSERT INTO `lara_menu_menu_items` (`id`, `language`, `menu_id`, `title`, `slug`, `slug_lock`, `type`, `tag_id`, `route`, `routename`, `route_has_auth`, `entity_id`, `entity_view_id`, `object_id`, `url`, `locked_by_admin`, `publish`, `parent_id`, `lft`, `rgt`, `depth`) VALUES
 (1, 'nl', 1, 'Home', 'home', 0, 'page', NULL, NULL, 'special.home.show', 0, 1, 6, 19, NULL, 0, 1, NULL, 1, 8, NULL),
 (2, 'nl', 1, 'Boeken', 'boeken', 0, 'entity', NULL, 'boeken', 'entitytag.v8fxbook.index', 0, 101, 1, NULL, NULL, 0, 1, 1, 2, 5, 1),
-(3, 'nl', 1, 'Romans', 'romans', 0, 'entity', 12, 'boeken/romans', 'entitytag.v8fxbook.index', 0, 101, 1, NULL, NULL, 0, 1, 2, 3, 4, 2),
+(3, 'nl', 1, 'Romans', 'romans', 0, 'entity', 12, 'boeken/romans', 'entitytag.v8fxbook.index', 0, 101, 3, NULL, NULL, 0, 1, 2, 3, 4, 2),
 (4, 'nl', 1, 'Contact', 'contact', 0, 'form', NULL, 'contact', 'form.v8fxform.form', 0, 103, 5, NULL, NULL, 0, 1, 1, 6, 7, 1),
 (5, 'nl', 2, 'Footer', 'footer', 0, 'root', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, 0, 1, NULL, 1, 10, NULL),
 (6, 'nl', 2, 'Arbeidshygiëne', 'arbeidshygiene', 0, 'page', NULL, 'arbeidshygiene', 'entity.page.show.1125', 0, 1, 6, 1125, NULL, 0, 0, 5, 2, 3, 1),
