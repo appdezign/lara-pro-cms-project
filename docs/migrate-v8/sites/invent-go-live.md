@@ -135,3 +135,7 @@ Switch log (2026-11-29, guided):
 - Contact form: the v10 fields with v8's layout and button; the required-field marker text "* = verplicht veld" as live.
 - The six partner detail pages answer 200 with the v10 view (live: 500); nothing links to them.
 - The site keeps v8's fixed 960 px layout (no mobile layout, as live). The cookie banner is v10's consent plugin.
+
+## Updates
+
+- **1.0.1, Lara CMS 10.7.35 (2026-11-29):** the three packages pinned to 10.7.35, site version 1.0.1, the duplicate `/public/sitemap.xml` line removed from `.gitignore`. Release `v1.0.1` (`main` `a05f386`); deployed (manual backup, Pull, `composer install`, 0 pending migrations, caches, sitemap). Checked: admin 10.7.35; 62 URLs identical to the snapshot before the update (`__migrate/_notes/update-10.7.35/invent-compare.md`); sitemap 70 www URLs; the www redirect keeps path and query; the contact form with both mails, Contactgegevens saved with its related "Contactformulier" (user). Local clone now `__lara10_cloudways/_local/invent10`.
