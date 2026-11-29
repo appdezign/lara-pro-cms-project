@@ -128,3 +128,7 @@ The switch:
 - The classicform "Ligplaatsen" (11 entries, last 2019; only in an unpublished menu item) and the 8 `app` types are not migrated; their data stays in the v8 database.
 - The home page shows the unpublished CTA "Welkom bij De HWN" and not the published CTA 99 (as live: the CTA widget takes the first CTA of its hook).
 - The cookie banner is v10's consent plugin.
+
+## Updates
+
+- **1.0.1, Lara CMS 10.7.35 (2026-11-29):** the three packages pinned to 10.7.35 (from 10.7.29), site version 1.0.1 (was the project's 10.7.29), `config/livewire.php` as the project's (10.7.30), the sitemap leaves out a page item whose page is trashed. Release `v1.0.1` (`main` `da9b0c8`); deployed (manual backup, Pull, `composer install`, 0 pending migrations, caches, sitemap). Checked: admin 10.7.35; 64 URLs identical to the snapshot before the update (`__migrate/_notes/update-10.7.35/hwn-compare.md`); sitemap 513 www URLs; the www redirect keeps path and query; a page saved (user). No test form submission (user: not on live sites any more). Local clone now `__lara10_cloudways/_local/hwn10`; the leftover project tags were removed from it.
