@@ -502,10 +502,10 @@ CREATE TABLE `lara_content_v8fxbooks` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
+-- No user_id: an older v8 content type without an owner column (zuidland's coordinates); v10 requires one.
 CREATE TABLE `lara_content_v8fxevents` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `v8fxbook_id` bigint(20) unsigned DEFAULT NULL,
-  `user_id` bigint(20) unsigned NOT NULL,
   `language_parent` bigint(20) unsigned DEFAULT NULL,
   `language` varchar(255) DEFAULT NULL,
   `title` varchar(255) DEFAULT NULL,
@@ -570,8 +570,8 @@ UPDATE `lara_content_v8fxbooks` SET `introtext` = '<p>Inleiding</p>', `secretkey
 UPDATE `lara_content_v8fxbooks` SET `secretkey` = 'qrstuvwxyzabcdef', `picture` = '1' WHERE `id` = 2;
 
 -- Event 1 points to a book that does not exist (reported after the import).
-INSERT INTO `lara_content_v8fxevents` (`id`, `v8fxbook_id`, `user_id`, `language`, `title`, `startdate`, `slug`, `created_at`, `updated_at`, `publish`, `position`) VALUES
-(1, 999, 2, 'nl', 'Lezing', '2024-05-01', 'lezing', '2024-04-01 10:00:00', '2024-04-01 10:00:00', 1, 0);
+INSERT INTO `lara_content_v8fxevents` (`id`, `v8fxbook_id`, `language`, `title`, `startdate`, `slug`, `created_at`, `updated_at`, `publish`, `position`) VALUES
+(1, 999, 'nl', 'Lezing', '2024-05-01', 'lezing', '2024-04-01 10:00:00', '2024-04-01 10:00:00', 1, 0);
 
 -- The v8 form title is a copy of the name; v10 forms have no title.
 INSERT INTO `lara_form_v8fxforms` (`id`, `title`, `name`, `email`, `comment`, `agree`, `created_at`, `updated_at`, `ipaddress`) VALUES

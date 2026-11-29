@@ -18,7 +18,7 @@ use Throwable;
  * - Columns: V8Map::contentColumn() (core renames, page lead → body2, geolocation parts → geo_*).
  * - Values: core values translated (V8Map::coreValue()), '' → null in custom fields,
  *   record locks dropped, a user_id of a missing user → the v8 admin (or, when that user was
- *   not imported, the first v10 superadmin).
+ *   not imported, the first v10 superadmin); so does every row of a v8 table without user_id.
  * - Rerunnable: only rows that differ are written. v10 rows that v8 does not have are
  *   reported, and removed with $fresh (e.g. the pages of the essential seed).
  *
@@ -160,6 +160,9 @@ class ContentImporter
         $contentKeys = $this->source->contentEntities()->pluck('entity_key')->all();
         $rows = collect();
         $reassigned = 0;
+        // an older v8 content type without an owner column (zuidland's coordinates); v10 requires one
+        $withoutOwner = in_array('user_id', $v10Columns, true) && ! in_array('user_id', $map, true);
+        $ownerless = 0;
         $defaultTemplates = 0;
         $shortcodeRows = [];
         $divRows = [];
@@ -216,7 +219,10 @@ class ContentImporter
                 $row[$v10Column] = $value;
             }
 
-            if (array_key_exists('user_id', $row) && ! in_array((int) $row['user_id'], $users, true)) {
+            if ($withoutOwner) {
+                $row['user_id'] = $fallbackUser;
+                $ownerless++;
+            } elseif (array_key_exists('user_id', $row) && ! in_array((int) $row['user_id'], $users, true)) {
                 $row['user_id'] = $fallbackUser;
                 $reassigned++;
             }
@@ -262,6 +268,10 @@ class ContentImporter
 
         if ($reassigned > 0) {
             $this->add('warning', $key, "{$reassigned} row(s) belonged to a v8 user that no longer exists; assigned to user {$fallbackUser}.");
+        }
+
+        if ($ownerless > 0) {
+            $this->add('info', $key, "{$v8Table} has no user_id; {$ownerless} row(s) assigned to user {$fallbackUser} (v10 requires an owner).");
         }
 
         if ($key === 'page') {

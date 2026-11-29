@@ -502,6 +502,14 @@ class FixtureImportTest extends TestCase
         $this->assertSame(2, (int) $two->user_id, 'A row of a user that no longer exists goes to the v8 admin.');
     }
 
+    public function test_rows_of_a_v8_table_without_user_id_go_to_the_v8_admin(): void
+    {
+        $infos = collect(self::$contentReport)->where('level', 'info')->pluck('message');
+
+        $this->assertSame(2, (int) DB::table('lara_content_v8fxevents')->where('id', 1)->value('user_id'), 'v10 requires an owner; the v8 table has none.');
+        $this->assertTrue($infos->contains(fn (string $m): bool => str_contains($m, 'lara_content_v8fxevents has no user_id; 1 row(s) assigned to user 2')));
+    }
+
     public function test_core_content_is_translated_and_the_page_lead_goes_to_body2(): void
     {
         $ctas = DB::table('lara_blocks_ctas')->get()->keyBy('id');
