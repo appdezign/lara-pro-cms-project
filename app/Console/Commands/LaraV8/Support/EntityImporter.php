@@ -73,6 +73,7 @@ class EntityImporter
         $this->importCoreOptions($only, $dryRun);
         $this->importCoreFields($only, $dryRun, $update);
         $this->importColumnFields($only, $dryRun, $update);
+        $this->importNewFields($only, $dryRun, $update);
         $this->importPageTemplates($only, $dryRun);
         $this->reportSkipped($only);
 
@@ -384,7 +385,7 @@ class EntityImporter
             $this->add('warning', $key, "Field '{$name}' ({$v8Field->fieldtype}): {$change}.");
         }
 
-        if (V8Map::hasMultipleRuleValues($v8Field->condition_value)) {
+        if (V8Map::hasMultipleRuleValues($v8Field->condition_value) && ! isset(SiteFields::get($key, $name)['rule'])) {
             $this->add('warning', $key, "Field '{$name}' is enabled for several values ('{$v8Field->condition_value}'); v10 compares one value.");
         }
 
@@ -479,6 +480,51 @@ class EntityImporter
                 }
 
                 $this->add('info', $key, "v8 column '{$column}' becomes the custom field '{$name}' ({$attributes['field_type']}, ".basename(SiteFields::file()).').');
+                $this->importField($key, $entity, $attributes, $dryRun, $update);
+            }
+        }
+    }
+
+    /**
+     * Fields v8 does not have that the site needs in v10 (SiteFields `new`; zuidland: widget
+     * alignvideo). Built on the site or core content type; no values are imported.
+     *
+     * @param  list<string>  $only
+     */
+    private function importNewFields(array $only, bool $dryRun, bool $update): void
+    {
+        foreach ($this->source->contentEntities() as $v8) {
+            $key = $v8->entity_key;
+            $settings = SiteFields::newFields($key);
+
+            if ($settings === [] || ($only !== [] && ! in_array($key, $only, true))) {
+                continue;
+            }
+
+            $entity = Entity::where('resource_slug', V8Map::resourceSlug($key))->first();
+
+            foreach ($settings as $name => $setting) {
+                if (($rejection = EntityFieldName::reject($name)) !== null) {
+                    $this->add('error', $key, "Field '{$name}' cannot be used in v10: {$rejection}");
+
+                    continue;
+                }
+
+                [$attributes, $problem] = SiteFields::columnFieldAttributes($setting);
+
+                if ($attributes === null) {
+                    $this->add('error', $key, "Field '{$name}': {$problem}; skipped.");
+
+                    continue;
+                }
+
+                if ($entity === null) {
+                    $this->add($dryRun ? 'create' : 'error', $key, "New field '{$name}' ".($dryRun ? 'would be created once the entity exists.' : 'not built: no v10 entity.'));
+
+                    continue;
+                }
+
+                $this->add('info', $key, "New field '{$name}' ({$attributes['field_type']}, not in v8, ".basename(SiteFields::file()).').');
                 $this->importField($key, $entity, $attributes, $dryRun, $update);
             }
         }

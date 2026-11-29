@@ -189,7 +189,8 @@ class V8Inventory
 
         foreach ($this->source->contentEntities() as $v8) {
             $columnSettings = SiteFields::columnFields($v8->entity_key);
-            $table = $columnSettings === [] ? null : $this->source->contentTable($v8->entity_key, $v8->group_key);
+            $newFields = SiteFields::newFields($v8->entity_key);
+            $table = $columnSettings === [] && $newFields === [] ? null : $this->source->contentTable($v8->entity_key, $v8->group_key);
 
             if ($table !== null && $this->source->hasTable($table)) {
                 $columns[$v8->entity_key] = $this->source->columns($table);
@@ -197,6 +198,10 @@ class V8Inventory
                 foreach ($columnSettings as $column => $setting) {
                     $this->findings[] = 'Site field settings ('.basename(SiteFields::file())."): v8 column {$v8->entity_key}.{$column} becomes the custom field '{$setting['field']}' (".($setting['type'] ?? 'textarea').').';
                 }
+            }
+
+            foreach ($newFields as $name => $setting) {
+                $this->findings[] = 'Site field settings ('.basename(SiteFields::file())."): new field {$v8->entity_key}.{$name} (".($setting['type'] ?? 'textarea').', not in v8, no values).';
             }
         }
 
@@ -234,7 +239,8 @@ class V8Inventory
             }
         }
 
-        foreach ($fields->filter(fn (object $field): bool => V8Map::hasMultipleRuleValues($field->condition_value)) as $field) {
+        // a rule in v8-fields.php replaces the v8 rule (zuidland: widget align, customtags)
+        foreach ($fields->filter(fn (object $field): bool => V8Map::hasMultipleRuleValues($field->condition_value) && ! isset(SiteFields::get($field->entity_key, $field->fieldname)['rule'])) as $field) {
             $this->findings[] = "Custom field {$field->entity_key}.{$field->fieldname} is enabled for several values ('{$field->condition_value}'); v10 compares one value.";
         }
 

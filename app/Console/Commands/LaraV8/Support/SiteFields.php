@@ -30,6 +30,11 @@ use Lara\Common\Models\Entity;
  * `field` is for a v8 content column that is no custom field (gain: the page lead, which v10
  * pages lack and would otherwise import into body2): it becomes a v10 custom field with that
  * name (`type`, `options`, `hook`, `title`), and the column's values are imported into it.
+ *
+ * `new` => true is for a field v8 does not have, which the site needs in v10 (zuidland: widget
+ * `alignvideo`, because a v10 rule compares one value and v8's `align` served blockimage and
+ * blockvideo): built with `type`, `options`, `hook`, `title`, `rule` and `sort_order`; no values
+ * are imported. `sort_order` (also for `field`) places it among the fields of its hook.
  */
 class SiteFields
 {
@@ -130,8 +135,29 @@ class SiteFields
     }
 
     /**
+     * The settings for fields v8 does not have (`new`) of an entity (field name => setting,
+     * with `field` set to the name).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function newFields(string $entityKey): array
+    {
+        $fields = [];
+
+        foreach (self::all() as $key => $setting) {
+            [$entity, $field] = array_pad(explode('.', (string) $key, 2), 2, null);
+
+            if ($entity === $entityKey && $field !== null && is_array($setting) && ($setting['new'] ?? false) === true) {
+                $fields[$field] = [...$setting, 'field' => $field];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * The v10 custom field attributes (without entity_id) for a v8 content column with a
-     * `field` setting, or null with a problem.
+     * `field` setting or a `new` field, or null with a problem.
      *
      * @param  array<string, mixed>  $setting
      * @return array{0: array<string, mixed>|null, 1: string|null}
@@ -156,7 +182,7 @@ class SiteFields
             return [null, "the field type '{$type->value}' in {$file} needs options"];
         }
 
-        return [[
+        $attributes = [
             'title' => (string) ($setting['title'] ?? Str::headline((string) $setting['field'])),
             'field_name' => (string) $setting['field'],
             'field_type' => $type->value,
@@ -170,8 +196,31 @@ class SiteFields
             'rule_field' => null,
             'rule_operator' => null,
             'rule_value' => null,
-            'sort_order' => $sortOrder,
-        ], null];
+            'sort_order' => (int) ($setting['sort_order'] ?? $sortOrder),
+        ];
+
+        return isset($setting['rule']) ? self::withRule($attributes, $setting['rule']) : [$attributes, null];
+    }
+
+    /**
+     * The attributes made conditional by a `rule` setting (v10 rule_state enabledif), or null with a problem.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array{0: array<string, mixed>|null, 1: string|null}
+     */
+    private static function withRule(array $attributes, mixed $rule): array
+    {
+        if (! is_array($rule) || ! isset($rule['field']) || ! array_key_exists('value', $rule) || ! isset(V8Map::RULE_OPERATORS[$rule['operator'] ?? ''])) {
+            return [null, 'the rule in '.basename(self::file()).' needs a field, an operator ('.implode(', ', array_keys(V8Map::RULE_OPERATORS)).') and a value'];
+        }
+
+        $attributes['conditional'] = 1;
+        $attributes['rule_state'] = 'enabledif';
+        $attributes['rule_field'] = (string) $rule['field'];
+        $attributes['rule_operator'] = V8Map::RULE_OPERATORS[$rule['operator']];
+        $attributes['rule_value'] = (string) $rule['value'];
+
+        return [$attributes, null];
     }
 
     /**
@@ -210,17 +259,11 @@ class SiteFields
         }
 
         if (isset($setting['rule'])) {
-            $rule = $setting['rule'];
+            [$attributes, $problem] = self::withRule($attributes, $setting['rule']);
 
-            if (! is_array($rule) || ! isset($rule['field']) || ! array_key_exists('value', $rule) || ! isset(V8Map::RULE_OPERATORS[$rule['operator'] ?? ''])) {
-                return [null, 'the rule in '.basename(self::file()).' needs a field, an operator ('.implode(', ', array_keys(V8Map::RULE_OPERATORS)).') and a value'];
+            if ($attributes === null) {
+                return [null, $problem];
             }
-
-            $attributes['conditional'] = 1;
-            $attributes['rule_state'] = 'enabledif';
-            $attributes['rule_field'] = (string) $rule['field'];
-            $attributes['rule_operator'] = V8Map::RULE_OPERATORS[$rule['operator']];
-            $attributes['rule_value'] = (string) $rule['value'];
         }
 
         if (! isset($setting['type'])) {
@@ -259,6 +302,14 @@ class SiteFields
 
         foreach (self::all() as $key => $setting) {
             [$entity, $field] = array_pad(explode('.', (string) $key, 2), 2, null);
+
+            if ($field !== null && is_array($setting) && ($setting['new'] ?? false) === true) {
+                if (in_array($field, $v8Fields[$entity] ?? [], true) || in_array($field, $v8Columns[$entity] ?? [], true)) {
+                    $problems[] = basename(self::file())." '{$key}' is a new field, but v8 has it already.";
+                }
+
+                continue;
+            }
 
             if ($field !== null && is_array($setting) && isset($setting['field'])) {
                 if (! in_array($field, $v8Columns[$entity] ?? [], true)) {

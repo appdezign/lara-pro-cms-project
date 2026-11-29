@@ -15,7 +15,7 @@ class SiteFieldsTest extends TestCase
         parent::setUp();
 
         $this->file = sys_get_temp_dir().'/v8-fields-'.uniqid().'.php';
-        File::put($this->file, "<?php\n\nreturn [\n    'interview.paragraph1' => ['type' => 'richeditor'],\n    'interview.par1pos' => ['type' => 'select', 'options' => ['left', 'right']],\n    'interview.par1img' => ['type' => 'select', 'options' => ['get_record_images'], 'image' => true],\n    'interview.wrong' => ['type' => 'nosuchtype'],\n    'interview.nooptions' => ['type' => 'select'],\n    'docpro.secretkey' => ['skip' => true],\n    'page.lead' => ['field' => 'intro', 'type' => 'richeditor', 'hook' => 'after-slug'],\n    'interview.par1quote' => ['type' => 'select', 'options' => ['quote1', 'quote2'], 'rule' => ['field' => 'par1img', 'operator' => 'isequal', 'value' => '']],\n    'interview.par1quotepos' => ['rule' => ['field' => 'par1quote', 'operator' => 'isnotequal', 'value' => '']],\n    'interview.badrule' => ['rule' => ['field' => 'par1img', 'operator' => 'contains', 'value' => '']],\n];\n");
+        File::put($this->file, "<?php\n\nreturn [\n    'interview.paragraph1' => ['type' => 'richeditor'],\n    'interview.par1pos' => ['type' => 'select', 'options' => ['left', 'right']],\n    'interview.par1img' => ['type' => 'select', 'options' => ['get_record_images'], 'image' => true],\n    'interview.wrong' => ['type' => 'nosuchtype'],\n    'interview.nooptions' => ['type' => 'select'],\n    'docpro.secretkey' => ['skip' => true],\n    'page.lead' => ['field' => 'intro', 'type' => 'richeditor', 'hook' => 'after-slug'],\n    'interview.par1quote' => ['type' => 'select', 'options' => ['quote1', 'quote2'], 'rule' => ['field' => 'par1img', 'operator' => 'isequal', 'value' => '']],\n    'interview.par1quotepos' => ['rule' => ['field' => 'par1quote', 'operator' => 'isnotequal', 'value' => '']],\n    'interview.badrule' => ['rule' => ['field' => 'par1img', 'operator' => 'contains', 'value' => '']],\n    'larawidget.alignvideo' => ['new' => true, 'title' => 'Align', 'type' => 'select', 'options' => ['imageleft', 'imageright'], 'hook' => 'after-last', 'sort_order' => 137, 'rule' => ['field' => 'type', 'operator' => 'isequal', 'value' => 'blockvideo']],\n    'larawidget.align' => ['new' => true, 'type' => 'select', 'options' => ['imageleft', 'imageright']],\n];\n");
         config(['v8-migration.fields' => $this->file]);
         SiteFields::flush();
     }
@@ -98,5 +98,22 @@ class SiteFieldsTest extends TestCase
         [$attributes, $problem] = SiteFields::columnFieldAttributes(['field' => 'intro', 'hook' => 'nowhere']);
         $this->assertNull($attributes);
         $this->assertStringContainsString("'nowhere'", $problem);
+    }
+
+    public function test_a_new_field_is_built_with_its_rule_and_place(): void
+    {
+        $this->assertSame([], SiteFields::newFields('interview'));
+        $this->assertSame(['alignvideo', 'align'], array_keys(SiteFields::newFields('larawidget')));
+
+        [$attributes, $problem] = SiteFields::columnFieldAttributes(SiteFields::newFields('larawidget')['alignvideo']);
+
+        $this->assertNull($problem);
+        $this->assertSame(['Align', 'alignvideo', 'select', 'after-last', ['imageleft', 'imageright'], 137], [$attributes['title'], $attributes['field_name'], $attributes['field_type'], $attributes['field_hook'], $attributes['field_options'], $attributes['sort_order']]);
+        $this->assertSame([1, 'enabledif', 'type', 'isequal', 'blockvideo'], [$attributes['conditional'], $attributes['rule_state'], $attributes['rule_field'], $attributes['rule_operator'], $attributes['rule_value']]);
+
+        $problems = SiteFields::problems(['larawidget' => ['align']], ['larawidget' => ['id', 'align']]);
+
+        $this->assertContains(basename(SiteFields::file())." 'larawidget.align' is a new field, but v8 has it already.", $problems);
+        $this->assertFalse(collect($problems)->contains(fn (string $p): bool => str_contains($p, 'alignvideo')), 'A new field is no v8 field and no problem.');
     }
 }

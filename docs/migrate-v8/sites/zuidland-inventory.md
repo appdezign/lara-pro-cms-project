@@ -259,17 +259,18 @@
 | # | Finding |
 | --- | --- |
 | 1 | Field type 'intunsigned': the column becomes a signed integer (phase.startyear, phase.endyear). |
-| 2 | Site field settings (v8-fields.php): larawidget.align selectone. |
+| 2 | Site field settings (v8-fields.php): larawidget.customtags string, larawidget.align selectone. |
 | 3 | Site field settings (v8-fields.php): v8 column page.lead becomes the custom field 'intro' (richeditor). |
-| 4 | cta.hook: 'newsletter1' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
-| 5 | cta.hook: 'newsletter2' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
-| 6 | cta.type: 'blank' is only used by unpublished or trashed records (2x); not added as an option, the value is imported unchanged. |
-| 7 | 8 media row(s) of 'page' point to a file that is only in page/_archive (the import takes it from there). |
-| 8 | Custom field service.latitude is defined 2 times. |
-| 9 | Custom field service.longitude is defined 2 times. |
-| 10 | Custom field service.address is defined 2 times. |
-| 11 | Custom field service.pcode is defined 2 times. |
-| 12 | Custom field service.city is defined 2 times. |
-| 13 | Custom field service.country is defined 2 times. |
+| 4 | Site field settings (v8-fields.php): new field larawidget.alignvideo (select, not in v8, no values). |
+| 5 | cta.hook: 'newsletter1' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
+| 6 | cta.hook: 'newsletter2' is only used by unpublished or trashed records (1x); not added as an option, the value is imported unchanged. |
+| 7 | cta.type: 'blank' is only used by unpublished or trashed records (2x); not added as an option, the value is imported unchanged. |
+| 8 | 8 media row(s) of 'page' point to a file that is only in page/_archive (the import takes it from there). |
+| 9 | Custom field service.latitude is defined 2 times. |
+| 10 | Custom field service.longitude is defined 2 times. |
+| 11 | Custom field service.address is defined 2 times. |
+| 12 | Custom field service.pcode is defined 2 times. |
+| 13 | Custom field service.city is defined 2 times. |
+| 14 | Custom field service.country is defined 2 times. |
 
-13 finding(s): see the last section.
+14 finding(s): see the last section.

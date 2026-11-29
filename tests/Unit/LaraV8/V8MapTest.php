@@ -208,7 +208,8 @@ class V8MapTest extends TestCase
     {
         $this->assertSame('resource_slug', V8Map::column('larawidget', 'relentkey'));
         $this->assertSame('is_global', V8Map::column('larawidget', 'isglobal'));
-        $this->assertNull(V8Map::column('larawidget', 'customtags'));
+        $this->assertSame('customtags', V8Map::column('larawidget', 'customtags'), 'customtags is a site field where a site uses it (CoreCustomFields; zuidland).');
+        $this->assertNull(V8Map::column('page', 'show_in_app'));
         $this->assertSame('title', V8Map::column('larawidget', 'title'));
         $this->assertSame('location', V8Map::column('blog', 'location'));
     }

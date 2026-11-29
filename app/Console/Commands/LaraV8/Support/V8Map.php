@@ -170,7 +170,7 @@ final class V8Map
                 'imgreq' => 'image_required',
                 'maxitems' => 'max_items',
                 'isglobal' => 'is_global',
-                'customtags' => null,
+                // customtags is not mapped: a site that uses it gets it as a field (CoreCustomFields; zuidland: the status label of a feature widget)
             ],
         ],
         'cta' => [

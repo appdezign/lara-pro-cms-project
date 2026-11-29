@@ -201,7 +201,7 @@ class FixtureImportTest extends TestCase
         // an upload whose name the v8 editor wrote with HTML entities in the URL (Co&ouml;rdinator)
         File::put(self::$mediaPath.'/images/shares/Coördinator Fryslân.png', 'png');
 
-        File::put(self::$fieldsPath, "<?php\n\nreturn [\n    'v8fxbook.introtext' => ['type' => 'richeditor', 'reason' => 'test'],\n    'v8fxbook.secretkey' => ['skip' => true, 'reason' => 'test'],\n    'v8fxbook.picture' => ['type' => 'select', 'options' => ['get_record_images'], 'image' => true, 'reason' => 'test'],\n];\n");
+        File::put(self::$fieldsPath, "<?php\n\nreturn [\n    'v8fxbook.introtext' => ['type' => 'richeditor', 'reason' => 'test'],\n    'v8fxbook.secretkey' => ['skip' => true, 'reason' => 'test'],\n    'v8fxbook.picture' => ['type' => 'select', 'options' => ['get_record_images'], 'image' => true, 'reason' => 'test'],\n    'v8fxbook.picturepos' => ['new' => true, 'type' => 'select', 'options' => ['left', 'right'], 'hook' => 'after-last', 'sort_order' => 500, 'rule' => ['field' => 'kind', 'operator' => 'isequal', 'value' => 'poetry'], 'reason' => 'test'],\n];\n");
         SiteFields::flush();
 
         Artisan::call('migrate:fresh', ['--force' => true, '--path' => 'laracms/core/src/common/Database/Migrations']);
@@ -328,7 +328,7 @@ class FixtureImportTest extends TestCase
         $book = Entity::where('resource_slug', 'v8fxbooks')->firstOrFail();
         $fields = $book->customfields()->get()->keyBy('field_name');
 
-        $this->assertSame(['geolocation', 'introtext', 'kind', 'note', 'pages', 'picture', 'sticky', 'subtitle'], $fields->keys()->sort()->values()->all());
+        $this->assertSame(['geolocation', 'introtext', 'kind', 'note', 'pages', 'picture', 'picturepos', 'sticky', 'subtitle'], $fields->keys()->sort()->values()->all());
 
         $this->assertSame(['string', 'before-title', 1], [$fields['subtitle']->field_type, $fields['subtitle']->field_hook, (int) $fields['subtitle']->show_in_list]);
         $this->assertSame(['toggle', 'after-slug'], [$fields['sticky']->field_type, $fields['sticky']->field_hook]);
@@ -1252,6 +1252,13 @@ class FixtureImportTest extends TestCase
         $this->assertFalse($report->contains(fn (array $l): bool => $l['level'] === 'warning' && str_contains($l['message'], "'introtext'")), 'A field with a site type is not reported as a textarea.');
         $this->assertTrue($report->contains(fn (array $l): bool => $l['level'] === 'info' && str_contains($l['message'], "Field 'introtext' (custom) becomes richeditor")));
         $this->assertTrue($report->contains(fn (array $l): bool => $l['level'] === 'info' && str_contains($l['message'], "Field 'secretkey' left out")));
+
+        $pos = $fields['picturepos'];
+        $this->assertSame(['select', ['left', 'right'], 'after-last', 500], [$pos->field_type, $pos->field_options, $pos->field_hook, (int) $pos->sort_order], 'A new field (not in v8) is built from its setting.');
+        $this->assertSame(['enabledif', 'kind', 'isequal', 'poetry'], [$pos->rule_state, $pos->rule_field, $pos->rule_operator, $pos->rule_value]);
+        $this->assertTrue(Schema::hasColumn('lara_content_v8fxbooks', 'picturepos'));
+        $this->assertNull(DB::table('lara_content_v8fxbooks')->where('id', 1)->value('picturepos'), 'A new field gets no values.');
+        $this->assertTrue($report->contains(fn (array $l): bool => $l['level'] === 'info' && str_contains($l['message'], "New field 'picturepos' (select, not in v8")));
     }
 
     public function test_site_field_values_are_imported_and_a_v8_image_id_becomes_the_v10_media_id(): void
