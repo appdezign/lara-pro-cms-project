@@ -68,16 +68,18 @@ class ImportEntitiesDryRunTest extends TestCase
 
             // a core content type keeps its v10 configuration; at most option values are added, the
             // site's own v8 custom fields that v10 lacks (CoreCustomFields), the v8 columns the site
-            // gives their own field (SiteFields `field`, gain: page lead → intro), and page views for
-            // the v8 page templates v10 lacks
+            // gives their own field (SiteFields `field`, gain: page lead → intro), the fields the site
+            // adds (SiteFields `new`, zuidland: widget alignvideo), and page views for the v8 page
+            // templates v10 lacks
             $siteFields = collect((new CoreCustomFields($this->source))->candidates())
                 ->where('entity_key', $entity->entity_key)
                 ->map(fn (array $candidate): string => "Field '{$candidate['v8_field']->fieldname}' ")
                 ->all();
-            $columnFields = collect(SiteFields::columnFields($entity->entity_key))
+            $columnFields = collect([...SiteFields::columnFields($entity->entity_key), ...SiteFields::newFields($entity->entity_key)])
                 ->map(fn (array $setting): string => "Field '{$setting['field']}' ")
                 ->values()
                 ->all();
+            $columnFields = [...$columnFields, ...array_map(fn (string $name): string => "New field '{$name}' ", array_keys(SiteFields::newFields($entity->entity_key)))];
 
             foreach ($report->where('entity', $entity->entity_key) as $line) {
                 $this->assertTrue(
