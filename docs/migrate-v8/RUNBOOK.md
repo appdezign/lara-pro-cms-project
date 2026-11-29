@@ -711,6 +711,41 @@ v8.2.46 (`macgyv8246`, Bootstrap 5 "Silicon" theme `macgyver`) → Lara CMS 10.7
 - `company_telephone_real` (a v8 setting) is not in the standard seed: the theme reads it with `?? ''`.
 - Base items for laracms10: the form submit spinner uses Font Awesome (`fas fa-spinner`), which v10 does not load (the user fixes it in base); `__templates/form` (above); date formatting `format('j F Y')` (English months, as doormode); an unpublished language stays routable.
 
+### inventiverepair.nl (fifth site, 2026-11)
+
+v8.2.46 (`invent8246`, theme `inventive`: the fixed 960 px pre-Lara design on Bootstrap 5 / Silicon) → Lara CMS 10.7.34 (`invent10725`, theme `inventive`). Site repository: `appdezign/inventiverepair-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since 2026-11-29 on the former staging app (v10.inventiverepair.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `invent8246/.ai/plans/2026-11-24-migrate-v8-to-v10-inventiverepair.md`; go-live list: `sites/invent-go-live.md`; inventory: `sites/invent-inventory.md`; text passes: `invent8246/.ai/plans/inventive-compare/`.
+
+**Time.** Setup, inventory, import and the theme on 2026-11-24 (start ~17:05; site code and assets committed 17:56), staging the same evening; the switch, planned for 2026-11-25, waited until 2026-11-29. In between the tooling went to 10.7.29 (nannewijd, gain) and the project to 10.7.33: merged on 2026-11-28, imports again (div lines), staging redeployed; then 10.7.34 (a core fix found on staging, below) and a second redeploy. Switch on 2026-11-29 (final dump 11:10, live and checked before midday).
+
+**Results.**
+
+- Content: 7 site content types built from v8 (blog 12, event 6, portfolio 6, doc 2, link 12, contactform 160, classicform 11) + gallery (standard type, no records) + the core ones (pages 77, sliders 9, widgets 28, CTAs 4); 8 empty demo types skipped; 6 users; 3 menus, 50 items; 14 Curator items, 2 files, 29 editor images in the text.
+- `lara:v8:verify`: ok 31, no warnings, before and after the final sync. Tests: LaraV8 185.
+- Compared with live: 62 URLs (every Dutch menu URL, published and unpublished, all 9 news items, 2 events, the document, `/nl`, `/en/`, an unknown URL): 60 identical, the contact form (reCAPTCHA hint) and the news list (live's pagination in a `<nav>`) explained; visual pass at 1564 px: same positions, page height 1353 px on both, before the div conversion; afterwards 12 pages and 2 news items taller (paragraph margins, accepted). Staging and production: the same 62 URLs identical to local (production adds the reCAPTCHA hint); sitemap 70 URLs, as live's.
+
+**Tooling added for inventiverepair** (each with tests):
+
+- An older v8 pages table (no `template`, no `lead`, an unused `pageid` outline number): the imports read those columns only when they exist; `pageid` is not imported, also not as a core custom field (step 8, v8 facts).
+- Every page gets a template: v10's page form requires one (empty or missing v8 template → `standard`, step 8; the earlier sites had pages that could not be saved).
+- The users that overwrite an existing v10 id are written first: v8 admin 2 had the essential superadmin's address, which v8 user 3 replaces (step 7).
+- Div lines: a line that already ends in `<br>` is joined without another one (`DivBlocks`).
+
+**Decisions** (see the plan for the reasoning):
+
+- Theme as plain CSS from the v8 SCSS (fixed 960 px, background images, Verdana 11 px; no Google font), not a Tailwind redesign; v8's purple primary; related modules listed before related pages, as v8.
+- Overrides: "Versturen" on the submit button (v8 hard-coded it), three pre-Lara `.html` links, the company film's YouTube embed over https (blank on live: blocked as `http://`), English unpublished.
+- Footer "Sitemap" → `/sitemap.xml`; cookie banner `policy_url` `/nl/privacybeleid` (v8 linked the missing `/nl/privacy`); sitemap as v10 generates it (the same 70 Dutch URLs as live).
+- Mail through AuthSMTP as v8, `MAIL_FROM_ADDRESS=info@inventiverepair.nl` / "Inventive Repair".
+- Updated to 10.7.33 and 10.7.34 before the switch rather than after (one round of checks); div lines converted (12 pages, 2 news items), with the paragraph spacing accepted over pages an editor cannot save.
+
+**Gotchas met on inventiverepair** (the general ones are in Gotchas and Deploy lessons):
+
+- A typo in the server's `APP_URL` (`v10.inventive.nl`) showed only in console output (sitemap, fonts CSS); web pages use the request host. At the switch the first `.env` check still showed the staging values. Check `APP_URL` and `APP_ENV` from here before fonts and sitemap.
+- The base `events/show` reads `location` as a geo relation: a 500 for a site whose event `location` is text (own theme view).
+- The 2026-11-27 runbook took the site for live while v8 still served www: check live (session cookie, asset paths) before relying on a site's status.
+- Core item, fixed in 10.7.34 (core `57d4f5c`): the related modules repeater offered only menu items of type `entity`, so saving a page related to the contact form (type `form`) dropped the link.
+- Test 404 requests during the passes end up in `seo_not_founds`: remove them before each dump.
+
 ### watersportverenigingnannewijd.nl (sixth site, 2026-11)
 
 v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729`, theme `hwn`). Site repository: `appdezign/watersportverenigingnannewijd-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the afternoon of 2026-11-27 on the former staging app (v10.watersportverenigingnannewijd.nl, now removed); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. The club's mail domain `dehwn.nl` (Microsoft 365, on Cloudflare) is separate. Plan with every decision and detail: `hwn8246/.ai/plans/2026-11-26-migrate-v8-to-v10-hwn.md`; go-live list: `sites/hwn-go-live.md`; inventory: `sites/hwn-inventory.md`.
@@ -727,7 +762,7 @@ v8.2.46 (`hwn8246`, Bootstrap 5 theme `hwn2024`) → Lara CMS 10.7.29 (`hwn10729
 
 - The standard content types blog, doc and gallery are never skipped (`V8Map::STANDARD_ENTITIES`, step 3); a site whose v8 lacks one keeps the v10 demo version without records (`DemoStandardTypes`, step 4).
 - Menu items that link a skipped content type are left out with the items below them (step 3): an unpublished item without its entity broke every front page (core, below).
-- Plain v8 `<div>` lines become paragraphs (`DivBlocks`, step 8): the v10 rich editor unwraps them on the first save, so the lines ran together (found on staging when a page was saved). Consecutive lines become one `<p>` with `<br />` so the look stays as v8. inventiverepair (11 pages, 2 blogs) was already live and is left as it is.
+- Plain v8 `<div>` lines become paragraphs (`DivBlocks`, step 8): the v10 rich editor unwraps them on the first save, so the lines ran together (found on staging when a page was saved). Consecutive lines become one `<p>` with `<br />` so the look stays as v8. inventiverepair (12 pages, 2 blogs) got it at its re-import before the switch (it was not live yet).
 
 **Decisions** (see the plan for the reasoning):
 

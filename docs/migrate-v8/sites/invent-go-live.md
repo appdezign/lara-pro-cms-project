@@ -1,6 +1,6 @@
 # inventiverepair.nl: go-live checklist
 
-v8.2.46 (`invent8246`, production db `qbfnpgvjve`, theme `inventive`) → v10 (`invent10725`, Lara CMS 10.7.34, theme `inventive`). General steps: runbook step 18 (with its Deploy lessons). Status 2026-11-28: staging done on 10.7.34 (v10.inventiverepair.nl); live is still v8; switch next.
+v8.2.46 (`invent8246`, production db `qbfnpgvjve`, theme `inventive`) → v10 (`invent10725`, Lara CMS 10.7.34, theme `inventive`). General steps: runbook step 18 (with its Deploy lessons). Status 2026-11-29: **live on v10** since the switch on 2026-11-29 (the staging app became production; the v8 app is the fallback).
 
 Live: https://www.inventiverepair.nl on the Cloudways server at `95.179.176.155` (the same server as macgyverbouw and doormode), nginx, **not behind Cloudflare**. DNS at webhost.company (`ns1–3.webhost.company`); `www` (CNAME to the root) and the root both `95.179.176.155`; **`v10.inventiverepair.nl` already resolves** to the same address (2026-11-24). `http://www` → `https://www` 301 with the path; `inventiverepair.nl/*` (http and https) → `https://www.inventiverepair.nl/` 301 **without the path** (the query is kept: Cloudways' own www redirect, as macgyverbouw). `robots.txt` `Allow: /`; **a sitemap** (`/sitemap.xml` 200, 72 URLs). Plan with every decision: `invent8246/.ai/plans/2026-11-24-migrate-v8-to-v10-inventiverepair.md`; inventory: `sites/invent-inventory.md`; text pass: `invent8246/.ai/plans/inventive-compare/`.
 
@@ -80,7 +80,7 @@ Checks:
 
 ## Content to settle before the freeze
 
-- [ ] Any content changed in v10 before go-live: record it in `v8-overrides.php`, or the final sync overwrites it.
+- [x] Any content changed in v10 before go-live: record it in `v8-overrides.php`, or the final sync overwrites it (none: only test saves on staging).
 - [x] The English rows (22 pages, CTAs, sliders; language unpublished): kept as imported; nothing links to them.
 
 ## Switch
@@ -89,29 +89,40 @@ Checks:
 
 Before the day:
 
-- [ ] Production mail settings and sender decided (see Open before staging); active once `APP_ENV=production`.
-- [ ] reCAPTCHA keys: the v8 keys, live on `www.inventiverepair.nl`, in the v10 app's `.env`; the widget renders only with `APP_ENV=production`: check right after the switch.
-- [ ] `.env`: `SESSION_DOMAIN=null`; `SESSION_DRIVER=file` (clearing the sessions: `rm -f storage/framework/sessions/*`).
-- [ ] Cloudways backups of the v10 app (daily, plus a manual backup before the switch).
+- [x] Production mail settings and sender decided (see Open before staging); active once `APP_ENV=production`.
+- [x] reCAPTCHA keys: the v8 keys, live on `www.inventiverepair.nl`, in the v10 app's `.env`; the widget renders only with `APP_ENV=production`: checked after the switch (widget with the site key; form sent).
+- [x] `.env`: `SESSION_DOMAIN=null`; `SESSION_DRIVER=file` (user, 2026-11-29) (clearing the sessions: `rm -f storage/framework/sessions/*`).
+- [x] Cloudways backups of the v10 app (daily, plus a manual backup before the switch; user, 2026-11-29).
 
 The switch:
 
-- [ ] Content freeze on the v8 admin.
-- [ ] Final production dump from the v8 app with TablePlus into `invent8246/.lara/dbdump/` (before its domains move); production media with SFTP into `invent8246/.lara/media` (emptied first; `LARA_V8_MEDIA_PATH` points there).
-- [ ] Backups first: `v10_invent` and `v8_invent` into `invent-deploy/backups/` (`*-before-final-sync.sql`).
-- [ ] Locally: reload `v8_invent` from the fresh dump (runbook 17; the grant stays), `lara:v8:sync --dry-run`, `lara:v8:sync`, `lara:v8:verify -v`; a fresh `invent10725.sql` and media archive (Python) in `invent-deploy/`; remove local test hits from `seo_not_founds`.
-- [ ] Server (v10 app): the user imports the dump with TablePlus, uploads and unpacks the media if it changed; clear the sessions; caches.
-- [ ] Server: `robots.txt` back to the repo version (dashboard Pull).
-- [ ] Server `.env`: `APP_URL=https://www.inventiverepair.nl`, `APP_ENV=production`, production `MAIL_*`/`MAIL_FROM_*`; `rm -rf storage/app/public/_fonts && php artisan google-fonts:fetch`; caches; the sitemap again.
-- [ ] v8 app: crons off, `MAIL_MAILER=log`, domains removed (Cloudways temporary URL). Before each command check which app the shell is in.
-- [ ] v10 app: primary domain `www.inventiverepair.nl`, alias `inventiverepair.nl`; staging domain removed; Let's Encrypt for both. **Clear the caches again after the move** (cached menu widgets keep the host of the request that filled them: macgyverbouw).
-- [ ] Check: http → https and non-www → www with path and query, home, every menu item, news, events, the document, partners, the 404, every asset and image, the contact form with reCAPTCHA and both mails, the cookie consent, `robots.txt`, `sitemap.xml` (www URLs), the admin login and dashboard. Text pass production vs local.
-- [ ] Search Console: resubmit the sitemap; watch 404s.
+- [x] Content freeze on the v8 admin (user, 2026-11-29).
+- [x] Final production dump from the v8 app with TablePlus into `invent8246/.lara/dbdump/` (before its domains move); production media with SFTP into `invent8246/.lara/media` (emptied first; `LARA_V8_MEDIA_PATH` points there).
+- [x] Backups first: `v10_invent` and `v8_invent` into `invent-deploy/backups/` (`*-before-final-sync.sql`).
+- [x] Locally: reload `v8_invent` from the fresh dump (runbook 17; the grant stays), `lara:v8:sync --dry-run`, `lara:v8:sync`, `lara:v8:verify -v`; a fresh `invent10725.sql` and media archive (Python) in `invent-deploy/`; remove local test hits from `seo_not_founds`.
+- [x] Server (v10 app): the user imports the dump with TablePlus, uploads and unpacks the media if it changed; clear the sessions; caches.
+- [x] Server: `robots.txt` back to the repo version (dashboard Pull).
+- [x] Server `.env`: `APP_URL=https://www.inventiverepair.nl`, `APP_ENV=production`, production `MAIL_*`/`MAIL_FROM_*`; `rm -rf storage/app/public/_fonts && php artisan google-fonts:fetch`; caches; the sitemap again.
+- [x] v8 app: crons off, `MAIL_MAILER=log`, domains removed (Cloudways temporary URL). Before each command check which app the shell is in.
+- [x] v10 app: primary domain `www.inventiverepair.nl`, alias `inventiverepair.nl`; staging domain removed; Let's Encrypt for both. **Clear the caches again after the move** (cached menu widgets keep the host of the request that filled them: macgyverbouw).
+- [x] Check: http → https and non-www → www with path and query, home, every menu item, news, events, the document, partners, the 404, every asset and image, the contact form with reCAPTCHA and both mails, the cookie consent, `robots.txt`, `sitemap.xml` (www URLs), the admin login and dashboard. Text pass production vs local.
+- [x] Search Console: resubmit the sitemap; watch 404s. Sitemap submitted (user, 2026-11-29).
 - [ ] Git: `main`/`develop` from `v10`, tag `v1.0.0`, Cloudways deploys `main`; the site repo becomes the only remote; project tags and the tooling worktree removed once everything is pushed.
+
+Switch log (2026-11-29, guided):
+
+- Content frozen; Cloudways backups of the v10 app plus a manual one; `SESSION_DRIVER=file`, `SESSION_DOMAIN=null` (user).
+- Final dump `invent8246-29112026-final.sql` (`qbfnpgvjve`, 11:10, 61 tables) and media (135 files, identical to the 2026-11-24 copy). No content change since 2026-11-24 (a v8 admin login on 2026-11-28 opened Contactgegevens: record lock, `updated_at`).
+- Locally: backups `invent-deploy/backups/{v10,v8}_invent-before-final-sync.sql`; `v8_invent` reloaded; `lara:v8:sync` (dry run: only the v8 admin's `updated_at`), verify ok 31, second dry run unchanged; new `invent10725.sql` (11:13); media not uploaded again (unchanged).
+- Server: dump into `yrjbgurjmu`, sessions, caches; text pass 62 identical. Dashboard Pull: `robots.txt` back to the repo version.
+- `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://www.inventiverepair.nl` (the first grep still showed the staging values: check `.env` before the fonts and the sitemap), AuthSMTP as v8, `MAIL_FROM_ADDRESS="info@inventiverepair.nl"`; fonts fetched again, caches, sitemap: 70 www URLs.
+- v8 app: crons off, `MAIL_MAILER=log`, domains removed.
+- v10 app: primary `www.inventiverepair.nl`, `inventiverepair.nl` added, staging domain removed; Let's Encrypt for both (to 2027-02-27); caches cleared again after the move.
+- Checked: http → https; `inventiverepair.nl/<path>?<query>` → www with path and query (`RedirectToCanonicalHost`; from `http://` two hops); every link on www; text pass production vs local (`production-pass.md`): 61 identical, the contact form only the reCAPTCHA hint; sitemap 70 www URLs; `robots.txt` open. User: contact form with reCAPTCHA and both mails (AuthSMTP), map, cookie banner, admin and dashboard, a page saved. Search Console: sitemap submitted.
 
 ## Fallback
 
-- [ ] The v8 app stays on the server with its files and database, without domains, on its Cloudways temporary URL (crons and mail off), for a few weeks. Switching back: move the domains back and issue SSL again; content edited in v10 after the switch would have to be redone in v8.
+- [x] The v8 app stays on the server with its files and database, without domains, on its Cloudways temporary URL (crons and mail off), for a few weeks. Switching back: move the domains back and issue SSL again; content edited in v10 after the switch would have to be redone in v8.
 
 ## Known differences that stay
 
