@@ -35,7 +35,8 @@ Locally (in `zuidland10735`, on `v10`):
 
 ```bash
 php artisan lara:v8:verify -v                    # ok 31, warning 14 (the dead internal links of the v8 content, left as they are)
-mysqldump -h127.0.0.1 -uroot --single-transaction --routines v10_zuidland > ../zuidland-deploy/zuidland10735.sql
+mysqldump -h127.0.0.1 -uroot --single-transaction --routines --skip-tz-utc v10_zuidland > ../zuidland-deploy/zuidland10735.sql
+# --skip-tz-utc: the TIMESTAMP dates as the local site shows them (= v8); without it the UTC server shows them 1-2 h early (midnight items a day early)
 python3 -c 'import tarfile; t = tarfile.open("../zuidland-deploy/zuidland10735-media.tgz", "w:gz"); t.add("storage/app/public", arcname="public", filter=lambda i: None if i.name == "public/_fonts" or i.name.startswith("public/_fonts/") else i); t.close()'
 # not macOS tar: NFD file names and ._* files (seerden)
 ```
