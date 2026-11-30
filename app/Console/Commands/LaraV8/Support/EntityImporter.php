@@ -394,7 +394,8 @@ class EntityImporter
 
     /**
      * The site's own v8 custom fields on core content types (CoreCustomFields): built like a site
-     * field when live records use them, otherwise reported.
+     * field when live records use them, otherwise reported. A field built before is compared with
+     * its v8 field and the site settings, so --update applies a changed setting to it.
      *
      * @param  list<string>  $only
      */
@@ -406,6 +407,16 @@ class EntityImporter
             $slug = $candidate['entity']->resource_slug;
 
             if ($only !== [] && ! in_array($key, $only, true)) {
+                continue;
+            }
+
+            if ($candidate['built']) {
+                $attributes = $this->fieldAttributes($key, $v8Field, false);
+
+                if ($attributes !== null) {
+                    $this->importField($key, $candidate['entity'], $attributes, $dryRun, $update);
+                }
+
                 continue;
             }
 

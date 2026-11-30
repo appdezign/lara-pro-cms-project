@@ -1235,8 +1235,41 @@ class FixtureImportTest extends TestCase
         $info = collect(self::$report)->where('level', 'info')->pluck('message');
         $this->assertTrue($info->contains(fn (string $m): bool => str_contains($m, "v8 custom field 'subtitle' of core entity 'pages' is used by 1 live record(s): added as a custom field.")));
         $this->assertTrue($info->contains(fn (string $m): bool => str_contains($m, "v8 custom field 'oldnote' of core entity 'pages' is not used by live records; not added")));
-        $this->assertFalse(collect(self::$rerun)->contains(fn (array $l): bool => $l['entity'] === 'page' && str_contains($l['message'], "'subtitle'")), 'A rerun leaves the built field alone.');
+        $this->assertFalse(collect(self::$rerun)->contains(fn (array $l): bool => $l['entity'] === 'page' && str_contains($l['message'], "'subtitle'") && $l['level'] !== 'same'), 'A rerun finds the built field unchanged.');
         $this->assertFalse(collect(self::$rerun)->contains(fn (array $l): bool => $l['entity'] === 'page' && in_array($l['level'], ['create', 'update', 'differs', 'error'], true)), "v10's own page fields are never touched.");
+    }
+
+    public function test_update_applies_a_changed_site_setting_to_a_built_core_type_field(): void
+    {
+        // zuidland: the widget align rule set in v8-fields.php after the field was built was not
+        // applied by import-entities --update (the built field was no longer a candidate)
+        $settings = File::get(self::$fieldsPath);
+        $pages = Entity::where('resource_slug', 'pages')->firstOrFail();
+        $subtitle = fn () => $pages->customfields()->where('field_name', 'subtitle')->firstOrFail();
+
+        try {
+            File::put(self::$fieldsPath, str_replace("return [\n", "return [\n    'page.subtitle' => ['rule' => ['field' => 'template', 'operator' => 'isequal', 'value' => 'landing'], 'reason' => 'test'],\n", $settings));
+            SiteFields::flush();
+
+            $report = collect((new EntityImporter(new V8Source))->run(['page']));
+            $this->assertTrue($report->contains(fn (array $l): bool => $l['level'] === 'differs' && str_contains($l['message'], "Field 'subtitle' differs")), 'Without --update the change is reported.');
+            $this->assertSame(0, (int) $subtitle()->conditional);
+
+            $report = collect((new EntityImporter(new V8Source))->run(['page'], false, true));
+            $this->assertTrue($report->contains(fn (array $l): bool => $l['level'] === 'update' && str_contains($l['message'], "Field 'subtitle' updated")), '--update applies it.');
+            $this->assertSame([1, 'enabledif', 'template', 'landing'], [(int) $subtitle()->conditional, $subtitle()->rule_state, $subtitle()->rule_field, $subtitle()->rule_value]);
+            $this->assertSame('string', $subtitle()->field_type, 'Only the rule changes.');
+            $this->assertSame('Welkom bij de boeken', DB::table('lara_content_pages')->where('id', 19)->value('subtitle'), 'The values stay.');
+            $this->assertFalse($report->contains(fn (array $l): bool => $l['entity'] === 'page' && in_array($l['level'], ['create', 'update', 'differs', 'error'], true) && ! str_contains($l['message'], "'subtitle'")), "v10's own page fields (ishome, menuroute, template) are never touched.");
+
+            $this->assertNotContains('subtitle', array_map(fn (string $finding): string => str_contains($finding, 'page.subtitle') ? 'subtitle' : '', (new V8Inventory(new V8Source))->findings()), 'Once built, the inventory no longer reports the field as missing in v10.');
+        } finally {
+            File::put(self::$fieldsPath, $settings);
+            SiteFields::flush();
+            (new EntityImporter(new V8Source))->run(['page'], false, true);
+        }
+
+        $this->assertSame(0, (int) $subtitle()->conditional, 'Restored for the other tests.');
     }
 
     public function test_site_field_settings_set_the_v10_field_type_and_leave_fields_out(): void

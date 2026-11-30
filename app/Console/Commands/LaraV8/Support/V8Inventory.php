@@ -630,6 +630,10 @@ class V8Inventory
     private function coreCustomFields(): void
     {
         foreach ((new CoreCustomFields($this->source))->candidates() as $candidate) {
+            if ($candidate['built']) {
+                continue; // built by an earlier import-entities: v10 has it now
+            }
+
             $field = $candidate['v8_field'];
             $name = "{$candidate['entity_key']}.{$field->fieldname} ({$field->fieldtype})";
 
