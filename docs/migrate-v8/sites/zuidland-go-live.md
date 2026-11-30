@@ -1,6 +1,6 @@
 # dezuidlanden.nl: go-live checklist
 
-v8.2.46 (`zuidland8246`, theme `zuidlanden`) → v10 (`zuidland10735`, Lara CMS 10.7.35, theme `zuidlanden`). General steps: runbook step 18 (with its Deploy lessons). Status 2026-11-30: **ready for staging** (plan tasks 1–15 done; staging database `meycnnmjts`).
+v8.2.46 (`zuidland8246`, theme `zuidlanden`) → v10 (`zuidland10735`, Lara CMS 10.7.35, theme `zuidlanden`). General steps: runbook step 18 (with its Deploy lessons). Status 2026-11-30: **staging live and checked** at https://v10.dezuidlanden.nl (database `meycnnmjts`; plan tasks 1–16 done); next: the switch.
 
 Live: https://www.dezuidlanden.nl on the Cloudways server at `95.179.176.155` (the same server as hwn, gain, macgyverbouw, doormode and inventiverepair), nginx, **not behind Cloudflare**. DNS at webhost.company (`ns1–3.webhost.company`); the root `95.179.176.155`, `www` a CNAME to the root; **`v10.dezuidlanden.nl` already resolves** (an A record to `95.179.176.155`) and answers **403** (an app without an index yet, 2026-11-30). `http://www` → `https://www` 301 with the path; `dezuidlanden.nl/*` (http and https) → `https://www.dezuidlanden.nl/` 301 **without the path** (the query is kept: Cloudways' own www redirect, as hwn and gain). `/` → `/nl` 302. `robots.txt` `Allow: /`; sitemap `/sitemap.xml` with 416 URLs (`/nl/sitemap.xml` 404). Plan with every decision: `zuidland8246/.ai/plans/2026-11-29-migrate-v8-to-v10-zuidland.md`; inventory: `sites/zuidland-inventory.md`; text pass: `zuidland8246/.ai/plans/zuidland-compare/`.
 
@@ -60,9 +60,11 @@ On the server, guided one step at a time (runbook step 18: one command or settin
 
 Checks:
 
-- [ ] Server: PHP 8.4 with `tmpfile`, `highlight_file`, `fpassthru`; GA service-account file, admin dashboard; scheduler cron.
-- [ ] Every URL of the text pass (`zuidland-compare/urls.txt`, 421 URLs) identical to `zuidland10735`; Glide images 200; `/admin/login` 200; no local or `http://` references.
-- [ ] The header and menus (desktop and the mobile offcanvas), the footer, the three maps, the home.
+- [x] Server: PHP 8.4 with `tmpfile`, `highlight_file`, `fpassthru`; GA service-account file, admin dashboard; scheduler cron.
+- [x] Every URL of the text pass (`zuidland-compare/urls.txt`, 421 URLs) identical to `zuidland10735`; Glide images 200; `/admin/login` 200; no local or `http://` references.
+- [x] The header and menus (desktop and the mobile offcanvas), the footer, the three maps, the home.
+
+**Done (2026-11-30, guided):** PHP 8.4.28 with the three functions; `composer install`; `.env` from `staging.env`; GA service-account file; database `meycnnmjts` (TablePlus) **dumped with `--skip-tz-utc`** (the first, plain dump showed midnight news dates a day early: Deploy lessons); media 958 files; `storage:link`, fonts, no pending migrations; scheduler cron; sitemap 412 URLs on the staging host; `robots.txt` blocked. Checked from here: all 421 URLs identical to local (`zuidland-compare/staging-pass.md`), fonts, Glide images and assets 200, no local or `http://` references, the three maps with the key. User: admin dashboard, page/news/area/project/service saves, blockimage/blockvideo widgets fine. After staging: Coordinates hidden from the admin menu (`60e892a`), search snippets with a space between paragraphs (`5f9720f`), both pulled.
 
 ## Switch
 
