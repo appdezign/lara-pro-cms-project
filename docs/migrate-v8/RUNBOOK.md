@@ -858,3 +858,36 @@ v8.2.46 (`gain8246`, theme `gain`) → Lara CMS 10.7.33 (`gain10729`; local clon
 - A `.env` without `APP_KEY` (a local file uploaded at the switch) gives a 500 on every page whose log shows only the follow-up "headers already sent" error. `key:generate` fixed it; a new key only ends the sessions (no 2FA secrets).
 - Comparing two v8 dumps: load the new one into a scratch database and compare per column (MD5 per value); `mysql -B` here does not escape `\r` in text, so rows cannot be parsed line by line.
 - Core items left for laracms10: core logs "could not render the 404 page" for a URL in an unpublished language; the search excerpt cuts at 150 bytes including `\r` (v8 line endings differ from re-saved text).
+
+### dezuidlanden.nl (eighth site, 2026-11)
+
+v8.2.46 (`zuidland8246`, theme `zuidlanden`) → Lara CMS 10.7.35 (`zuidland10735`; local clone after go-live `__lara10_cloudways/_local/zuidland10`, `https://zuidland10.test`; theme `zuidlanden`). Site repository: `appdezign/dezuidlanden-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-11-30 on the former staging app (v10.dezuidlanden.nl, now removed; aliases `dezuidlanden.nl`, `zuidlanden.nl`, `www.zuidlanden.nl`); **no Cloudflare** (DNS at webhost.company), the www redirect is in the app. Plan with every decision and detail: `zuidland8246/.ai/plans/2026-11-29-migrate-v8-to-v10-zuidland.md`; go-live list: `sites/zuidland-go-live.md`; inventory: `sites/zuidland-inventory.md`; compare scripts and passes: `zuidland8246/.ai/plans/zuidland-compare/`.
+
+**Time.** Setup, inventory, import, the custom v8 code and the theme frame on 2026-11-29; the lists and details, cookie banner, breaking bar and callout, hover states, the text and visual passes, staging and the switch on 2026-11-30. **Design accuracy was the brief** (an important client with a webmaster who is a graphic designer, user): the theme keeps v8's markup and class names, the v8 SCSS compiled, and the Bootstrap/Silicon parts rebuilt from live's own CSS, measured in Chrome at 1440/1024/768/390.
+
+**Results.**
+
+- Content: 14 site content types (blog 376, doc 141, project 72, service 30, phase 20, area 7, areablog 7, agent 2, video 2, breaking 1, callout 1, coordinate 235 (the area outlines on the maps), gallery 0, contactform 0) + the core ones (pages 56, sliders 25, widgets 30, CTAs 2); skipped: event, location, portfolio, team (empty); 9 users; 3 menus, 47 items; languages nl + en (English unpublished); 632 Curator items, 3.6 GB of media (958 files).
+- `lara:v8:verify`: ok 30, warning 15 (13 dead links and media URLs in v8's own content, published pages 22/26 and widgets 21/23: the overrides). Tests: LaraV8 + Site 190.
+- Compared with live: text pass over **421 URLs** (all 416 sitemap URLs, page 2, two searches, an unknown URL, `/en`), heading levels included; measured comparison of the pages, lists and details at four widths (computed styles per element), **hover states** of every element that a `:hover` rule of live's CSS targets on 17 pages, and **pixel overlays** of 64 pages at four widths. Every difference explained or fixed (plan, task 13). Staging and production: the 421 URLs identical to local; sitemap 412 URLs (live 416: `/en/` and three expired news items left out).
+- Final sync: no content change since the first dump (per field: only timestamps); run anyway to apply the override that hides the home videos.
+
+**Tooling added for zuidland** (each with tests): rows of a v8 content table without `user_id` (coordinates) go to the v8 admin; an entity menu item gets its own entity's view; the inventory knows `hasOne`; a page without a v8 group gets `page` (the admin Pages list gave a 500 on a `NULL` group); **site fields v8 does not have** (`v8-fields.php` `new`, with `sort_order`: `alignvideo`, a second rule value for one field); the widget `customtags` rule.
+
+**Decisions** (see the plan for the reasoning):
+
+- Theme as gain: v8 markup and classes; `custom/zuidlanden-v8.css` (the v8 SCSS), `custom/zuidlanden-silicon.css` (generated from live's `app.min.css`: only rules whose classes the views use) and a `.bs-row` grid; the demo theme's component CSS removed entirely (it added rules live does not have).
+- Live flaws fixed (user): the mobile logo and social icons, the empty phone link, the close × of the breaking bar (Bootstrap 4 `text-right`), search snippets running two paragraphs together; v8's broken project and service templates were fixed on live by the user first.
+- The consent banner keeps the package's look (new in v10; GA4 only after consent, live loaded it before any choice). The home videos shown until the switch, then hidden by override; English unpublished; the empty "Project Index Block" pages trashed; Coordinates not in the admin menu; docs and galleries not compared (no URLs on live); the contact form not ported (no menu item, no route, as live).
+- Production mail through AuthSMTP as v8, `info@dezuidlanden.nl` / "De Zuidlanden"; the user added `include:authsmtp.com` to the SPF record.
+
+**Gotchas met on zuidland** (the general ones are in Gotchas and Deploy lessons):
+
+- **Dump the v10 database with `--skip-tz-utc`** (Deploy lessons): the `TIMESTAMP` columns came out 1–2 h early on the UTC server, news dates at midnight a day early.
+- **A page widget's `publish` flag is not checked** by core (nor v8): unpublishing a widget in the admin does not hide it. The theme's `larawidget.blade.php` checks it.
+- **Search headings `_title` for pages**: core's `PagesEntity` module is `admin`, so `{module}::pages.entity.title` is missing; v8's own search views (live uses v8 base's) use `lara-app::{slug}.entity.title`.
+- **v10's `terms` come unordered**; v8 listed a record's tags per taxonomy in the order they were attached (pivot id).
+- Generating Silicon rules from live's CSS: also scan classes set in PHP (`html()->…->class('form-control')`) and attribute selectors (`[class^=btn-outline-]`), and keep the heading-link rules (`h2>a:hover`); regenerate after every ported view.
+- Measuring against live: cookieconsent v2 hides itself from headless Chrome (`hide_from_bots`: set a normal user agent); live's smooth scrolling makes the first hover miss; native lazy images on live load slower than local (wait until every image is complete); the page-title banner shows a **random** photo of the tag "pagetitle" on each request (v8 and v10 alike); YouTube's play button may not be drawn yet.
+- v8 views reference v8 route names (`entitytag.blog.index` → `entitytag.blogs.blog.index`); such a link renders only in some data states, so a missing route can pass a check one day and give a 500 the next: check every literal `route('…')` of the views against `route:list`.
+- Core items left for laracms10: `getGridVars()` picks the parent theme's `vars.php` (the views require the theme's own file); base `list_object` crashes for a module with only tagged menu items; the home route is built for unpublished languages (override `is_home 0`); an empty `CONSENT_GA4_ID` gives a front 500; the page-widget `publish` check; `PagesEntity` module `admin` (search heading); `terms` without order.
