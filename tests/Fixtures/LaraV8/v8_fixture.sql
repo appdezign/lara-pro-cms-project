@@ -974,6 +974,9 @@ INSERT INTO `lara_sys_translations` (`language`, `module`, `cgroup`, `tag`, `key
 ('nl', 'lara-eve', 'v8fxform', 'formfield', 'comment', 'opmerking'),
 ('nl', 'lara-eve', 'v8fxform', 'button', 'submit', 'versturen'),
 ('nl', 'lara-eve', 'gone', 'column', 'title', 'weg'),
+-- the theme's own texts (nsd: lara-eve::custom.home.products_title in the views)
+('nl', 'lara-eve', 'custom', 'home', 'products_title', 'Onze producten'),
+('nl', 'lara-eve', 'custom', 'home', 'legal_title', '_legal_title'),
 ('nl', 'lara-front', 'default', 'button', 'go_back', 'terug naar het overzicht'),
 ('nl', 'lara-front', 'default', 'button', 'v8_only', 'alleen v8'),
 ('nl', 'lara-front', 'default', 'form', 'error_recaptcha_not_checked', 'vink aan dat u geen robot bent'),

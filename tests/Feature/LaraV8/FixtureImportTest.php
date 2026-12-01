@@ -829,6 +829,10 @@ class FixtureImportTest extends TestCase
         $this->assertSame('opmerking', $value('v8fxforms', 'column', 'comment'), 'A form field label becomes the column label.');
         $this->assertSame('versturen', $value('v8fxforms', 'button', 'submit'));
         $this->assertNull($value('gones', 'column', 'title'), 'Labels of an entity that is no content type are skipped.');
+
+        // v8's custom group holds the theme's own texts (lara-eve::custom.*): lara-app::custom.*
+        $this->assertSame('Onze producten', $value('custom', 'home', 'products_title'));
+        $this->assertNull($value('custom', 'home', 'legal_title'), 'A v8 placeholder is not imported.');
     }
 
     public function test_front_texts_for_known_or_used_keys_and_no_admin_texts(): void

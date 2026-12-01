@@ -14,7 +14,8 @@ use Symfony\Component\Finder\Finder;
  *   on cgroup + key; system values (versions, sync timestamps) belong to v10 and are skipped;
  *   v10-only settings are never removed.
  * - Translations: the site's labels (v8 module lara-eve) become lara-app labels of the v10
- *   resource (column, entity → entity/navigation/model, formfield → column, …); v8 lara-front
+ *   resource (column, entity → entity/navigation/model, formfield → column, …), and v8's group custom (the
+ *   theme's own texts) becomes lara-app::custom.{tag}.{key}; v8 lara-front
  *   texts replace the v10 ones with the same key, and are added for keys the v10 code uses
  *   (lara-front::group.tag.key in laracms/) but the v10 seed lacks; v8 lara-admin/lara-common
  *   are the v8 admin's own texts and are skipped. v8 placeholders ("_key") never overwrite. Afterwards the
@@ -117,6 +118,18 @@ class SystemImporter
 
         // the site's own labels: lara-eve → lara-app; column labels before form field labels
         foreach ($v8->where('module', 'lara-eve')->sortBy(fn (object $row): int => $row->tag === 'formfield' ? 1 : 0) as $row) {
+            // v8's group "custom" holds the theme's own texts (lara-eve::custom.home.products_title in the
+            // views; nsd): kept as they are, lara-app::custom.{tag}.{key}
+            if ($row->cgroup === 'custom') {
+                if ($this->isPlaceholder($row->value)) {
+                    $placeholders++;
+                } else {
+                    $rows += [$this->translationKey($row->language, 'lara-app', 'custom', $row->tag, $row->key) => $row->value];
+                }
+
+                continue;
+            }
+
             if (! in_array($row->cgroup, $contentKeys, true)) {
                 continue;
             }
