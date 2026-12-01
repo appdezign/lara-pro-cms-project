@@ -21,6 +21,7 @@ use Throwable;
  * - Image types: featured, hero, icon from the v8 flags; gallery as v8 showed it: an image without a flag,
  *   and a featured or hero image v8 did not hide from the gallery, but only on a record that has an image
  *   without a flag (v8 hasGallery()), and never an icon (v8 getGalleryAttribute()). Order from the v8 position.
+ * - v8 prevent_cropping (show uncropped): Curator exif {"lara_v8": {"prevent_cropping": true}} (nsd); the theme reads it.
  * - Rerunnable: a file is copied when it is missing or its size differs; only rows that differ
  *   are written. Curator items are never removed; $fresh removes the links v8 does not have.
  */
@@ -99,7 +100,7 @@ class MediaImporter
                 continue;
             }
 
-            if ((int) $image->herosize > 0 || (int) $image->prevent_cropping === 1) {
+            if ((int) $image->herosize > 0) {
                 $unsupported++;
             }
 
@@ -120,7 +121,7 @@ class MediaImporter
         }
 
         if ($unsupported > 0) {
-            $this->add('warning', 'images', "{$unsupported} v8 image(s) use herosize or prevent_cropping, which v10 does not have.");
+            $this->add('warning', 'images', "{$unsupported} v8 image(s) use herosize, which v10 does not have.");
         }
 
         $this->sync('curator', 'curator', ['disk', 'path'], $curator, $dryRun, false, reportExtra: false);
@@ -259,6 +260,8 @@ class MediaImporter
             'title' => V8Source::isEmpty($image->image_title) ? null : $image->image_title,
             'caption' => V8Source::isEmpty($image->caption) ? null : $image->caption,
             'in_use' => 1,
+            // v8 prevent_cropping (show the image uncropped) has no Curator field: kept in exif, which only an upload writes
+            'exif' => (int) $image->prevent_cropping === 1 ? json_encode(['lara_v8' => ['prevent_cropping' => true]]) : null,
             'created_at' => $image->created_at,
             'updated_at' => $image->updated_at,
         ];

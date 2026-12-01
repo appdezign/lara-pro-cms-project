@@ -1048,7 +1048,7 @@ CREATE TABLE `lara_object_videofiles` (
 -- Image 3: file missing (skipped). Image 4: record 999 does not exist (skipped).
 
 INSERT INTO `lara_object_images` (`id`, `entity_type`, `entity_id`, `title`, `filename`, `mimetype`, `featured`, `isicon`, `ishero`, `herosize`, `hide_in_gallery`, `caption`, `image_title`, `image_alt`, `prevent_cropping`, `position`) VALUES
-(1, 'Eve\\Models\\V8fxbook', 1, 'cover.jpg', 'cover.jpg', 'image/jpeg', 1, 0, 0, 0, 1, 'Het omslag', 'Omslag', 'Omslag van boek één', 0, 20),
+(1, 'Eve\\Models\\V8fxbook', 1, 'cover.jpg', 'cover.jpg', 'image/jpeg', 1, 0, 0, 0, 1, 'Het omslag', 'Omslag', 'Omslag van boek één', 1, 20),
 (2, 'Eve\\Models\\V8fxbook', 1, 'inside.png', 'inside.png', 'image/png', 0, 0, 0, 0, 0, NULL, NULL, NULL, 0, 10),
 (3, 'Eve\\Models\\V8fxbook', 1, 'gone.jpg', 'gone.jpg', 'image/jpeg', 0, 0, 0, 0, 0, NULL, NULL, NULL, 0, 30),
 (4, 'Eve\\Models\\V8fxbook', 999, 'cover.jpg', 'cover.jpg', 'image/jpeg', 1, 0, 0, 0, 1, NULL, NULL, NULL, 0, 40),

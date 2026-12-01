@@ -882,6 +882,10 @@ class FixtureImportTest extends TestCase
         $this->assertSame(['public', 'v8fxbooks', 'cover', 'jpg', 'image/jpeg', 40, 30], [$cover->disk, $cover->directory, $cover->name, $cover->ext, $cover->type, (int) $cover->width, (int) $cover->height]);
         $this->assertSame(['Omslag van boek één', 'Omslag', 'Het omslag', 1], [$cover->alt, $cover->title, $cover->caption, (int) $cover->in_use]);
 
+        // v8 prevent_cropping (show the image uncropped; nsd, user decision) is kept on the Curator item: exif.lara_v8
+        $this->assertSame(['lara_v8' => ['prevent_cropping' => true]], json_decode((string) $cover->exif, true));
+        $this->assertNull($items['v8fxbooks/inside.png']->exif, 'Nothing is written for an image without the flag.');
+
         Storage::disk('public')->assertExists(['v8fxbooks/cover.jpg', 'v8fxbooks/inside.png']);
         $this->assertSame(filesize(self::$mediaPath.'/v8fxbook/cover.jpg'), Storage::disk('public')->size('v8fxbooks/cover.jpg'));
     }
