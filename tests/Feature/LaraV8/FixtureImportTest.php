@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
 use Lara\Common\Models\Entity;
 use Lara\Common\Models\EntityRelation;
 use Lara\Common\Models\EntityView;
+use Lara\Common\Models\Tag;
 use Lara\Common\Models\User;
 use ReflectionMethod;
 use Spatie\Permission\Models\Role;
@@ -194,6 +195,8 @@ class FixtureImportTest extends TestCase
         imagejpeg($jpeg, self::$mediaPath.'/v8fxbook/cover.jpg');
         $png = imagecreatetruecolor(20, 10);
         imagepng($png, self::$mediaPath.'/v8fxbook/inside.png');
+        File::ensureDirectoryExists(self::$mediaPath.'/tag');
+        imagepng($png, self::$mediaPath.'/tag/history.png');
         File::put(self::$mediaPath.'/v8fxbook/_archive/sample.pdf', '%PDF-1.4 fixture');
         // an editor upload, only referenced in the HTML
         File::ensureDirectoryExists(self::$mediaPath.'/images/shares');
@@ -877,7 +880,7 @@ class FixtureImportTest extends TestCase
 
     public function test_images_become_curator_items_with_their_v8_name(): void
     {
-        $items = DB::table('curator')->orderBy('path')->get()->keyBy('path');
+        $items = DB::table('curator')->where('directory', '!=', 'tags')->orderBy('path')->get()->keyBy('path');
 
         $this->assertSame(['v8fxbooks/cover.jpg', 'v8fxbooks/inside.png'], $items->keys()->all(), 'A missing file and a missing record are skipped.');
 
@@ -897,6 +900,7 @@ class FixtureImportTest extends TestCase
     {
         $links = DB::table('lara_object_images as i')
             ->join('curator as c', 'c.id', '=', 'i.media_id')
+            ->where('i.mediable_type', '!=', Tag::class) // tag images: their own test
             ->orderBy('i.type')->orderBy('i.order')
             ->get(['i.mediable_type', 'i.mediable_id', 'i.type', 'i.order', 'c.path']);
 
@@ -940,6 +944,15 @@ class FixtureImportTest extends TestCase
 
         $this->assertTrue($warnings->contains(fn (string $m): bool => str_contains($m, '1 v8 media row(s) point to a file that is missing')));
         $this->assertTrue($warnings->contains(fn (string $m): bool => str_contains($m, 'Media of v8fxbook records that do not exist in v10')));
+        $this->assertFalse($warnings->contains(fn (string $m): bool => str_contains($m, 'Models\\Tag')), 'Tag images are imported, not skipped.');
+    }
+
+    public function test_tag_images_are_imported_onto_the_v10_tag(): void
+    {
+        // v10 tags have media (HasLaraMedia); tags keep their v8 ids (nsd: the download categories' pictures)
+        $this->assertTrue(DB::table('curator')->where('path', 'tags/history.png')->exists());
+        $media = DB::table('curator')->where('path', 'tags/history.png')->value('id');
+        $this->assertSame(['featured'], DB::table('lara_object_images')->where(['mediable_type' => Tag::class, 'mediable_id' => 15, 'media_id' => $media])->pluck('type')->all());
         $this->assertDirectoryDoesNotExist(storage_path('app/public/v8fxbooks'));
     }
 

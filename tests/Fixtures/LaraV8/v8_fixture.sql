@@ -1054,7 +1054,9 @@ INSERT INTO `lara_object_images` (`id`, `entity_type`, `entity_id`, `title`, `fi
 (2, 'Eve\\Models\\V8fxbook', 1, 'inside.png', 'inside.png', 'image/png', 0, 0, 0, 0, 0, NULL, NULL, NULL, 0, 10),
 (3, 'Eve\\Models\\V8fxbook', 1, 'gone.jpg', 'gone.jpg', 'image/jpeg', 0, 0, 0, 0, 0, NULL, NULL, NULL, 0, 30),
 (4, 'Eve\\Models\\V8fxbook', 999, 'cover.jpg', 'cover.jpg', 'image/jpeg', 1, 0, 0, 0, 1, NULL, NULL, NULL, 0, 40),
-(5, 'Eve\\Models\\V8fxleftover', 1, 'old.jpg', 'old.jpg', 'image/jpeg', 1, 0, 0, 0, 0, NULL, NULL, NULL, 0, 10);
+(5, 'Eve\\Models\\V8fxleftover', 1, 'old.jpg', 'old.jpg', 'image/jpeg', 1, 0, 0, 0, 0, NULL, NULL, NULL, 0, 10),
+-- a tag's image (nsd: the download categories' pictures; v10 tags have media too)
+(6, 'Lara\\Common\\Models\\Tag', 15, 'history.png', 'history.png', 'image/png', 1, 0, 0, 0, 1, NULL, NULL, NULL, 0, 10);
 
 INSERT INTO `lara_object_files` (`id`, `entity_type`, `entity_id`, `title`, `filename`, `mimetype`, `docdate`, `created_at`) VALUES
 (1, 'Eve\\Models\\V8fxbook', 1, 'Leesproef', 'sample.pdf', 'application/pdf', '2024-05-01 09:30:00', '2024-05-01 09:30:00');

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Lara\Common\Models\Entity;
+use Lara\Common\Models\Tag;
 use Throwable;
 
 /**
@@ -361,6 +362,13 @@ class MediaImporter
     private function owner(object $row): ?array
     {
         $entity = $this->entities[$row->entity_type] ?? null;
+
+        // a tag's images (v8 Lara\Common\Models\Tag, folder "tag"; nsd: the download categories' pictures): v10 tags have
+        // media too (HasLaraMedia) and keep their v8 ids
+        if ($entity === null && str_ends_with($row->entity_type, 'Models\\Tag')) {
+            $entity = (object) ['entity_key' => 'tag'];
+            $this->targets['tag'] ??= (new Entity)->forceFill(['resource_slug' => 'tags', 'model_class' => Tag::class, 'media_disk_images' => 'public']);
+        }
 
         if (isset($this->skippedClasses[$row->entity_type])) {
             $this->addOnce('info', 'media', "Media of '{$this->skippedClasses[$row->entity_type]}', a skipped content type (v8-migration.skip_entities); not imported.");
