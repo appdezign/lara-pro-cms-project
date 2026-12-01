@@ -844,6 +844,9 @@ class FixtureImportTest extends TestCase
         $this->assertSame('terug naar het overzicht', $front('go_back'));
         $this->assertSame('vink aan dat u geen robot bent', $front('error_recaptcha_not_checked', 'form'), 'A key the v10 views use is imported even without a v10 seed row.');
         $this->assertNull($front('v8_only'));
+
+        // a content type's own front texts (v8 lara-front::{entity key}.*; nsd: the contact form placeholders) → lara-front::{resource slug}.*
+        $this->assertSame('Uw naam', DB::table('lara_sys_translations')->where(['language' => 'nl', 'module' => 'lara-front', 'resource' => 'v8fxforms', 'tag' => 'formfield', 'key' => 'name'])->value('value'));
         $this->assertTrue($messages->contains(fn (string $m): bool => str_contains($m, 'not imported: default.button.v8_only')), 'Skipped front texts are named.');
         $this->assertNotSame('opslaan', DB::table('lara_sys_translations')->where(['language' => 'nl', 'module' => 'lara-admin', 'resource' => 'default', 'tag' => 'button', 'key' => 'save'])->value('value'));
     }

@@ -153,6 +153,16 @@ class SystemImporter
         $addedFront = [];
 
         foreach ($v8->where('module', 'lara-front') as $row) {
+            // a content type's own front texts (v8 lara-front::{entity key}.*, e.g. a form's placeholders; nsd):
+            // lara-front::{resource slug}.*, for the theme's ported views
+            if (in_array($row->cgroup, $contentKeys, true)) {
+                if (! $this->isPlaceholder($row->value)) {
+                    $rows += [$this->translationKey($row->language, 'lara-front', V8Map::resourceSlug($row->cgroup), $row->tag, $row->key) => $row->value];
+                }
+
+                continue;
+            }
+
             $key = $this->translationKey($row->language, 'lara-front', $row->cgroup, $row->tag, $row->key);
             $name = "{$row->cgroup}.{$row->tag}.{$row->key}";
 

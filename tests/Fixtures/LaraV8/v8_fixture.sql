@@ -978,6 +978,8 @@ INSERT INTO `lara_sys_translations` (`language`, `module`, `cgroup`, `tag`, `key
 ('nl', 'lara-eve', 'custom', 'home', 'products_title', 'Onze producten'),
 ('nl', 'lara-eve', 'custom', 'home', 'legal_title', '_legal_title'),
 ('nl', 'lara-front', 'default', 'button', 'go_back', 'terug naar het overzicht'),
+-- a form's own front texts (nsd: lara-front::contactform.formfield.name = the placeholder)
+('nl', 'lara-front', 'v8fxform', 'formfield', 'name', 'Uw naam'),
 ('nl', 'lara-front', 'default', 'button', 'v8_only', 'alleen v8'),
 ('nl', 'lara-front', 'default', 'form', 'error_recaptcha_not_checked', 'vink aan dat u geen robot bent'),
 ('nl', 'lara-admin', 'default', 'button', 'save', 'opslaan');
