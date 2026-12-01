@@ -287,19 +287,39 @@ class FixtureImportTest extends TestCase
         $pages = Entity::where('resource_slug', 'pages')->firstOrFail();
         $views = EntityView::where('entity_id', $pages->id)->get()->keyBy('template');
 
-        // fxwallpaper: a page with a lead (body2), so the admin shows the extra body field
-        $this->assertSame(['show', 'show', 1, 1, '_single', 1], [$views['fxwallpaper']->method, $views['fxwallpaper']->filename, (int) $views['fxwallpaper']->template_extra_fields, (int) $views['fxwallpaper']->is_single, $views['fxwallpaper']->list_type, (int) $views['fxwallpaper']->publish]);
+        // fxwallpaper: a page with a lead (body2) and a value in the page's own v8 field body3, so the admin shows both extra body fields
+        $this->assertSame(['show', 'show', 2, 1, '_single', 1], [$views['fxwallpaper']->method, $views['fxwallpaper']->filename, (int) $views['fxwallpaper']->template_extra_fields, (int) $views['fxwallpaper']->is_single, $views['fxwallpaper']->list_type, (int) $views['fxwallpaper']->publish]);
         // fxlanding: only an unpublished page without a lead; still added (the admin form needs it)
         $this->assertSame(0, (int) $views['fxlanding']->template_extra_fields);
         $this->assertSame(1, $views->where('template', 'standard')->count(), 'An existing template is not added twice.');
 
         $created = collect(self::$report)->where('level', 'create')->pluck('message');
-        $this->assertTrue($created->contains("Page template 'fxwallpaper' (1 page(s), extra body fields 1) added as a page view."));
+        $this->assertTrue($created->contains("Page template 'fxwallpaper' (1 page(s), extra body fields 2) added as a page view."));
         $this->assertTrue(collect(self::$rerun)->contains(fn (array $line): bool => $line['level'] === 'same' && $line['message'] === "Page template 'fxwallpaper' exists."));
 
         // the content import no longer warns about the lead of a page with such a template
         $warnings = collect(self::$contentReport)->where('level', 'warning')->pluck('message');
         $this->assertFalse($warnings->contains(fn (string $m): bool => str_contains($m, "Page 1126 'Behang'")));
+    }
+
+    public function test_v8_fields_named_body_n_become_v10_extra_body_fields(): void
+    {
+        $book = Entity::where('resource_slug', 'v8fxbooks')->firstOrFail();
+
+        // site type: the builder's extra body field, not a custom field
+        $this->assertSame(1, (int) $book->col_extra_body_fields);
+        $this->assertContains('body2', Schema::getColumnListing('lara_content_v8fxbooks'));
+        $this->assertFalse($book->customfields()->where('field_name', 'body2')->exists());
+        $this->assertTrue(collect(self::$report)->contains(fn (array $line): bool => $line['level'] === 'info' && str_starts_with($line['message'], "Field 'body2' is v10's extra body field 2")));
+        $this->assertFalse(collect(self::$report)->contains(fn (array $line): bool => str_contains($line['message'], "Field 'body2' cannot be used")));
+
+        // core page: body3 is v10's own column, not added as a custom field
+        $pages = Entity::where('resource_slug', 'pages')->firstOrFail();
+        $this->assertFalse($pages->customfields()->where('field_name', 'body3')->exists());
+
+        // the values are imported as they are
+        $this->assertSame('<p>Tweede tekst</p>', DB::table('lara_content_v8fxbooks')->where('id', 1)->value('body2'));
+        $this->assertSame('<p>Derde tekst</p>', DB::table('lara_content_pages')->where('id', 1126)->value('body3'));
     }
 
     public function test_only_site_content_types_are_built_with_their_v8_settings(): void

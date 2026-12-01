@@ -42,6 +42,15 @@ class V8MapTest extends TestCase
         }
     }
 
+    public function test_v8_fields_named_body_n_are_v10_extra_body_fields(): void
+    {
+        $this->assertSame([2, 3, 12], [V8Map::extraBodyNumber('body2'), V8Map::extraBodyNumber('body3'), V8Map::extraBodyNumber('body12')]);
+
+        foreach (['body', 'body1', 'body0', 'body02', 'bodytext', 'mybody2', 'lead'] as $name) {
+            $this->assertNull(V8Map::extraBodyNumber($name), $name);
+        }
+    }
+
     public function test_an_unknown_field_type_has_no_mapping(): void
     {
         $this->assertNull(V8Map::fieldType('does-not-exist'));

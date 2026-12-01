@@ -129,7 +129,9 @@ class PageLeadFieldTest extends TestCase
     {
         $pages = Entity::where('resource_slug', 'pages')->firstOrFail();
 
-        $this->assertSame(0, (int) EntityView::where('entity_id', $pages->id)->where('template', 'fxwallpaper')->value('template_extra_fields'));
+        // the lead (own field) adds none; page 1126's own v8 field body3 still needs two
+        $this->assertSame(2, (int) EntityView::where('entity_id', $pages->id)->where('template', 'fxwallpaper')->value('template_extra_fields'));
+        $this->assertSame(0, (int) EntityView::where('entity_id', $pages->id)->where('template', 'fxlanding')->value('template_extra_fields'));
     }
 
     public function test_the_page_lead_is_imported_into_the_field_and_not_into_body2(): void

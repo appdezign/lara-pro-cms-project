@@ -227,6 +227,7 @@ INSERT INTO `lara_ent_entity_custom_columns` (`entity_id`, `fieldtitle`, `fieldn
 (101, 'Intro text', 'introtext', 'custom', 'after', '', 0, 0, 'enabled', NULL, NULL, NULL, 12),
 (101, 'Secret key', 'secretkey', 'custom', 'after', '', 0, 0, 'enabled', NULL, NULL, NULL, 13),
 (101, 'Picture', 'picture', 'custom', 'after', '', 0, 0, 'enabled', NULL, NULL, NULL, 14),
+(101, 'Body 2', 'body2', 'mcefull', 'after', '', 0, 0, 'enabled', NULL, NULL, NULL, 15),
 (102, 'Start date', 'startdate', 'date', 'between', '', 1, 1, 'enabled', NULL, NULL, NULL, 1),
 (103, 'Name', 'name', 'string', 'default', '', 1, 1, 'enabled', NULL, NULL, NULL, 1),
 (103, 'Email', 'email', 'email', 'default', '', 1, 1, 'enabled', NULL, NULL, NULL, 2),
@@ -401,6 +402,7 @@ CREATE TABLE `lara_content_pages` (
   `subtitle` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
   `oldnote` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
   `body` text COLLATE utf8_unicode_ci,
+  `body3` text COLLATE utf8_unicode_ci,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
@@ -464,7 +466,9 @@ INSERT INTO `lara_ent_entities` (`id`, `group_id`, `title`, `entity_model_class`
 -- (added to the v10 page entity), oldnote by no record (reported, not added).
 INSERT INTO `lara_ent_entity_custom_columns` (`entity_id`, `fieldtitle`, `fieldname`, `fieldtype`, `fieldhook`, `fielddata`, `primary`, `required`, `fieldstate`, `condition_field`, `condition_operator`, `condition_value`, `position`) VALUES
 (1, 'subtitle', 'subtitle', 'string', 'between', NULL, 0, 0, 'enabled', NULL, NULL, NULL, 40),
-(1, 'Old note', 'oldnote', 'string', 'after', NULL, 0, 0, 'enabled', NULL, NULL, NULL, 41);
+(1, 'Old note', 'oldnote', 'string', 'after', NULL, 0, 0, 'enabled', NULL, NULL, NULL, 41),
+-- body3 (nsd): v10's standard page column; page 1126 uses it, so its new template view gets 2 extra body fields.
+(1, 'Body 3', 'body3', 'mcefull', 'after', NULL, 0, 0, 'enabled', NULL, NULL, NULL, 42);
 
 
 CREATE TABLE `lara_content_v8fxbooks` (
@@ -485,6 +489,7 @@ CREATE TABLE `lara_content_v8fxbooks` (
   `introtext` text,
   `secretkey` text,
   `picture` text,
+  `body2` text,
   `slug` varchar(255) DEFAULT NULL,
   `slug_lock` tinyint(1) NOT NULL DEFAULT '0',
   `lead` text,
@@ -569,6 +574,9 @@ INSERT INTO `lara_content_v8fxbooks` (`id`, `user_id`, `language_parent`, `langu
 UPDATE `lara_content_v8fxbooks` SET `introtext` = '<p>Inleiding</p>', `secretkey` = 'abcdefghijklmnop', `picture` = '2' WHERE `id` = 1;
 UPDATE `lara_content_v8fxbooks` SET `secretkey` = 'qrstuvwxyzabcdef', `picture` = '1' WHERE `id` = 2;
 
+-- A custom field named like a v10 extra body field (nsd: blog body2): v10's body2 column, no custom field.
+UPDATE `lara_content_v8fxbooks` SET `body2` = '<p>Tweede tekst</p>' WHERE `id` = 1;
+
 -- Event 1 points to a book that does not exist (reported after the import).
 INSERT INTO `lara_content_v8fxevents` (`id`, `v8fxbook_id`, `language`, `title`, `startdate`, `slug`, `created_at`, `updated_at`, `publish`, `position`) VALUES
 (1, 999, 'nl', 'Lezing', '2024-05-01', 'lezing', '2024-04-01 10:00:00', '2024-04-01 10:00:00', 1, 0);
@@ -590,6 +598,7 @@ INSERT INTO `lara_content_pages` (`id`, `user_id`, `language_parent`, `language`
 (2003, 2, NULL, 'nl', 'Index Block', NULL, 0, NULL, 'v8fxbook-index-block-nl', 0, NULL, NULL, '2023-01-01 10:00:00', '2024-01-01 10:00:00', 1, '2023-01-01 10:00:00', 0, NULL, NULL);
 
 UPDATE `lara_content_pages` SET `subtitle` = 'Welkom bij de boeken' WHERE `id` = 19;
+UPDATE `lara_content_pages` SET `body3` = '<p>Derde tekst</p>' WHERE `id` = 1126;
 
 INSERT INTO `lara_blocks_ctas` (`id`, `user_id`, `language`, `title`, `overlaytransp`, `overlaycolor`, `type`, `hook`, `linkurl`, `linktext`, `slug`, `body`, `created_at`, `updated_at`, `deleted_at`, `publish`) VALUES
 (99, 2, 'nl', 'Neem contact op', '80', 'primary', 'parallax', 'homeparallax1', '/contact', 'Contact', 'neem-contact-op', '<p>Bel ons</p>', '2023-01-01 10:00:00', '2024-01-01 10:00:00', NULL, 1),

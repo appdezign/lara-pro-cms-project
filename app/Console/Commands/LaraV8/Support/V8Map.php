@@ -420,6 +420,20 @@ final class V8Map
         return ! self::isCoreEntity($entityKey) && ! self::isStandardEntity($entityKey);
     }
 
+    /**
+     * A v8 custom field named body2, body3, … (nsd: page body2/body3, blog body2) is in v10 one
+     * of the entity's extra body fields: a standard column of that name, which the builder adds
+     * for col_extra_body_fields (bodyN needs N - 1). Returns N, or null for any other name.
+     */
+    public static function extraBodyNumber(string $fieldName): ?int
+    {
+        if (preg_match('/^body([1-9][0-9]*)$/', $fieldName, $m) !== 1 || (int) $m[1] < 2) {
+            return null;
+        }
+
+        return (int) $m[1];
+    }
+
     public static function resourceSlug(string $entityKey): string
     {
         return self::CORE_ENTITIES[$entityKey]['resource_slug'] ?? Str::plural($entityKey);

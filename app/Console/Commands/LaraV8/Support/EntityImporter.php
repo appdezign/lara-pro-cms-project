@@ -86,7 +86,8 @@ class EntityImporter
      * a 500 without it) and offers the views as the template choice. A template that a v8 page
      * (not trashed) uses and v10 lacks is added as a show view (user decision 2026-11-23,
      * doormode: wallpaper*, landing*; seerden: instagramfeed). template_extra_fields is 1 when a
-     * page with that template has a v8 lead (imported into body2), so the admin shows body2.
+     * page with that template has a v8 lead (imported into body2), so the admin shows body2;
+     * N - 1 when one has a value in the page's own v8 field bodyN (nsd: body2, body3).
      *
      * @param  list<string>  $only
      */
@@ -115,12 +116,24 @@ class EntityImporter
         $existing = EntityView::where('entity_id', $pages->id)->pluck('template')->filter()->all();
         // a page lead imported into its own field (SiteFields) needs no extra body fields
         $hasLead = in_array('lead', $columns, true) && SiteFields::columnTarget('page', 'lead') === null;
+        // the site's own page fields body2, body3, … (nsd) are extra body fields too: column => N - 1
+        $bodyColumns = collect($columns)
+            ->mapWithKeys(fn (string $column): array => [$column => V8Map::extraBodyNumber($column)])
+            ->filter()
+            ->map(fn (int $number): int => $number - 1)
+            ->all();
+
+        if ($hasLead && isset($bodyColumns['body2'])) {
+            $this->add('error', 'page', "The v8 page lead (imported into body2) and the page's own v8 field body2 would both go to body2; give the lead its own field in ".basename(SiteFields::file())." ('page.lead' => ['field' => 'intro', …]).");
+        }
 
         $used = $this->source->connection()->table($table)
             ->whereNull('deleted_at')
             ->whereNotNull('template')->where('template', '!=', '')->where('template', '!=', 'NULL')
-            ->get($hasLead ? ['template', 'lead'] : ['template'])
+            ->get(['template', ...($hasLead ? ['lead'] : []), ...array_keys($bodyColumns)])
             ->groupBy('template');
+
+        $filled = fn (mixed $value): bool => trim(strip_tags((string) $value)) !== '' && ! V8Source::isEmpty($value);
 
         foreach ($used as $template => $rows) {
             $template = (string) $template;
@@ -131,8 +144,14 @@ class EntityImporter
                 continue;
             }
 
-            $withLead = $hasLead && $rows->contains(fn (object $row): bool => trim(strip_tags((string) $row->lead)) !== '' && ! V8Source::isEmpty($row->lead));
+            $withLead = $hasLead && $rows->contains(fn (object $row): bool => $filled($row->lead));
             $extraFields = $withLead ? 1 : 0;
+
+            foreach ($bodyColumns as $column => $needed) {
+                if ($needed > $extraFields && $rows->contains(fn (object $row): bool => $filled($row->{$column}))) {
+                    $extraFields = $needed;
+                }
+            }
             $message = "Page template '{$template}' ({$rows->count()} page(s), extra body fields {$extraFields})";
 
             if ($dryRun) {
@@ -247,6 +266,13 @@ class EntityImporter
             $this->v8Row('lara_ent_entity_object_relations', $v8->id),
         );
 
+        // v8 custom fields body2, body3, … are v10's extra body fields (V8Map::extraBodyNumber())
+        $extraBody = $this->extraBodyFields($v8);
+
+        if ($extraBody > 0) {
+            $attributes['col_extra_body_fields'] = $extraBody;
+        }
+
         foreach (['cgroup', 'nav_group'] as $required) {
             if ($attributes[$required] === null) {
                 $this->add('error', $key, "No v10 {$required} for this content type; skipped.");
@@ -277,6 +303,10 @@ class EntityImporter
             // createEntity() names the entity after its model ("Blogs"); the webmaster's title wins
             $entity->refresh()->forceFill(['title' => $attributes['title']])->save();
 
+            if ($extraBody > 0 && ! static::buildExtraBodyColumns($entity, ['col_extra_body_fields' => 0])) {
+                $this->add('error', $key, 'The builder could not add the extra body fields: '.implode(' | ', $this->mailbox->takeMessages()));
+            }
+
             $this->add('create', $key, "Entity '{$entity->resource_slug}' created ({$entity->model_class}).");
             $this->addBuilderMessages($key);
             $this->checkFormController($key, $entity);
@@ -293,6 +323,10 @@ class EntityImporter
         } elseif ($update && ! $dryRun) {
             $entity->forceFill(Arr::only($attributes, array_keys($differences)))->save();
             $this->add('update', $key, "Entity '{$entity->resource_slug}' updated: ".$this->describe($differences));
+
+            if (isset($differences['col_extra_body_fields']) && ! static::buildExtraBodyColumns($entity, $entity->getPrevious())) {
+                $this->add('error', $key, 'The builder could not add the extra body fields: '.implode(' | ', $this->mailbox->takeMessages()));
+            }
         } else {
             $this->add('differs', $key, "Entity '{$entity->resource_slug}' differs from v8: ".$this->describe($differences));
         }
@@ -334,6 +368,12 @@ class EntityImporter
                 if ($entity->exists && $entity->customfields()->where('field_name', $name)->exists()) {
                     $this->add('warning', $key, "Field '{$name}' is left out but exists in v10 (built before); remove it in the admin builder, or start over with prepare-target.");
                 }
+
+                continue;
+            }
+
+            if (($number = V8Map::extraBodyNumber($name)) !== null) {
+                $this->add('info', $key, "Field '{$name}' is v10's extra body field {$number} (standard column {$name}, extra body fields ".($number - 1).'): no custom field; its values are imported as they are.');
 
                 continue;
             }
@@ -801,6 +841,22 @@ class EntityImporter
         if (! is_file($path)) {
             $this->add('todo', $key, "Form front controller missing: laracms/app/Http/Controllers/Front/Form/{$entity->controller}.php (extends AppFormController, with make()). The builder does not generate it, so the form has no front route yet.");
         }
+    }
+
+    /**
+     * The number of extra body fields a v8 content type needs: N - 1 for its highest custom
+     * field bodyN (one left out in v8-fields.php does not count), 0 without one.
+     */
+    private function extraBodyFields(object $v8): int
+    {
+        return (int) $this->source->connection()->table('lara_ent_entity_custom_columns')
+            ->where('entity_id', $v8->id)
+            ->pluck('fieldname')
+            ->reject(fn (string $name): bool => SiteFields::isSkipped($v8->entity_key, $name))
+            ->map(fn (string $name): ?int => V8Map::extraBodyNumber($name))
+            ->filter()
+            ->map(fn (int $number): int => $number - 1)
+            ->max();
     }
 
     private function v8Row(string $table, int $entityId): ?object
