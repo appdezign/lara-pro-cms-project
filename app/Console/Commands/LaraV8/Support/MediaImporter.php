@@ -18,8 +18,9 @@ use Throwable;
  *   ({entity key}/{file}, or its _archive, V8Source::mediaFile()); target: the entity's v10
  *   disk, images in {resource slug}/, files in {resource slug}/file/, video files in
  *   {resource slug}/video/ (the folders the v10 admin uploads to).
- * - Image types: featured, hero, icon from the v8 flags; gallery for an image without a flag,
- *   and for a flagged image that v8 did not hide from the gallery. Order from the v8 position.
+ * - Image types: featured, hero, icon from the v8 flags; gallery as v8 showed it: an image without a flag,
+ *   and a featured or hero image v8 did not hide from the gallery, but only on a record that has an image
+ *   without a flag (v8 hasGallery()), and never an icon (v8 getGalleryAttribute()). Order from the v8 position.
  * - Rerunnable: a file is copied when it is missing or its size differs; only rows that differ
  *   are written. Curator items are never removed; $fresh removes the links v8 does not have.
  */
@@ -84,6 +85,9 @@ class MediaImporter
     private function images(bool $dryRun, bool $fresh): void
     {
         $v8Images = $this->source->connection()->table('lara_object_images')->orderBy('position')->orderBy('id')->get();
+        // v8 hasGallery(): the record has an image without a flag
+        $withGallery = $v8Images->filter(fn (object $i): bool => ! (int) $i->featured && ! (int) $i->ishero && ! (int) $i->isicon)
+            ->mapWithKeys(fn (object $i): array => [$i->entity_type.'#'.$i->entity_id => true])->all();
         $curator = collect();
         $links = [];
         $unsupported = 0;
@@ -110,7 +114,7 @@ class MediaImporter
 
             $curator->push($this->curatorRow($image, $source, $disk, $target->resource_slug, $path));
 
-            foreach ($this->imageTypes($image) as $type) {
+            foreach ($this->imageTypes($image, isset($withGallery[$image->entity_type.'#'.$image->entity_id])) as $type) {
                 $links[$target->model_class.'#'.$recordId.'#'.$type][] = ['path' => $disk.'#'.$path, 'v8' => $image];
             }
         }
@@ -206,7 +210,7 @@ class MediaImporter
     /**
      * @return list<string>
      */
-    public static function imageTypes(object $image): array
+    public static function imageTypes(object $image, bool $recordHasGallery = true): array
     {
         $types = array_keys(array_filter([
             'featured' => (int) $image->featured === 1,
@@ -214,7 +218,8 @@ class MediaImporter
             'icon' => (int) $image->isicon === 1,
         ]));
 
-        if ($types === [] || (int) $image->hide_in_gallery === 0) {
+        // v8: an icon is never in the gallery, and a record without an unflagged image shows none
+        if ($types === [] || ((int) $image->hide_in_gallery === 0 && ! in_array('icon', $types, true) && $recordHasGallery)) {
             $types[] = 'gallery';
         }
 

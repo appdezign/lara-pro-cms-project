@@ -919,6 +919,12 @@ class FixtureImportTest extends TestCase
         $this->assertSame(['featured', 'hero'], MediaImporter::imageTypes($image(['featured' => 1, 'ishero' => 1])));
         $this->assertSame(['icon'], MediaImporter::imageTypes($image(['isicon' => 1])));
         $this->assertSame(['gallery'], MediaImporter::imageTypes($image([])));
+
+        // v8 shows a gallery only when the record has an image without a flag (hasGallery()), and never an icon in it
+        // (getGalleryAttribute()); nsd: a page with only an icon and a featured image had no gallery on live
+        $this->assertSame(['icon'], MediaImporter::imageTypes($image(['isicon' => 1, 'hide_in_gallery' => 0])), 'An icon is never in the v8 gallery.');
+        $this->assertSame(['featured'], MediaImporter::imageTypes($image(['featured' => 1, 'hide_in_gallery' => 0]), recordHasGallery: false), 'Without an unflagged image v8 shows no gallery.');
+        $this->assertSame(['featured', 'gallery'], MediaImporter::imageTypes($image(['featured' => 1, 'hide_in_gallery' => 0]), recordHasGallery: true));
     }
 
     public function test_media_problems_are_reported_and_the_site_storage_is_not_touched(): void
