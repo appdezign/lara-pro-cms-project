@@ -880,7 +880,12 @@ INSERT INTO `lara_menu_menu_items` (`id`, `language`, `menu_id`, `title`, `slug`
 
 INSERT INTO `lara_menu_redirects` (`id`, `language`, `title`, `redirectfrom`, `redirectto`, `redirecttype`, `publish`) VALUES
 (1, 'nl', 'Oude pagina', 'oude-pagina', '/nl/boeken', '301', 1),
-(2, 'nl', 'Tijdelijk', '/tijdelijk', '/nl/contact', '302', 0);
+(2, 'nl', 'Tijdelijk', '/tijdelijk', '/nl/contact', '302', 0),
+-- nsd: v8 serves a redirect under its language (/nl/oude-pagina) and roots a relative target there too;
+-- #3 differs from #1 only in case (v10: one row, the lowest id); #4 a route-name target, #5 a full URL.
+(3, 'nl', 'Oude Pagina', 'Oude-Pagina', 'boeken', '301', 1),
+(4, 'en', 'Old', 'old-page', 'x.redirect.books|one', '301', 1),
+(5, 'nl', 'Extern', 'extern', 'https://www.example.org/x', '302', 1);
 
 CREATE TABLE `lara_sys_settings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,

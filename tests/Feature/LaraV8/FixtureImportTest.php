@@ -767,9 +767,16 @@ class FixtureImportTest extends TestCase
     {
         $this->assertSame(['main', 'footer'], DB::table('lara_menu_menus')->orderBy('id')->pluck('slug')->all());
 
-        $redirects = DB::table('seo_redirects')->orderBy('id')->get();
-        $this->assertSame(['/oude-pagina', '/nl/boeken', 301, 1], [$redirects[0]->from_path, $redirects[0]->to_path, (int) $redirects[0]->status, (int) $redirects[0]->active]);
-        $this->assertSame(['/tijdelijk', 302, 0], [$redirects[1]->from_path, (int) $redirects[1]->status, (int) $redirects[1]->active]);
+        $redirects = DB::table('seo_redirects')->orderBy('id')->get()->keyBy('id');
+        // under the redirect's language, as v8 served them
+        $this->assertSame(['/nl/oude-pagina', '/nl/boeken', 301, 1], [$redirects[1]->from_path, $redirects[1]->to_path, (int) $redirects[1]->status, (int) $redirects[1]->active]);
+        $this->assertSame(['/nl/tijdelijk', '/nl/contact', 302, 0], [$redirects[2]->from_path, $redirects[2]->to_path, (int) $redirects[2]->status, (int) $redirects[2]->active]);
+        $this->assertSame(['/en/old-page', '/en/books/one'], [$redirects[4]->from_path, $redirects[4]->to_path]);
+        $this->assertSame(['/nl/extern', 'https://www.example.org/x'], [$redirects[5]->from_path, $redirects[5]->to_path]);
+
+        // #3 differs from #1 only in case: v10 keeps one row and reports the other
+        $this->assertFalse($redirects->has(3));
+        $this->assertTrue(collect(self::$menuReport)->contains(fn (array $line): bool => $line['level'] === 'warning' && str_starts_with($line['message'], 'Redirect #3 /nl/Oude-Pagina differs only in case from #1')));
     }
 
     public function test_dropped_root_items_are_reported(): void

@@ -326,20 +326,40 @@ class MenuImporter
     }
 
     /**
-     * v8 redirects → seo_redirects (filarank). v8 language and title have no v10 column.
+     * v8 redirects → seo_redirects (filarank), with the paths under the redirect's language
+     * (V8Map::redirectFrom()/redirectTo()). v8 ignored a redirect with has_error (its path is a
+     * menu route): inactive in v10. v10's from_path is unique case-insensitively while v8
+     * matched exactly (nsd: labellord and labelLORD): the lowest v8 id is kept, the others
+     * are reported (user decision 2026-12-01). v8 title has no v10 column.
      */
     private function redirects(bool $dryRun, bool $fresh): void
     {
+        $seen = [];
+
         $rows = $this->source->connection()->table('lara_menu_redirects')->orderBy('id')->get()
             ->map(fn (object $redirect): array => [
                 'id' => $redirect->id,
-                'from_path' => '/'.ltrim((string) $redirect->redirectfrom, '/'),
-                'to_path' => (string) $redirect->redirectto,
+                'from_path' => V8Map::redirectFrom((string) $redirect->redirectfrom, $redirect->language),
+                'to_path' => V8Map::redirectTo((string) $redirect->redirectto, $redirect->language),
                 'status' => in_array((int) $redirect->redirecttype, [301, 302, 307, 308], true) ? (int) $redirect->redirecttype : 301,
-                'active' => (int) $redirect->publish,
+                'active' => (int) ($redirect->publish && ! ($redirect->has_error ?? 0)),
                 'created_at' => $redirect->created_at,
                 'updated_at' => $redirect->updated_at,
-            ]);
+            ])
+            ->filter(function (array $row) use (&$seen): bool {
+                $key = mb_strtolower($row['from_path']);
+
+                if (isset($seen[$key])) {
+                    $this->add('warning', 'redirects', "Redirect #{$row['id']} {$row['from_path']} differs only in case from #{$seen[$key]}; v10 holds one row per path regardless of case, so #{$row['id']} is not imported (v10 matches case-sensitively: this spelling no longer redirects).");
+
+                    return false;
+                }
+
+                $seen[$key] = $row['id'];
+
+                return true;
+            })
+            ->values();
 
         $this->sync('redirects', 'seo_redirects', ['id'], $rows, $dryRun, $fresh);
     }

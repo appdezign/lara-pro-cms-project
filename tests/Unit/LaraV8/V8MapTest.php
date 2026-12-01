@@ -42,6 +42,21 @@ class V8MapTest extends TestCase
         }
     }
 
+    public function test_v8_redirects_get_the_paths_v8_served_under_their_language(): void
+    {
+        // nsd: live /en/labellord → /what-we-do-en/food-safety-labels-en → /en/what-we-do-en/…
+        $this->assertSame('/en/labellord', V8Map::redirectFrom('labellord', 'en'));
+        $this->assertSame('/en/what-we-do-en/food-safety-labels-en', V8Map::redirectTo('what-we-do-en/food-safety-labels-en', 'en'));
+
+        $this->assertSame('/nl/oud', V8Map::redirectFrom('/oud/', 'nl'), 'Slashes are trimmed.');
+        $this->assertSame('/nl/boeken', V8Map::redirectTo('/nl/boeken', 'nl'), 'A path that already has the language keeps it.');
+        $this->assertSame('/nl', V8Map::redirectTo('', 'nl'));
+        $this->assertSame('/nl/a/b', V8Map::redirectTo('x.redirect.a|b', 'nl'), 'v8 route-name form.');
+        $this->assertSame('https://www.example.org/x', V8Map::redirectTo('https://www.example.org/x', 'nl'));
+        $this->assertSame('/boeken', V8Map::redirectTo('boeken', null), 'Without a language: rooted only.');
+        $this->assertSame('/nl/nlx/a', V8Map::redirectFrom('nlx/a', 'nl'), 'Only a whole language segment counts.');
+    }
+
     public function test_v8_fields_named_body_n_are_v10_extra_body_fields(): void
     {
         $this->assertSame([2, 3, 12], [V8Map::extraBodyNumber('body2'), V8Map::extraBodyNumber('body3'), V8Map::extraBodyNumber('body12')]);

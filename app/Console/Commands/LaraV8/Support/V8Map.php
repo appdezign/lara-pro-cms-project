@@ -434,6 +434,53 @@ final class V8Map
         return (int) $m[1];
     }
 
+    /**
+     * The v10 from_path of a v8 redirect. v8 registers a redirect inside the locale route group
+     * of its own language (core front Routes/web.php), so `labellord` (en) answers
+     * /en/labellord; filarank matches the full request path (nsd, the first site with redirects).
+     */
+    public static function redirectFrom(string $from, ?string $language): string
+    {
+        return self::underLanguage(trim($from), $language);
+    }
+
+    /**
+     * The v10 to_path of a v8 redirect, as v8's FrontRedirectorController resolves it: a full
+     * URL stays as it is; a route-name form `x.redirect.a|b` is the path a/b; anything else is
+     * a path, which Laravel roots and v8's localization puts under the language
+     * (nsd: `what-we-do-en/food-safety-labels-en` → /en/what-we-do-en/food-safety-labels-en).
+     */
+    public static function redirectTo(string $to, ?string $language): string
+    {
+        $to = trim($to);
+
+        if (preg_match('#^https?://#i', $to) === 1) {
+            return $to;
+        }
+
+        $parts = explode('.', $to);
+
+        if (count($parts) === 3) {
+            $to = str_replace('|', '/', $parts[2]);
+        }
+
+        return self::underLanguage($to, $language);
+    }
+
+    /**
+     * A path under /{language}/, unless it already starts with that language.
+     */
+    private static function underLanguage(string $path, ?string $language): string
+    {
+        $path = trim($path, '/');
+
+        if (V8Source::isEmpty($language) || $path === $language || str_starts_with($path, "{$language}/")) {
+            return '/'.$path;
+        }
+
+        return $path === '' ? "/{$language}" : "/{$language}/{$path}";
+    }
+
     public static function resourceSlug(string $entityKey): string
     {
         return self::CORE_ENTITIES[$entityKey]['resource_slug'] ?? Str::plural($entityKey);
