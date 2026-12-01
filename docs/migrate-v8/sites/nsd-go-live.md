@@ -35,7 +35,7 @@ Mail: MX Barracuda (`d329949.a|b.ess.de.barracudanetworks.com`), SPF `v=spf1 inc
 Locally (in `nsd10737`, on `v10`):
 
 ```bash
-php artisan lara:v8:verify -v                    # ok 42 (+ the v10 404 page, created by v10 itself)
+php artisan lara:v8:verify -v                    # ok 40, warning 2: both the v10 404 page (page 1652), which v10 creates itself
 mysqldump -h127.0.0.1 -uroot --single-transaction --routines --skip-tz-utc v10_nsd > ../nsd-deploy/nsd10737.sql
 python3 -c 'import tarfile; t = tarfile.open("../nsd-deploy/nsd10737-media.tgz", "w:gz"); t.add("storage/app/public", arcname="public", filter=lambda i: None if i.name == "public/_fonts" or i.name.startswith("public/_fonts/") else i); t.close()'
 ```
