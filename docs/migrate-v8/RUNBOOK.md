@@ -398,6 +398,9 @@ Per site, copy this list into `docs/migrate-v8/sites/{site}-go-live.md` and fill
 - Build the media archive with Python's `tarfile`, not macOS `tar`: bsdtar writes non-ASCII file names decomposed (NFD), which a Linux server does not match with the composed (NFC) URLs in the pages (seerden: one editor image with "ö"/"â" gave 302), and it adds `._*` AppleDouble files. See step 6 for the command.
 - The admin images in `public/assets/filament/img` must be in git (see Built assets in git); check `/assets/filament/img/favicon.png` and the admin login page after a deploy.
 - When checking a deploy, request every page's images and assets, including the `/storage` editor images in the page bodies, not only a few sample pages.
+- **Alias domains can live in a separate app** (nsd, 2026-12-01): a third app (primary `nsdlabelling.com`, about 40 alias domains with www) also listed the site's own `www` in its Domain Management (not on its certificate). After the domains moved, nginx sent `www` to that app (wrong certificate; its redirect to `www` looped). Before the switch, list every app on the server and its domains; after it, check the certificate each host name gets (`openssl s_client -servername {host} -connect {ip}:443`): an unknown host gets `*.cloudwaysapps.com`, so another certificate means another app claims the name.
+- **Create `storage/framework/{cache/data,sessions,views}` on a fresh app** (nsd): they are not in git; `cache:clear` reports "Failed to clear cache" without them.
+- **Test the forms on staging with a real address** (nsd): with `QUEUE_CONNECTION=deferred` the mailables are built after the response. Core before 10.7.39 shared one mail-data object between the visitor's and the webmaster's mail, so the visitor got the webmaster mail (fixed in core 10.7.39; site form controllers with their own `sendMail()` need a copy per mail too). Check the message on the page as well: computed visibility, not just classes.
 
 **Before (staging)**
 
@@ -892,3 +895,31 @@ v8.2.46 (`zuidland8246`, theme `zuidlanden`) → Lara CMS 10.7.35 (`zuidland1073
 - Measuring against live: cookieconsent v2 hides itself from headless Chrome (`hide_from_bots`: set a normal user agent); live's smooth scrolling makes the first hover miss; native lazy images on live load slower than local (wait until every image is complete); the page-title banner shows a **random** photo of the tag "pagetitle" on each request (v8 and v10 alike); YouTube's play button may not be drawn yet.
 - v8 views reference v8 route names (`entitytag.blog.index` → `entitytag.blogs.blog.index`); such a link renders only in some data states, so a missing route can pass a check one day and give a 500 the next: check every literal `route('…')` of the views against `route:list`.
 - Core items left for laracms10: `getGridVars()` picks the parent theme's `vars.php` (the views require the theme's own file); base `list_object` crashes for a module with only tagged menu items; the home route is built for unpublished languages (override `is_home 0`); an empty `CONSENT_GA4_ID` gives a front 500; the page-widget `publish` check; `PagesEntity` module `admin` (search heading); `terms` without order.
+
+### nsd-labelling.com (ninth site, 2026-12)
+
+v8.2.46 (`nsd8246`, theme `nsdlab`) → Lara CMS 10.7.39 (`nsd10737`; local clone after go-live `__lara10_cloudways/_local/nsd10`, `https://nsd10.test`; theme `nsdlab`). Site repository: `appdezign/nsd-labelling-com` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the evening of 2026-12-01 on the former staging app (v10.nsd-labelling.com, now removed; alias `nsd-labelling.com`; about 40 further alias domains in a separate app, primary `nsdlabelling.com`); **no Cloudflare** (DNS at TransIP), the www redirect is in the app. English only (nl, de, fr, cs unpublished; their URLs 301 to `/en`). Plan with every decision and detail: `nsd8246/.ai/plans/2026-12-01-migrate-v8-to-v10-nsd.md`; go-live list: `sites/nsd-go-live.md`; inventory: `sites/nsd-inventory.md`; compare scripts and passes: `nsd8246/.ai/plans/nsd-compare/`.
+
+**Time.** One long day (2026-12-01): setup, import, the Color Swatches field type in core (10.7.38), the theme port, the text and visual passes, staging, core 10.7.39 and the switch.
+
+**Results.**
+
+- Content: 11 site content types (maingroup 18, productgroup 36, product 21, solution 7, solutionproduct 19, blog 26, doc 17, location 9, gallery 0, contactform 149, downloadform 158) + the core ones (pages 104, sliders 11, widgets 21); 11 types skipped (team, event, portfolio, video, sponsor, classicform, story, testimonial, city, service, technology); 9 users; 47 menu items; 229 Curator items, 386 media files (444 MB).
+- `lara:v8:verify`: ok 42. Tests: LaraV8 + Site 197.
+- Compared with live: text pass over 94 URLs (every English sitemap URL, lists, page 2, a search, an unknown URL), pixel overlays of 21 pages at 1440 and 390 (identical except slider dots, image resampling and the production-only reCAPTCHA), interactive parts. Staging and production: the 94 URLs identical to local (production: plus the reCAPTCHA line on the 14 form pages); sitemap 91 URLs (live 137: the 46 nl/de/fr URLs now redirect).
+- Final sync: no content change since the first dump.
+
+**Tooling added for nsd** (each with tests): v8 `body2`/`body3` into v10's own columns; redirects under their language and case duplicates; the lara-eve custom group → `lara-app::custom.*`; v8 gallery rules; `prevent_cropping` → Curator exif; content-type lara-front texts → `lara-front::{slug}.*`; tag images onto the v10 tag. Core: the **Color Swatches** field type (`colorswatches`, 10.7.38: v8's fixed brand-colour list) and the form-mail copy per mail (10.7.39).
+
+**Decisions** (see the plan): the theme as gain's (v8 markup and classes, live's site CSS, the Silicon rules generated from live's CSS, the `.bs-row` grid); the structure exactly as v8 (maingroup > productgroup > product, solution > solutionproduct); the page lead as `intro`; `bgcolor` as Color Swatches with the 12 brand colours, `productwidget` a select of the module widgets; the download form ported with the document attached to the visitor's mail only; the 2026 privacy policy in the Legal widget; only `/en/labellord` kept of the case-duplicate redirects; v10's 404 page and consent banner; title separator ` | `; production mail through AuthSMTP from `customerservice@nsd-labelling.com`.
+
+**Gotchas met on nsd** (the general ones are in Deploy lessons):
+
+- **v8 `_cimg(…, w, h, null, 2)` is "fit inside the box, padded" (mode 2; 1 = crop)**: Glide `fit=fill`, not `max` and not crop (the page heights show it).
+- **Silicon's font weights are one step heavier than Tailwind's names** (`fw-medium` 600, `fw-semibold` 700, `fw-bold` 800): keep the `fw-*` classes.
+- **Tailwind generates its own `collapse` utility** (`visibility: collapse`) from Bootstrap's `collapse` class: every opened Bootstrap collapse is invisible. Exclude it: `@source not inline("collapse")`. Also: Bootstrap scripts remove `d-none`, not Tailwind's `hidden`.
+- **v10's rich editor saves `<p></p>` in an empty field** (v8's left it empty): after an admin save, v8-style `@if(!empty($x->body))` sections and printed empty fields add space or show content twice. The theme tests for text (`nsd_has_text()`, `nsd_rich()`); test it by putting `<p></p>` in every empty rich-text field locally and comparing.
+- **Email pages keep their v8 lead in `intro`**: core's form mail reads `->lead`, which v10 pages lack (the download confirmation had no text; site fix).
+- **The project's scheduled sitemap is built for `['nl']`** (`routes/console.php`): set the site's language.
+- `lara.is_multi_language` is undefined in v10: the theme passes the `-en` tag slugs (slider, legal widget).
+- Core items left for laracms10: core's form mail reads `->lead` (v10 pages have `intro`); `is_multi_language`; the tag tree includes unpublished tags; base `index_sort` null crash; base `object_related` missing-route crash; base search `.show.show` and no `Route::has`; core's widget cache needs `cache:clear` after a view change.
