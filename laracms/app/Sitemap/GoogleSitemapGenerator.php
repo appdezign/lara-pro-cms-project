@@ -43,6 +43,11 @@ class GoogleSitemapGenerator
 
                 foreach ($menuItems as $menuItem) {
 
+                    // a parent item has no page of its own: it redirects to its first child
+                    if ($menuItem->type === MenuItemType::Parent || $this->requiresLogin($menuItem)) {
+                        continue;
+                    }
+
                     // MenuItem::type is cast to MenuItemType: compare with the enum, not with strings
                     $entity = $menuItem->type === MenuItemType::Entity ? Entity::find($menuItem->entity_id) : null;
 
@@ -75,6 +80,20 @@ class GoogleSitemapGenerator
         fwrite($myfile, $xml);
         fclose($myfile);
 
+    }
+
+    /**
+     * A members-only route redirects visitors to the login page: not listed, nor its detail
+     * pages. The same rule as the front routes (FrontRouteMiddleware): the menu item asks for a
+     * login, or its entity does.
+     */
+    private function requiresLogin(MenuItem $menuItem): bool
+    {
+        if ($menuItem->route_has_auth) {
+            return true;
+        }
+
+        return (bool) Entity::find($menuItem->entity_id)?->has_front_auth;
     }
 
     /**
