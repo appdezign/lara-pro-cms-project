@@ -47,6 +47,25 @@ class FrontObjectRepositoryTest extends TestCase
         $this->repository()->getSingleFrontObject('nl', $this->locations(), $location->slug);
     }
 
+    public function test_a_numeric_slug_finds_its_own_object_and_not_the_record_with_that_id(): void
+    {
+        $recordWithTheId = Location::factory()->create(['language' => 'nl']);
+        $location = Location::factory()->create(['language' => 'nl', 'slug' => (string) $recordWithTheId->id]);
+
+        $result = $this->repository()->getSingleFrontObject('nl', $this->locations(), (string) $recordWithTheId->id);
+
+        $this->assertTrue($location->is($result));
+    }
+
+    public function test_a_number_that_is_no_slug_finds_the_record_with_that_id(): void
+    {
+        $location = Location::factory()->create(['language' => 'nl']);
+
+        $result = $this->repository()->getSingleFrontObject('nl', $this->locations(), (string) $location->id);
+
+        $this->assertTrue($location->is($result));
+    }
+
     public function test_the_default_seo_of_a_language_without_a_home_page_comes_from_the_config(): void
     {
         $seo = $this->repository()->getDefaultSeo('xx');

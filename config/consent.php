@@ -209,8 +209,9 @@ return [
 
     'presets' => [
         'ga4' => [
-            'enabled' => true,
-            'measurement_id' => env('CONSENT_GA4_ID'),
+            // off without an id: the package throws on a missing or empty measurement_id
+            'enabled' => (bool) env('CONSENT_GA4_ID'),
+            'measurement_id' => env('CONSENT_GA4_ID') ?: null,
             'send_page_view' => true,
         ],
 

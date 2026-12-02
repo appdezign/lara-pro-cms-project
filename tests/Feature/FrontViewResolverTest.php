@@ -66,6 +66,15 @@ class FrontViewResolverTest extends TestCase
      * A content view the theme does not have falls back to the base template of
      * its content group (services has no index_sort view of its own).
      */
+    public function test_the_grid_vars_of_the_client_theme_win_over_the_parent_theme(): void
+    {
+        [$clientThemePath, $parentThemePath] = Theme::getViewPaths();
+        $this->assertFileExists($clientThemePath.'/_grid/vars.php');
+        $this->assertFileExists($parentThemePath.'/_grid/vars.php');
+
+        $this->assertSame($clientThemePath.'/_grid/vars.php', $this->resolver()->getGridVars(new PagesEntity));
+    }
+
     public function test_a_missing_content_view_falls_back_to_its_content_group_template(): void
     {
         $finder = view()->getFinder();

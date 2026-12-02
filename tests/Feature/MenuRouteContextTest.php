@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Lara\App\Models\Blog;
+use Lara\App\Models\Service;
 use Lara\Common\Models\Entity;
 use Lara\Common\Models\EntityView;
 use Lara\Common\Models\MenuItem;
@@ -247,6 +248,55 @@ class MenuRouteContextTest extends TestCase
             $this->assertTrue(Route::has($context->singleRoute), 'The single route of a tagged menu item must exist.');
         } finally {
             $techNews->delete();
+        }
+    }
+
+    /**
+     * zuidland: a module whose menu items are all tagged had no detail route, so its list crashed
+     * on route($activeroute->getSingleRoute()). Its objects now open under the tagged menu item.
+     */
+    public function test_a_module_with_only_tagged_menu_items_has_detail_pages(): void
+    {
+        $news = $this->newsMenuItem();
+        $services = Entity::where('resource_slug', 'services')->first();
+        $indexView = EntityView::where('entity_id', $services?->id)->where('method', 'index')->first();
+        $tag = Tag::resourceIs('services')->langIs($news->language)->whereNotNull('route')->orderBy('id')->first();
+
+        if (! $services || ! $indexView || ! $tag || MenuItem::where('entity_id', $services->id)->exists()) {
+            $this->markTestSkipped('Needs the services entity with a tag and without menu items.');
+        }
+
+        $menuItem = MenuItem::create([
+            'language' => $news->language,
+            'menu_id' => $news->menu_id,
+            'title' => 'zz tagged services',
+            'type' => 'entity',
+            'route' => 'zz-tagged-services',
+            'entity_id' => $services->id,
+            'entity_view_id' => $indexView->id,
+            'tag_id' => $tag->id,
+            'publish' => 1,
+        ]);
+        $menuItem->routename = MenuRouteName::forMenuItem($menuItem, $menuItem->entity, $menuItem->entityview);
+        $menuItem->save();
+
+        $service = Service::factory()->create(['language' => $news->language, 'publish' => 1, 'publish_from' => now()->subDay()]);
+        $service->terms()->attach($tag->id);
+
+        try {
+            $this->rebuildRoutes();
+
+            $context = $this->contextOf($menuItem->routename);
+            $this->assertSame($menuItem->routename.'.show', $context->singleRoute);
+            $this->assertTrue(Route::has($context->singleRoute), 'The single route of a tagged-only module must exist.');
+
+            $detailUrl = '/'.$news->language.'/zz-tagged-services/'.$service->slug.'.html';
+            $this->get('/'.$news->language.'/zz-tagged-services')->assertOk()->assertSee($detailUrl, false);
+            $this->get($detailUrl)->assertOk()->assertSee($service->title);
+        } finally {
+            $service->terms()->detach();
+            $service->forceDelete();
+            $menuItem->delete();
         }
     }
 
