@@ -43,7 +43,8 @@ class GoogleSitemapGenerator
 
                 foreach ($menuItems as $menuItem) {
 
-                    if ($this->requiresLogin($menuItem)) {
+                    // a parent item has no page of its own: it redirects to its first child
+                    if ($menuItem->type === MenuItemType::Parent || $this->requiresLogin($menuItem)) {
                         continue;
                     }
 
