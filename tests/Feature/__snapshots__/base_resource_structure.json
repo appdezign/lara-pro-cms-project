@@ -292,7 +292,6 @@
             "columns": [
                 "id",
                 "publish",
-                "publish_from",
                 "menuroute",
                 "title",
                 "has_images",

@@ -43,6 +43,24 @@ class FrontRelatedPagesTest extends TestCase
         $this->assertSame(['id' => $notInMenu->id], $related[$notInMenu->title]->params);
     }
 
+    public function test_a_related_menu_item_without_a_route_is_left_out(): void
+    {
+        [$source] = $this->pages();
+        $menuItem = MenuItem::where('language', 'nl')->where('is_home', 0)->whereNotNull('routename')->firstOrFail();
+        $menuItem->routename = 'zz.no.such.route.index';
+        $menuItem->saveQuietly();
+
+        ObjectRelated::create([
+            'entity_type' => Page::class,
+            'entity_id' => $source->id,
+            'related_page_objects' => [],
+            'related_entity_objects' => [],
+            'related_entities' => [['module_page_menu_id' => $menuItem->id]],
+        ]);
+
+        $this->assertSame([], app(FrontObjectRepository::class)->getFrontRelated($this->pagesEntity(), $source->id));
+    }
+
     public function test_the_page_menu_url_is_the_redirect_target(): void
     {
         [, $inMenu, $notInMenu] = $this->pages();

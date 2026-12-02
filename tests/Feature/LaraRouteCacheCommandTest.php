@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Lara\Front\Services\WidgetCache;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Tests\TestCase;
 
@@ -72,6 +73,17 @@ class LaraRouteCacheCommandTest extends TestCase
         foreach ($this->routeCacheFiles() as $path) {
             $this->assertFileExists($path);
         }
+    }
+
+    public function test_flushes_the_widget_caches(): void
+    {
+        $prefix = WidgetCache::prefix();
+
+        $this->artisan('lara:route:cache')
+            ->expectsOutputToContain('Widget caches flushed.')
+            ->assertSuccessful();
+
+        $this->assertNotSame($prefix, WidgetCache::prefix());
     }
 
     /**

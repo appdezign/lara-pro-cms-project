@@ -265,7 +265,9 @@ class ClassicformsController extends Controller
         $intro = $this->getEmailPageContent($this->language, $this->entity->getResourceSlug());
         $maildata->content = new stdClass;
         $maildata->content->title = $intro->title;
-        $maildata->content->lead = $intro->lead;
+        // v10 pages have no lead column; sites ported from v8 keep the page lead in an `intro` field
+        $maildata->content->lead = $intro->lead ?? $intro->intro ?? null;
+        $maildata->content->intro = $maildata->content->lead;
         $maildata->content->body = strip_tags($intro->body);
 
         // dynamic content
