@@ -42,6 +42,18 @@ class FrontNotFoundTest extends TestCase
         $this->assertShowsTheMainMenu($response->getContent());
     }
 
+    /**
+     * A URL no route matches at all (firmaq: `/en`, a published language without a home
+     * page) still gets the CMS page, not Laravel's plain 404.
+     */
+    public function test_a_url_without_any_route_is_a_404_with_the_cms_page(): void
+    {
+        $response = $this->get('/zz-no-route-at-all');
+
+        $response->assertNotFound();
+        $this->assertShowsTheMainMenu($response->getContent());
+    }
+
     public function test_a_missing_object_is_a_404_with_the_cms_page_on_its_own_url(): void
     {
         $item = MenuItem::langIs('nl')->where('type', 'entity')->whereNotNull('route')->with('entity')->firstOrFail();
