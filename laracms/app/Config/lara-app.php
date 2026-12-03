@@ -7,7 +7,7 @@ return [
     ],
 
     'override_front_entity_objects' => [
-        'event' => [
+        'events' => [
             'primary_sortfield' => 'startdate',
             'primary_sortorder' => 'asc',
             'secondary_sortfield' => 'starttime',
