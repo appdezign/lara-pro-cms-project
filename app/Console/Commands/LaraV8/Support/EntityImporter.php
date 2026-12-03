@@ -266,6 +266,9 @@ class EntityImporter
             $this->v8Row('lara_ent_entity_object_relations', $v8->id),
         );
 
+        // a deliberate difference from v8 (v8-overrides.php), e.g. another sort order, survives a rerun
+        $attributes = SiteOverrides::apply('lara_resource_entities', $attributes);
+
         // v8 custom fields body2, body3, … are v10's extra body fields (V8Map::extraBodyNumber())
         $extraBody = $this->extraBodyFields($v8);
 

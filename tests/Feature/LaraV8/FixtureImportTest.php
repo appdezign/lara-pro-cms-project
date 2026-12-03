@@ -1083,6 +1083,27 @@ class FixtureImportTest extends TestCase
         $this->assertNotSame('Changed for the site', DB::table('lara_content_v8fxbooks')->where('id', 1)->value('title'), 'Without the override the v8 title is back.');
     }
 
+    public function test_a_site_override_of_an_entity_setting_is_kept_by_the_entity_import(): void
+    {
+        File::put(self::$overridesPath, "<?php\n\nreturn [\n    ['table' => 'lara_resource_entities', 'where' => ['resource_slug' => 'v8fxbooks'], 'set' => ['sort_primary_field' => 'title'], 'reason' => 'test'],\n];\n");
+        SiteOverrides::flush();
+
+        try {
+            $first = collect((new EntityImporter(new V8Source))->run(['v8fxbook'], false, true));
+            $second = collect((new EntityImporter(new V8Source))->run(['v8fxbook'], true));
+            $field = Entity::where('resource_slug', 'v8fxbooks')->value('sort_primary_field');
+        } finally {
+            File::delete(self::$overridesPath);
+            SiteOverrides::flush();
+            (new EntityImporter(new V8Source))->run(['v8fxbook'], false, true);
+        }
+
+        $this->assertSame('title', $field);
+        $this->assertTrue($first->contains(fn (array $l): bool => $l['entity'] === 'v8fxbook' && $l['level'] === 'update' && str_contains($l['message'], 'sort_primary_field')));
+        $this->assertTrue($second->contains(fn (array $l): bool => $l['entity'] === 'v8fxbook' && $l['level'] === 'same'), 'A rerun keeps the override.');
+        $this->assertSame('created_at', Entity::where('resource_slug', 'v8fxbooks')->value('sort_primary_field'), 'Without the override the v8 setting is back.');
+    }
+
     public function test_the_sync_dry_run_runs_every_step_and_changes_nothing(): void
     {
         $before = DB::table('lara_content_v8fxbooks')->orderBy('id')->get()->toJson();
