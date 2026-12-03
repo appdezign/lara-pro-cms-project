@@ -220,8 +220,9 @@ class MenuImporter
         $topLevel = [];
 
         foreach ($roots as $root) {
-            if ($root->type === 'root') {
-                // a v8 root node: its children are the top level
+            if ($root->type === 'root' || V8Source::isEmpty($root->type)) {
+                // a v8 root node: its children are the top level (older v8 menus left the
+                // root's type empty, bfvw's footer; an item without a type links nothing)
                 array_push($topLevel, ...($children[(string) $root->id] ?? collect())->all());
             } elseif ($root->type === 'page' && $roots->count() === 1) {
                 // the v8 home page as the root of the tree: first top-level item, its children follow it

@@ -604,6 +604,15 @@ class FixtureImportTest extends TestCase
         $this->assertTrue($report->contains(fn (array $line): bool => $line['level'] === 'warning' && str_contains($line['message'], 'v8 root tag #17 has objects or menu items')));
     }
 
+    public function test_v8_tag_columns_v10_lacks_are_left_out_and_only_used_ones_reported(): void
+    {
+        $report = collect(self::$objectReport);
+
+        $this->assertSame('Home', DB::table('lara_object_tags')->where('id', 13)->value('title'), 'The tag with an SEO title is imported.');
+        $this->assertTrue($report->contains(fn (array $line): bool => $line['level'] === 'warning' && str_contains($line['message'], 'lara_object_tags.seo_title has no v10 column; 1 value(s) not imported')));
+        $this->assertFalse($report->contains(fn (array $line): bool => str_contains($line['message'], 'lara_object_tags.seo_description')), 'An empty column is not reported.');
+    }
+
     public function test_links_get_the_v10_model_class(): void
     {
         $taggables = DB::table('lara_object_taggables')->orderBy('id')->get();

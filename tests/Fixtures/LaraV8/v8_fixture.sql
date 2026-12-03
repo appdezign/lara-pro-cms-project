@@ -645,6 +645,10 @@ CREATE TABLE `lara_object_tags` (
   `depth` bigint(20) unsigned DEFAULT NULL,
   `locked_at` timestamp NULL DEFAULT NULL,
   `locked_by` bigint(20) unsigned DEFAULT NULL,
+  `seo_focus` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `seo_title` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `seo_description` text COLLATE utf8_unicode_ci,
+  `seo_keywords` text COLLATE utf8_unicode_ci,
   PRIMARY KEY (`id`),
   KEY `lara_object_tags_taxonomy_id_foreign` (`taxonomy_id`),
   KEY `lara_object_tags_locked_by_foreign` (`locked_by`),
@@ -748,6 +752,9 @@ INSERT INTO `lara_object_tags` (`id`, `language`, `taxonomy_id`, `entity_key`, `
 (16, 'en', 1, 'v8fxbook', 'Ancient', 'ancient', 1, NULL, 15, 3, 4, 2),
 (17, 'nl', 2, 'v8fxbook', 'root', 'root-v8fxbook-tag', 1, NULL, NULL, 1, 2, 0),
 (18, 'nl', 1, 'v8fxleftover', 'Oud', 'oud', 1, NULL, NULL, 1, 2, 0);
+
+-- bfvw's v8 tags have SEO columns, which v10 tags lack: one value, reported and not imported
+UPDATE `lara_object_tags` SET `seo_title` = 'Home widgets' WHERE `id` = 13;
 
 INSERT INTO `lara_object_taggables` (`id`, `tag_id`, `entity_type`, `entity_id`) VALUES
 (1, 12, 'Eve\\Models\\V8fxbook', 1),

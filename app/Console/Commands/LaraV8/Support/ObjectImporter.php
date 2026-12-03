@@ -111,10 +111,27 @@ class ObjectImporter
             $this->add('warning', 'tags', "v8 root tag #{$id} has objects or menu items; imported as a top-level tag.");
         }
 
+        // v8 columns v10 tags lack (bfvw: seo_title, seo_description, seo_keywords, seo_focus);
+        // only reported when a tag has a value in one
+        $handled = ['entity_key', 'publish_from', 'publish_to'];
+        $v10Columns = Schema::getColumnListing('lara_object_tags');
+        $dropped = collect(array_keys((array) ($v8Tags->first() ?? [])))
+            ->reject(fn (string $column): bool => in_array($column, $handled, true) || in_array($column, $v10Columns, true))
+            ->values()
+            ->all();
+
+        foreach ($dropped as $column) {
+            $values = $v8Tags->filter(fn (object $tag): bool => ! V8Source::isEmpty($tag->{$column}))->count();
+
+            if ($values > 0) {
+                $this->add('warning', 'tags', "Column lara_object_tags.{$column} has no v10 column; {$values} value(s) not imported.");
+            }
+        }
+
         $rows = $v8Tags
             ->filter(fn (object $tag): bool => isset($tree['nodes'][(int) $tag->id]))
-            ->map(function (object $tag) use ($tree): array {
-                $row = collect((array) $tag)->except(['entity_key', 'publish_from', 'publish_to'])->all();
+            ->map(function (object $tag) use ($tree, $handled, $dropped): array {
+                $row = collect((array) $tag)->except([...$handled, ...$dropped])->all();
 
                 return [
                     ...$row,
