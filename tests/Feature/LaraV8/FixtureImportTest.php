@@ -1083,6 +1083,33 @@ class FixtureImportTest extends TestCase
         $this->assertNotSame('Changed for the site', DB::table('lara_content_v8fxbooks')->where('id', 1)->value('title'), 'Without the override the v8 title is back.');
     }
 
+    public function test_with_an_owner_media_prefix_the_images_of_matching_owners_get_a_folder_of_their_own(): void
+    {
+        // book 1 belongs to v8 user "admin"; a multi-tenant site (bfvw sub app) uses "lokaal-"
+        try {
+            config(['v8-migration.owner_media_prefix' => 'lokaal-']);
+            (new MediaImporter(new V8Source))->run();
+            $this->assertFalse(DB::table('curator')->where('path', 'like', 'admin/%')->exists(), 'An owner without the prefix keeps the resource folder.');
+
+            config(['v8-migration.owner_media_prefix' => 'adm']);
+            $report = (new MediaImporter(new V8Source))->run();
+
+            $this->assertEmpty(collect($report)->where('level', 'error')->pluck('message')->all());
+            $item = DB::table('curator')->where('path', 'admin/v8fxbooks/cover.jpg')->first();
+            $this->assertNotNull($item, 'The image is in the owner\'s folder.');
+            $this->assertSame('admin/v8fxbooks', $item->directory);
+            Storage::disk('public')->assertExists('admin/v8fxbooks/cover.jpg');
+            $this->assertTrue(DB::table('lara_object_images')->where('media_id', $item->id)->exists(), 'The record links the image in the owner\'s folder.');
+        } finally {
+            config(['v8-migration.owner_media_prefix' => '']);
+            (new MediaImporter(new V8Source))->run(fresh: true);
+            DB::table('curator')->where('path', 'like', 'admin/%')->delete();
+            Storage::disk('public')->deleteDirectory('admin');
+        }
+
+        $this->assertTrue(DB::table('curator')->where('path', 'v8fxbooks/cover.jpg')->exists(), 'Without the prefix the image is back in its resource folder.');
+    }
+
     public function test_a_site_override_of_an_entity_setting_is_kept_by_the_entity_import(): void
     {
         File::put(self::$overridesPath, "<?php\n\nreturn [\n    ['table' => 'lara_resource_entities', 'where' => ['resource_slug' => 'v8fxbooks'], 'set' => ['sort_primary_field' => 'title'], 'reason' => 'test'],\n];\n");

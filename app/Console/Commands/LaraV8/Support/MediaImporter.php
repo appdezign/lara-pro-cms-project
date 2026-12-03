@@ -19,6 +19,9 @@ use Throwable;
  *   ({entity key}/{file}, or its _archive, V8Source::mediaFile()); target: the entity's v10
  *   disk, images in {resource slug}/, files in {resource slug}/file/, video files in
  *   {resource slug}/video/ (the folders the v10 admin uploads to).
+ * - Multi-tenant sites (v8-migration.owner_media_prefix, e.g. "lokaal-" for the bfvw sub app): an image of a
+ *   record whose owner's user name starts with the prefix goes to {user name}/{resource slug}/, so each
+ *   owner's media are a Curator folder of their own (the admin shows a lokale webmaster only that folder).
  * - Image types: featured, hero, icon from the v8 flags; gallery as v8 showed it: an image without a flag,
  *   and a featured or hero image v8 did not hide from the gallery, but only on a record that has an image
  *   without a flag (v8 hasGallery()), and never an icon (v8 getGalleryAttribute()). Order from the v8 position.
@@ -45,6 +48,9 @@ class MediaImporter
     /** @var array<string, array<int, true>> v10 table => record ids (read once per table) */
     private array $recordIds = [];
 
+    /** @var array<string, array<int, string>> v10 table => record id => its owner's user name (read once per table) */
+    private array $recordOwners = [];
+
     /** @var array<string, object> disk#path => the existing curator row (width, height, size, type) */
     private array $curatorRows = [];
 
@@ -63,6 +69,7 @@ class MediaImporter
         $this->copied = 0;
         $this->missing = 0;
         $this->recordIds = [];
+        $this->recordOwners = [];
         $this->targets = [];
         $this->entities = $this->source->contentEntities()->keyBy('entity_model_class')->all();
         $this->skippedClasses = $this->source->skippedClasses();
@@ -106,7 +113,8 @@ class MediaImporter
             }
 
             $disk = $target->media_disk_images ?: 'public';
-            $path = $target->resource_slug.'/'.$image->filename;
+            $directory = $this->ownerDirectory($target, $recordId).$target->resource_slug;
+            $path = $directory.'/'.$image->filename;
 
             $source = $this->copy($entity->entity_key, $image->filename, $disk, $path, $dryRun);
 
@@ -114,7 +122,7 @@ class MediaImporter
                 continue;
             }
 
-            $curator->push($this->curatorRow($image, $source, $disk, $target->resource_slug, $path));
+            $curator->push($this->curatorRow($image, $source, $disk, $directory, $path));
 
             foreach ($this->imageTypes($image, isset($withGallery[$image->entity_type.'#'.$image->entity_id])) as $type) {
                 $links[$target->model_class.'#'.$recordId.'#'.$type][] = ['path' => $disk.'#'.$path, 'v8' => $image];
@@ -426,6 +434,47 @@ class MediaImporter
         }
 
         return $this->recordIds[$table];
+    }
+
+    /**
+     * The owner's folder before the resource folder ("lokaal-005/") when the record's owner has a
+     * user name with the site's prefix (v8-migration.owner_media_prefix), otherwise "".
+     */
+    private function ownerDirectory(Entity $target, int $recordId): string
+    {
+        $prefix = (string) config('v8-migration.owner_media_prefix');
+
+        if ($prefix === '') {
+            return '';
+        }
+
+        $owner = $this->recordOwners($target)[$recordId] ?? null;
+
+        return $owner !== null && str_starts_with($owner, $prefix) ? $owner.'/' : '';
+    }
+
+    /**
+     * The owners' user names of the records of a v10 entity (imported users keep their v8 user
+     * name in name), read with one query per table; empty for a table without owners.
+     *
+     * @return array<int, string>
+     */
+    private function recordOwners(Entity $target): array
+    {
+        try {
+            $table = $target->model_class::getTableName();
+        } catch (Throwable) {
+            return [];
+        }
+
+        if (! array_key_exists($table, $this->recordOwners)) {
+            $this->recordOwners[$table] = Schema::hasColumn($table, 'user_id')
+                ? DB::table($table.' as r')->join('lara_auth_users as u', 'u.id', '=', 'r.user_id')->pluck('u.name', 'r.id')
+                    ->mapWithKeys(fn ($name, $id): array => [(int) $id => (string) $name])->all()
+                : [];
+        }
+
+        return $this->recordOwners[$table];
     }
 
     /**

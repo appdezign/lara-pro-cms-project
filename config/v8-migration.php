@@ -40,6 +40,14 @@ return [
     'fields' => env('LARA_V8_FIELDS', base_path('v8-fields.php')),
 
     /*
+     * Multi-tenant sites (the bfvw sub app: one user per lokale site, "lokaal-005"): the images of
+     * a record whose owner's user name starts with this prefix go to a Curator folder of that
+     * user ({user name}/{resource slug}/), so the admin can show each owner only their own media.
+     * Empty (the default): every image in its resource folder.
+     */
+    'owner_media_prefix' => env('LARA_V8_OWNER_MEDIA_PREFIX', ''),
+
+    /*
      * v8 content types the site leaves out (comma separated entity keys in LARA_V8_SKIP_ENTITIES,
      * e.g. "city,product"), such as demo leftovers: not built, their data not imported, and
      * what is dropped is reported. Core content types and the standard ones (blog, doc,
