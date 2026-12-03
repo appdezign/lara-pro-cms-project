@@ -17,6 +17,8 @@ use Lara\Common\Models\MenuItem;
 use Lara\Common\Models\Setting;
 use Lara\Common\Routes\MenuRouteName;
 use Lara\Front\Mail\MailConfirmation;
+use Lara\Front\Services\FrontEntityResolver;
+use Lara\Front\Services\FrontObjectRepository;
 use Mcamara\LaravelLocalization\LaravelLocalization;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -93,6 +95,23 @@ class FrontFormTest extends TestCase
         $this->assertSame('form.contactforms.'.self::FORM_ROUTE.'.form', Route::current()?->getName());
     }
 
+    /**
+     * hwn: the form template (for a form type without views of its own) still read v8's field
+     * properties (fieldstate, fieldname, fieldtype), so it rendered no fields.
+     */
+    public function test_the_form_template_renders_the_fields_of_the_form_type(): void
+    {
+        $entity = app(FrontEntityResolver::class)->getResourceBySlug('contactforms');
+        // the form has a csrf field
+        request()->setLaravelSession(app('session')->driver());
+
+        $html = view('content.__templates.form.show.form.form', ['entity' => $entity])->render();
+
+        $this->assertStringContainsString('name="name"', $html);
+        $this->assertStringContainsString('name="email"', $html);
+        $this->assertStringContainsString('type="email"', $html);
+    }
+
     public function test_the_contact_page_shows_the_company_details_and_no_demo_text(): void
     {
         $response = $this->get('/nl/'.self::FORM_ROUTE);
@@ -133,6 +152,48 @@ class FrontFormTest extends TestCase
             'deleted_at' => null,
         ]);
         Mail::assertQueued(MailConfirmation::class, 2);
+    }
+
+    /**
+     * The mailables are built when the queue runs them (the deferred queue: after the response),
+     * so each must keep its own mail data, or the visitor gets the webmaster mail.
+     */
+    public function test_the_visitor_gets_the_confirmation_and_the_webmaster_the_webmaster_mail(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/nl/'.self::FORM_ROUTE, [
+            'name' => 'Jan Jansen',
+            'email' => 'jan@example.com',
+        ])->assertOk();
+
+        Mail::assertQueued(MailConfirmation::class, fn (MailConfirmation $mail) => $mail->hasTo('jan@example.com')
+            && $mail->maildata->view === 'email.contactforms.confirm');
+        Mail::assertQueued(MailConfirmation::class, fn (MailConfirmation $mail) => ! $mail->hasTo('jan@example.com')
+            && $mail->maildata->view === 'email.contactforms.webmaster');
+    }
+
+    /**
+     * v10 pages have no lead column; a site ported from v8 keeps the email page's lead in an `intro` field.
+     */
+    public function test_the_mail_text_comes_from_the_intro_of_the_email_page(): void
+    {
+        Mail::fake();
+        Schema::table('lara_content_pages', fn (Blueprint $table) => $table->text('intro')->nullable());
+
+        try {
+            $emailPage = app(FrontObjectRepository::class)->getEmailPageContent('nl', 'contactforms');
+            DB::table('lara_content_pages')->where('id', $emailPage->id)->update(['intro' => 'Bedankt voor je bericht.']);
+
+            $this->postJson('/nl/'.self::FORM_ROUTE, [
+                'name' => 'Jan Jansen',
+                'email' => 'jan@example.com',
+            ])->assertOk();
+
+            Mail::assertQueued(MailConfirmation::class, fn (MailConfirmation $mail): bool => $mail->maildata->content->lead === 'Bedankt voor je bericht.');
+        } finally {
+            Schema::table('lara_content_pages', fn (Blueprint $table) => $table->dropColumn('intro'));
+        }
     }
 
     public function test_a_submission_cannot_fill_columns_that_are_not_form_fields(): void

@@ -121,6 +121,49 @@ class GoogleSitemapGeneratorTest extends TestCase
         $this->assertArrayNotHasKey($detail, $this->generate(), 'Another language.');
     }
 
+    /**
+     * A members-only route (FrontRouteMiddleware: the menu item's route_has_auth or its entity's
+     * has_front_auth) redirects visitors to the login page, so it is left out (hwn).
+     */
+    public function test_members_only_items_are_not_listed(): void
+    {
+        [$item, $entity] = $this->moduleItem();
+        $object = $this->visibleObject($entity);
+        $home = $this->mainMenuItems()->firstWhere('is_home', 1) ?? $this->fail('No home page in the main menu.');
+        $module = url('/').'/'.$this->locale().'/'.$item->route;
+        $detail = $module.'/'.$object->slug.($entity->objrel_has_terms ? '.html' : '');
+        $homeUrl = url('/').'/'.$this->locale().'/'.$home->route;
+
+        DB::table('lara_menu_menu_items')->where('id', $item->id)->update(['route_has_auth' => 1]);
+        $urls = $this->generate();
+        $this->assertArrayNotHasKey($module, $urls, 'A menu item with route_has_auth.');
+        $this->assertArrayNotHasKey($detail, $urls, 'The detail pages under it.');
+        $this->assertArrayHasKey($homeUrl, $urls, 'The other items stay.');
+
+        DB::table('lara_menu_menu_items')->where('id', $item->id)->update(['route_has_auth' => 0]);
+        DB::table('lara_resource_entities')->where('id', $entity->id)->update(['has_front_auth' => 1]);
+        $urls = $this->generate();
+        $this->assertArrayNotHasKey($module, $urls, 'An entity with has_front_auth.');
+        $this->assertArrayNotHasKey($detail, $urls, 'Its detail pages.');
+        $this->assertArrayHasKey($homeUrl, $urls, 'A page item of another entity stays.');
+    }
+
+    /**
+     * A parent item has no page of its own: it redirects to its first child, which is listed
+     * itself (hwn).
+     */
+    public function test_parent_items_are_not_listed(): void
+    {
+        [$item] = $this->moduleItem();
+        $home = $this->mainMenuItems()->firstWhere('is_home', 1) ?? $this->fail('No home page in the main menu.');
+
+        DB::table('lara_menu_menu_items')->where('id', $item->id)->update(['type' => MenuItemType::Parent->value]);
+        $urls = $this->generate();
+
+        $this->assertArrayNotHasKey(url('/').'/'.$this->locale().'/'.$item->route, $urls, 'A parent item.');
+        $this->assertArrayHasKey(url('/').'/'.$this->locale().'/'.$home->route, $urls, 'The other items stay.');
+    }
+
     public function test_lastmod_comes_from_the_page_and_from_the_newest_object(): void
     {
         [$item, $entity] = $this->moduleItem();

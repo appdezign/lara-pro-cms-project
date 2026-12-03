@@ -285,18 +285,17 @@ if (! $laraNeedsSetup) {
                         $singleRoute = MenuRouteName::make($entity_tag_prefix, $resourceSlug, $taglessMenuItem->route.'/'.str_replace('.', '/', $tagRoute), $taglessMenuItem->entityview->method).'.show';
                         $tagRoutePattern = MenuRouteName::make($entity_tag_prefix, $resourceSlug, $taglessMenuItem->route.'/{tag}', $taglessMenuItem->entityview->method);
                     } else {
+                        // no tagless menu item for the same entity (or its tag is gone): the objects open under this item
                         $singleRoute = $menuItem->routename.'.show';
-
-                        Log::warning('lara route: tagged menu item has no tagless menu item for the same entity', [
-                            'menu_item_id' => $menuItem->id,
-                            'entity_id' => $menuItem->entity_id,
-                            'entity_view_id' => $menuItem->entity_view_id,
-                        ]);
                     }
 
                     $tagContext = new FrontRouteContext($menuItem->id, $entity_tag_prefix, $resourceSlug, $method, $tagRoute ? explode('.', $tagRoute) : [], singleRoute: $singleRoute, menuRoute: $menuItem->routename, tagRoutePattern: $tagRoutePattern);
 
                     $registerRoute($menuItem->route, $listAction, $menuItem->routename, $tagContext);
+
+                    if ($singleRoute === $menuItem->routename.'.show' && $showAction !== null) {
+                        $registerRoute($menuItem->route.'/{slug}.html', $showAction, $menuItem->routename.'.show', $tagContext->forShow());
+                    }
 
                 }
 

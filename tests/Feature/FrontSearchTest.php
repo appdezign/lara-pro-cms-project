@@ -19,7 +19,8 @@ use Tests\TestCase;
  *  - the text custom fields are searched along with title, lead and body (gain: a page lead in
  *    the custom field "intro" was not found);
  *  - a page result links to its menu url (searchurl): pages have no detail route, so the themes'
- *    route($result->routename, ['slug' => ...]) gave "/nl?slug=..." (the home page).
+ *    route($result->routename, ['slug' => ...]) gave "/nl?slug=..." (the home page); a page
+ *    without a menu url, or an object without a detail route, is left out.
  *
  * The routing locale is set before the application is created (see GoogleSitemapGeneratorTest),
  * so the writes stay inside the transaction.
@@ -53,7 +54,7 @@ class FrontSearchTest extends TestCase
 
     public function test_a_page_without_a_menu_route_is_not_found(): void
     {
-        $inMenu = Page::factory()->create(['language' => 'nl', 'publish' => 1, 'title' => 'Zzsearchpage in menu', 'menuroute' => 'zz-in-menu']);
+        $inMenu = $this->pageInMenu('Zzsearchpage in menu', 'zz-in-menu');
         $notInMenu = Page::factory()->create(['language' => 'nl', 'publish' => 1, 'title' => 'Zzsearchpage error', 'menuroute' => null]);
 
         $ids = $this->found('Zzsearchpage', 'pages');
@@ -78,12 +79,7 @@ class FrontSearchTest extends TestCase
 
     public function test_a_page_result_links_to_its_menu_url(): void
     {
-        $home = MenuItem::where('type', MenuItemType::Page->value)->where('language', 'nl')->where('is_home', 1)->first()
-            ?? $this->markTestSkipped('No Dutch home page in a menu in the test database.');
-        $page = Page::factory()->create(['language' => 'nl', 'publish' => 1, 'title' => 'Zzsearchlink page', 'menuroute' => 'zz-search-link']);
-        $item = $home->replicate();
-        $item->fill(['is_home' => 0, 'route' => 'zz-search-link', 'object_id' => $page->id, 'title' => 'Zz search link']);
-        $item->saveQuietly();
+        $page = $this->pageInMenu('Zzsearchlink page', 'zz-search-link');
 
         $response = $this->get('/nl/searchresult?keywords=Zzsearchlink');
 
@@ -91,6 +87,61 @@ class FrontSearchTest extends TestCase
         $this->assertSame(url('nl/zz-search-link'), $result->searchurl);
         $response->assertSee('href="'.url('nl/zz-search-link').'"', false);
         $response->assertDontSee('?slug='.$page->slug, false);
+    }
+
+    public function test_the_page_results_have_the_front_title_of_pages_as_heading(): void
+    {
+        $this->pageInMenu('Zzsearchheading page', 'zz-search-heading');
+
+        $response = $this->get('/nl/searchresult?keywords=Zzsearchheading');
+
+        $response->assertOk();
+        $response->assertSee(ucfirst(_q('lara-app::pages.entity.title')));
+        $response->assertDontSee('_title');
+    }
+
+    /**
+     * nsd: a published page whose menu item has no route (unpublished) has no menu url, and its own
+     * route is a preview: the result was a link to a route that does not exist (a 500).
+     */
+    public function test_a_page_whose_menu_item_has_no_route_is_left_out(): void
+    {
+        $page = $this->pageInMenu('Zzsearchnoroute page', 'zz-search-no-route');
+        MenuItem::where('object_id', $page->id)->where('type', MenuItemType::Page->value)->update(['route' => '']);
+
+        $response = $this->get('/nl/searchresult?keywords=Zzsearchnoroute');
+
+        $response->assertOk();
+        $this->assertNotContains($page->id, $response->viewData('data')->results->pages->objects->pluck('id')->all());
+    }
+
+    /**
+     * gain: the excerpt was cut at 150 bytes, which can split a character, and kept v8's line breaks.
+     */
+    public function test_the_excerpt_is_cut_at_whole_characters(): void
+    {
+        $page = $this->pageInMenu('Zzsearchexcerpt page', 'zz-search-excerpt');
+        $page->update(['body' => "<p>Zzsearchexcerpt\r\nx".str_repeat('é', 200).'</p>']);
+
+        $response = $this->get('/nl/searchresult?keywords=Zzsearchexcerpt');
+
+        $response->assertOk();
+        $response->assertSee('Zzsearchexcerpt x'.str_repeat('é', 133).'...', false);
+    }
+
+    /**
+     * A published page with a menu item (a copy of the Dutch home item).
+     */
+    private function pageInMenu(string $title, string $route): Page
+    {
+        $home = MenuItem::where('type', MenuItemType::Page->value)->where('language', 'nl')->where('is_home', 1)->first()
+            ?? $this->markTestSkipped('No Dutch home page in a menu in the test database.');
+        $page = Page::factory()->create(['language' => 'nl', 'publish' => 1, 'title' => $title, 'menuroute' => $route]);
+        $item = $home->replicate();
+        $item->fill(['is_home' => 0, 'route' => $route, 'object_id' => $page->id, 'title' => $title]);
+        $item->saveQuietly();
+
+        return $page;
     }
 
     /**
