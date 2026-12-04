@@ -306,6 +306,31 @@ Set `LARA_V8_SITE_HOSTS` (e.g. `anpak.eu`) so absolute URLs to the site itself c
 A v10 client theme is a folder `laracms/themes/{client}` with `_assets` and `views` only (no provider or composer package), a child of `base`. The theme name is the plain client name (no year suffix).
 
 1. **Check for earlier v10 work first.** If the client already has a v10 theme (anpak: `__lara10_cloudways/_local/anpak10`, repo `appdezign/anpak-eu`), start from that; take the working copy and check it against the current `demo`/`base` (`diff -rq`). Otherwise copy `laracms/themes/demo` to `laracms/themes/{client}`.
+
+   **Then choose the CSS approach with the user, before porting, and record it in the plan.** The migrated themes do not all share one CSS structure. There are two:
+
+   | | A. Built on `demo` | B. Live's own CSS ported |
+   |---|---|---|
+   | Sites | anpak, seerden, doormode, macgyver, inventive, hwn; gain as the bridge (demo structure plus the v8 SCSS compiled into `custom/gain-v8.css`) | zuidland (the first, 2026-11-29), nsd, sd-fryslan, friesevogelwachten.nl (+ lokaal) |
+   | `_assets/css` | demo's `component.css` + `component/*.css`, `custom.css` + `custom/general.css`, `custom/typography.css`, plus `custom/{site}.css` | `app.css` imports only `custom/{site}-grid.css`, `-silicon.css`, `-v8.css` and `{site}.css`; **no** demo component CSS |
+   | Views | demo/base views, restyled in Tailwind/daisyUI | v8 markup and class names kept (Bootstrap grid as `.bs-row` plus Tailwind widths) |
+   | Result | close to live, in the house structure | live's design exactly (measured at 1440/1024/768/390, with pixel overlays) |
+
+   - **This step's default is A.** B was chosen for zuidland because design accuracy was the brief there (the client's webmaster is a graphic designer; user, 2026-11-29). nsd, sd-fryslan and friesevogelwachten.nl then each took B's scripts and files from the site before them, because that was the nearest working example. None of them had its own reason for B. The user would rather every site had the same structure (2026-12-04), so do not carry B over from the previous site: pick it only when the user asks for it.
+   - **How B works.** Start from `demo`, then remove its component and custom CSS: its rules clash with the v8 class names (`.container`, `.row`, `.navbar`, `.btn`, typography) and add rules that live does not have. The four files:
+     - `{site}-grid.css`: Bootstrap's grid base (`.bs-row` with its own `--bs-gutter`, `.bs-col`, `.row-cols-*`). It comes before the v8 styles, so the site's own column rules win.
+     - `{site}-silicon.css`: **generated** by `build_silicon.py` from live's `app.min.css`. It keeps only the rules whose classes the views or JS use, plus the `:root` variables, element rules and icon `@font-face`s. Regenerate it after every ported view, and never edit it by hand.
+     - `{site}-v8.css`: live's own site CSS, copied unchanged into `@layer components`, with its image URLs made absolute.
+     - `{site}.css`: only the measured fixes (container, preflight reverts).
+
+     Vendor CSS (swiper, AOS, lightGallery) goes in the components layer before these four files. In daisyUI, exclude every component whose name the v8 markup uses (see the gain gotchas), and add `@source not inline("collapse")`. Safelist the grid widths and offsets that `_grid/vars.php` builds at runtime (`@source inline`).
+   - **B's tooling.** The latest copies of the scripts are in `bfvw8246/.ai/plans/bfvw-compare/scripts/`:
+     - Porting views: `v8port.py`, `v8post.py`, `v8header.py`, `port_rest.py`.
+     - CSS: `build_silicon.py`, `minify.py`.
+     - Measuring (puppeteer-core in the scratchpad): `shot.cjs`, `overlay.cjs`, `boxes.cjs`, `interact.cjs`, `jserrors.cjs`, `fonts.cjs`, `regress.sh`.
+
+     The zuidland plan (`zuidland8246/.ai/plans/2026-11-29-migrate-v8-to-v10-zuidland.md`, task 12) gives the reasoning behind each step.
+   - Zuidland is half-way between the two: next to the four files it still has demo's top-level `component.css` and `custom.css`.
 2. `vite.front.client.config.js`: `const THEME_NAME = '{client}';` — and `.env`: `LARA_CLIENT_THEME={client}`.
 3. Fonts: the theme loads Google fonts by name (`@googlefonts('lato')`); register each in `config/google-fonts.php`.
    Rich editor grids (converted v8 column shortcodes, or made in the v10 editor): the base theme has no CSS for `.grid-layout` yet, so the columns stack. Add it to the client theme (doormode: `custom/doormode.css`, after Filament's `utilities.css`: one column, from `data-from-breakpoint` on `grid-template-columns: var(--cols)` and `grid-column: var(--col-span)`, with the v8 gutter).
