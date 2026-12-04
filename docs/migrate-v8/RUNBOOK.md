@@ -324,6 +324,7 @@ A v10 client theme is a folder `laracms/themes/{client}` with `_assets` and `vie
 - Tag slugs with a language suffix: see step 9.
 
 All of this is site code (theme, Vite config, `.env`, `config/google-fonts.php`): never commit it to the `v8-migration` branch.
+- **Favicons: take them from v8's published folder** `public/assets/themes/{v8 theme}/favicon/`, not the v8 theme source: v8 sites often kept their icons only there (friesevogelwachten.nl: the source had only `browserconfig.xml` and `site.webmanifest`; anpak's were under the old theme name `anpak2024`), and the migrated theme then carried Lara's default icons. Copy them into `laracms/themes/{theme}/_assets/_public/favicon/` and, as long as the built assets are tracked, `public/assets/themes/{theme}/favicon/`; copy the theme's `favicon.ico` to `public/favicon.ico` too (the template's is empty, 0 bytes). Check: the page's 32×32 icon and `/favicon.ico` against v8 (`md5`).
 
 ### 15. Verify
 
