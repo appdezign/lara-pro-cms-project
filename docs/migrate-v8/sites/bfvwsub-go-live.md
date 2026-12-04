@@ -62,7 +62,7 @@ Checks from here: home + every home link of all published sites (as locally: 371
 
 ## Open for the client
 
-- **Territory host:** `app24.bfvwregistraasje.frl/api/wacht` (and `websvc.`) reset every connection, also from the v8 live server: v8's daily territory sync fails today. Ask the registration whether the endpoint still exists and which IPs it allows. Until then `BFVW_TERRITORY_SYNC` stays false; the imported territories stand.
+- **Territory host (solved 2026-12-04):** the registration moved to `app26.bfvwregistraasje.frl/api/wacht` (app24 refuses every connection); v10's default URL is app26. Its list holds three active entries without a lokale site (0 BFVW, 1002 Lopikerwaard, 2000 Belgie): v10 skips them with a warning, v8 stops on them. At the switch: `BFVW_TERRITORY_SYNC=true` in SUB production after a passing `bfvw:sync-territories --dry-run`; the v8 crons off.
 
 ## Switch (Phase 4, together with main; not now)
 
