@@ -1,6 +1,6 @@
 # friesevogelwachten.nl: go-live checklist (sub app, the lokale sites)
 
-v8.2.47 (`bfvwsub8246`, theme `bfvwlokaal`) → v10 (`bfvwsub10743`, Lara CMS 10.7.44, theme `bfvwlokaal`). The sub app serves the lokale sites `{subdomain}.friesevogelwachten.nl` (110 subsites: 37 published on the app, 73 with their own website through `urlextern`) and the central host `lokaal.friesevogelwachten.nl` (the list of vogelwachten). The main app (`www.`) has its own checklist: `sites/bfvw-go-live.md`. General steps: runbook step 18 (with its Deploy lessons). Status 2026-12-04: **repo pushed, staging next** (plan task 26). **No go-live before Phase 4** (one switch for both apps).
+v8.2.47 (`bfvwsub8246`, theme `bfvwlokaal`) → v10 (`bfvwsub10743`, Lara CMS 10.7.44, theme `bfvwlokaal`). The sub app serves the lokale sites `{subdomain}.friesevogelwachten.nl` (110 subsites: 37 published on the app, 73 with their own website through `urlextern`) and the central host `lokaal.friesevogelwachten.nl` (the list of vogelwachten). The main app (`www.`) has its own checklist: `sites/bfvw-go-live.md`. General steps: runbook step 18 (with its Deploy lessons). Status 2026-12-04: **staging done and checked** (plan task 26, `https://lokaal.friesevogelwacht.nl`, Lara CMS 10.7.46). **No go-live before Phase 4** (one switch for both apps).
 
 Plan with every decision: `bfvw8246/.ai/plans/2026-12-03-migrate-v8-to-v10-bfvw-multi-tenant.md` (tasks 17–26); inventory: `sites/bfvwsub-inventory.md`.
 
@@ -53,6 +53,17 @@ On the server, guided one step at a time (as main): Pull `v10`; `storage/framewo
 
 Checks from here: home + every home link of all published sites (as locally: 371 URLs 200), a sample against local (makkum, terschelling, heerenveen, leeuwarden, balk, bergum, arum, the central list); an unknown subdomain → main staging; a site with `urlextern` → its website; the central import (two 2026 news items). User: a form per type with mail (a real address of the user's), the admin as one lokale site (`vogelwacht`: only its own records and media) and as admin.
 
+## Admin rules for lokale sites (decided with the user, 2026-12-04)
+
+- **Lists:** every admin list shows the owner as "vogelwacht" (`LARA_ADMIN_OWNER_COLUMN=true`, core 10.7.45; translation `lara-admin::default.tablecolumn.user_id`).
+- **Media only through the pickers:** no Curator media page (app `MediaPolicy::viewAny`), no cache page (core 10.7.46), no Custom Blogs (`config/lara-admin.php`, force-added: the template ignores `/config/lara-*`), no editor file upload (`attachFiles`). Pickers open in `lokaal-{id}/{type}`; uploads land there.
+- **Upload limits:** per item featured 1 + gallery: news 10, events 10, albums 24, pages 5 (no hero, videos, files); documents 1 file (entity settings in the database). 10 MB per image and file on the server (`lara.uploads.max_size`, Livewire rule, `FileUpload`); one picker upload at most the item's free places; at most 50 unattached images per site (`lara-bfvw.max_unattached_media`). Admins: the same per-item limits, no unattached cap.
+- **Over the limits:** 24 items (8 albums, 9 news, 7 pages) cannot be saved until thinned out: `__migrate/bfvwsub-deploy/over-limit-items.tsv`, for the owner.
+
+## Open for the client
+
+- **Territory host:** `app24.bfvwregistraasje.frl/api/wacht` (and `websvc.`) reset every connection, also from the v8 live server: v8's daily territory sync fails today. Ask the registration whether the endpoint still exists and which IPs it allows. Until then `BFVW_TERRITORY_SYNC` stays false; the imported territories stand.
+
 ## Switch (Phase 4, together with main; not now)
 
-Content freeze on both v8 apps; final sub dump and `lara:v8:sync`; `bfvw:import-coordinates` again (or the territory sync first); the domains `lokaal.friesevogelwachten.nl` and `*.friesevogelwachten.nl` move in Cloudways from the v8 to the v10 sub app (no DNS change); then `BFVW_CENTRAL_SYNC=true` and `BFVW_TERRITORY_SYNC=true` in v10, and the v8 sub app as the fallback (no domains, **crons off, so its territory sync stops**, `MAIL_MAILER=log`). Main's `DB_SUBSITES_*` to the v10 sub database (Phase 3). Blog 394 links main's v8 media path (`/assets/media/doc/20251113180637-bfvw-2025-jaarbericht-def.pdf`): change it to the v10 URL at the switch. Cloudflare cache purge. Then git cleanup.
+Content freeze on both v8 apps; final sub dump and `lara:v8:sync` (it reports the changed media limits of events and albums as differences: keep them, never `--update`); dump with `--skip-tz-utc`; `bfvw:import-coordinates` again (or the territory sync first); the domains `lokaal.friesevogelwachten.nl` and `*.friesevogelwachten.nl` move in Cloudways from the v8 to the v10 sub app (no DNS change); then `BFVW_CENTRAL_SYNC=true` and `BFVW_TERRITORY_SYNC=true` in v10, and the v8 sub app as the fallback (no domains, **crons off, so its territory sync stops**, `MAIL_MAILER=log`). Main's `DB_SUBSITES_*` to the v10 sub database (Phase 3). Blog 394 links main's v8 media path (`/assets/media/doc/20251113180637-bfvw-2025-jaarbericht-def.pdf`): change it to the v10 URL at the switch. Cloudflare cache purge. Then git cleanup.
