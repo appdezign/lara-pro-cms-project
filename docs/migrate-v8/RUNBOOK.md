@@ -440,6 +440,7 @@ Per site, copy this list into `docs/migrate-v8/sites/{site}-go-live.md` and fill
 - **Right after the domain move nginx can still serve the v8 app's certificate** (sd-fryslan, 2026-12-02: a valid Let's Encrypt certificate for both names, issued to the v8 app earlier that day; the page itself already came from v10). It works, but it renews with the v8 app: always install Let's Encrypt in the v10 app after the move and check the issue date (`openssl s_client -servername {host} -connect {ip}:443 | openssl x509 -noout -dates`).
 - **Create `storage/framework/{cache/data,sessions,views}` on a fresh app** (nsd): they are not in git; `cache:clear` reports "Failed to clear cache" without them.
 - **Test the forms on staging with a real address** (nsd): with `QUEUE_CONNECTION=deferred` the mailables are built after the response. Core before 10.7.39 shared one mail-data object between the visitor's and the webmaster's mail, so the visitor got the webmaster mail (fixed in core 10.7.39; site form controllers with their own `sendMail()` need a copy per mail too). Check the message on the page as well: computed visibility, not just classes.
+- **A sync that stopped silently can be an IP allow-list** (ienster, 2026-12-06): v8's Brevo sync had written nothing since August and logged no errors. The ported v10 sync logs the answer: 401 `unauthorized`, "unrecognised IP address 95.179.176.155" (the Brevo account only accepts API calls from its authorised IPs, and the server is not on the list). Port a site's external syncs so that they log a failed request, run them once on staging (`php artisan schedule:test --name=…`) and read the log; a staging app on the same server has the same IP as live. Without a key the v10 sync sends nothing, so an empty key keeps a sync that will not be fixed out of the log.
 
 **Before (staging)**
 
@@ -1059,3 +1060,26 @@ The only multi-tenant Lara site: two v8 apps that read each other, migrated as *
 - **Fonts on many hosts:** with `APP_URL`'s absolute font URLs every subdomain loaded the fonts cross-origin and the browser refused them; the sub app serves them from a disk with the relative URL `/storage`.
 - **Admin columns for the core resources** (pages, sliders, widgets) need a core switch (`LARA_ADMIN_OWNER_COLUMN`, 10.7.45); the sub app also hides the Curator media page, the cache page (10.7.46) and Custom Blogs for lokale webmasters, and limits uploads per item (v8 checked only in the browser: 24 items over the limits are listed for their owners).
 - Core items fixed on the way: the front API (10.7.44), the events front override key and unchecked `paginate`/`limit` (10.7.43), the owner column (10.7.45), the cache page's access (10.7.46).
+
+### ienster-ameland.nl (twelfth site, 2026-12)
+
+v8.2.46 (`opoienst8246`, theme `ienster`) → Lara CMS 10.7.46 (`opoienst10746`; local clone after go-live `__lara10_cloudways/_local/ienster10`, `https://ienster10.test`; theme `ienster`). Site repository: `appdezign/ienster-ameland-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the afternoon of 2026-12-06 on the former staging app (v10.ienster-ameland.nl, now removed; alias `ienster-ameland.nl`); no Cloudflare (DNS at `webhost.company`), the www redirect is in the app. Dutch only (English unpublished; `/en` was a 500 on live, now 404). The first of three almost identical school sites of Openbaar Primair Onderwijs Ameland (deschakel-ameland.nl `oposcha8246` theme `schakel`, opo-ameland.nl `opoame8246` theme `opo`; each its own repo and plan); the three will be replaced by new sites on other domains after a school-board merger (project from 2027 Q1). Plan with every decision and detail: `opoienst8246/.ai/plans/2026-12-06-migrate-v8-to-v10-ienster.md`; go-live list: `sites/ienster-go-live.md`; inventory: `sites/ienster-inventory.md`; compare scripts, screenshots and passes: `opoienst8246/.ai/plans/ienster-compare/`.
+
+**Time.** One day (2026-12-06): setup, import, the Brevo port, theme, text and visual passes, staging, switch. No tooling or core changes were needed.
+
+**Results.**
+
+- Content: 10 site content types (blog 116, all trashed on v8; team 8, event 277, doc 82, gallery 2, video 3, link 5, job 0 (a published "Vacatures" item with a no-vacancies text), newsletter 394, contactform 11) + the core ones (pages 42, sliders 14, widgets 3); 4 types skipped (portfolio and faq: demo records; location and classicform: empty); 7 users; 30 Curator items, 153 media files (370 MB).
+- `lara:v8:verify`: ok 28, warning 12 (old links in trashed blogs). Tests: LaraV8 198, site 7 (the Brevo sync).
+- Compared with live: text pass over the 27 menu URLs (identical apart from live's preloader, v10's cookie banner and required-field marks); screenshots at 1440/1024/768/390; detail pages (team, document, event). Staging and production: 31 URLs identical to local, 381 detail pages (events, documents, newsletters) identical by main content after admin saves; sitemap 446 URLs (live 449: `/en/` and two redirecting menu parents).
+- Final sync: no content change since the first dump.
+
+**Decisions** (see the plan): CSS approach A (the theme built on `demo`, live's look measured and written as `ienster-*` classes in one file, so the sibling themes start from a copy); `APP_NAME="OBS 't Ienster"`; the Brevo newsletter sync ported (site code `laracms/app/Brevo`, hourly; it keeps what editors trash or unpublish, v8 recreated them) but **left without a key** (the account's IP allow-list, see Deploy lessons; not fixed because of the replacement); the Brevo sign-up form in the footer kept (`BREVO_FORM_URL`); English unpublished; v10's 404 page (live: the home page with 200) and consent banner; form mail from `company_email` (`ienster@opo-ameland.nl`) through AuthSMTP, `MAIL_FROM_*` the same address.
+
+**Gotchas met on ienster** (the general ones are in Deploy lessons):
+
+- **A 48px column gap on a 12-column grid** (`gap-x-12`, or a `column-gap` on the content grid) is 11 × 48 = 528px of gaps: wider than a phone, the page scrolls sideways. Set the gap from `md`/`lg` only.
+- **Rich-editor columns** (the inventory's column shortcodes → Filament `grid-layout`) need front CSS in the theme: `.grid-layout` with `--cols`/`--col-span` per breakpoint (`data-from-breakpoint`).
+- **`$data->eroutes` is an object** (`->page['…']`), not an array: the demo-style home view gave a 500.
+- **Base views that do not fit a site layout**: the base 404 view adds a news block and its Home button was unreadable on the theme's colours; base's related-files and detail views (cards, a square back button) differ from v8's lists: the theme has its own `_error/show/single`, `_partials/object_files`, `object_related` and detail views.
+- **Duplicate slugs in v8 data** (7 event slugs shared by up to 13 past events): imported as they are; one URL shows one event, as on live.
