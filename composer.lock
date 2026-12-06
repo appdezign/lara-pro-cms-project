@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "06f7c78864b6593176e41d638acd6e7d",
+    "content-hash": "e85b6a0d4d4749a3a89f5265162b9b0c",
     "packages": [
         {
             "name": "achyutn/filament-log-viewer",
@@ -159,16 +159,16 @@
         },
         {
             "name": "appdezign/lara-pro-base-theme",
-            "version": "10.7.44",
+            "version": "10.7.46",
             "source": {
                 "type": "git",
                 "url": "https://github.com/appdezign/lara-pro-base-theme.git",
-                "reference": "46acc7e1805bcbe904d74c3b793b96105438862d"
+                "reference": "ff06b56eb66ab34b252bbb0cd0a05d0cf4165c6c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/appdezign/lara-pro-base-theme/zipball/46acc7e1805bcbe904d74c3b793b96105438862d",
-                "reference": "46acc7e1805bcbe904d74c3b793b96105438862d",
+                "url": "https://api.github.com/repos/appdezign/lara-pro-base-theme/zipball/ff06b56eb66ab34b252bbb0cd0a05d0cf4165c6c",
+                "reference": "ff06b56eb66ab34b252bbb0cd0a05d0cf4165c6c",
                 "shasum": ""
             },
             "require": {
@@ -216,23 +216,23 @@
                 "lara"
             ],
             "support": {
-                "source": "https://github.com/appdezign/lara-pro-base-theme/tree/v10.7.44"
+                "source": "https://github.com/appdezign/lara-pro-base-theme/tree/v10.7.46"
             },
-            "time": "2026-12-03T18:26:08+00:00",
-            "published-time": "2026-12-03T18:26:22+00:00"
+            "time": "2026-12-04T12:11:17+00:00",
+            "published-time": "2026-12-04T12:11:29+00:00"
         },
         {
             "name": "appdezign/lara-pro-cms",
-            "version": "10.7.44",
+            "version": "10.7.46",
             "source": {
                 "type": "git",
                 "url": "https://github.com/appdezign/lara-pro-cms.git",
-                "reference": "eab7e84f6b39c7e4602fa0ee6a731dab862b40eb"
+                "reference": "bf1f7c9ab9671fe4c7733110446c607bc8bf7dea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/appdezign/lara-pro-cms/zipball/eab7e84f6b39c7e4602fa0ee6a731dab862b40eb",
-                "reference": "eab7e84f6b39c7e4602fa0ee6a731dab862b40eb",
+                "url": "https://api.github.com/repos/appdezign/lara-pro-cms/zipball/bf1f7c9ab9671fe4c7733110446c607bc8bf7dea",
+                "reference": "bf1f7c9ab9671fe4c7733110446c607bc8bf7dea",
                 "shasum": ""
             },
             "require": {
@@ -322,23 +322,23 @@
                 "lara"
             ],
             "support": {
-                "source": "https://github.com/appdezign/lara-pro-cms/tree/v10.7.44"
+                "source": "https://github.com/appdezign/lara-pro-cms/tree/v10.7.46"
             },
-            "time": "2026-12-03T18:26:08+00:00",
-            "published-time": "2026-12-03T18:26:17+00:00"
+            "time": "2026-12-04T12:11:16+00:00",
+            "published-time": "2026-12-04T12:11:24+00:00"
         },
         {
             "name": "appdezign/lara-pro-demo-theme",
-            "version": "10.7.44",
+            "version": "10.7.46",
             "source": {
                 "type": "git",
                 "url": "https://github.com/appdezign/lara-pro-demo-theme.git",
-                "reference": "d68efa27be8ac4413e8bdc3b801d73d6ff3d5958"
+                "reference": "40a533aad405b4388d81820cf0ff04a5cd3df825"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/appdezign/lara-pro-demo-theme/zipball/d68efa27be8ac4413e8bdc3b801d73d6ff3d5958",
-                "reference": "d68efa27be8ac4413e8bdc3b801d73d6ff3d5958",
+                "url": "https://api.github.com/repos/appdezign/lara-pro-demo-theme/zipball/40a533aad405b4388d81820cf0ff04a5cd3df825",
+                "reference": "40a533aad405b4388d81820cf0ff04a5cd3df825",
                 "shasum": ""
             },
             "require": {
@@ -386,10 +386,10 @@
                 "lara"
             ],
             "support": {
-                "source": "https://github.com/appdezign/lara-pro-demo-theme/tree/v10.7.44"
+                "source": "https://github.com/appdezign/lara-pro-demo-theme/tree/v10.7.46"
             },
-            "time": "2026-12-03T18:26:09+00:00",
-            "published-time": "2026-12-03T18:26:30+00:00"
+            "time": "2026-12-04T12:11:18+00:00",
+            "published-time": "2026-12-04T12:11:35+00:00"
         },
         {
             "name": "arrilot/laravel-widgets",
