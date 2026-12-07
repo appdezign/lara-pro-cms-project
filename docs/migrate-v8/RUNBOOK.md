@@ -1106,3 +1106,28 @@ v8.2.46 (`oposcha8246`, theme `schakel`) → Lara CMS 10.7.46 (`oposcha10746`; l
 - **A copied theme is only tested as far as the first site's content goes**: ienster had no published news, so its blog views were never seen; here 194 of 221 posts keep their text in the lead and the base detail view showed none (v8 shows the lead when the body is empty). The theme got v8's news list and detail views; run the visual pass on every content type the new site uses, even when the theme is a copy.
 - **A theme rule can lose to daisyUI** (`.btn-active` won over the theme's red active page on the pagination, on both sites): give the rule the component's own classes (`.pagination.join .join-item.btn.btn-active`) and check the computed style against live.
 - **Past events**: v10 answers a past event's URL with 404 (`Event::scopeFront()`, as v8's list), live v8 redirected it to the agenda; nothing links to them. A v8 event with an empty slug ("Meivakantie", 2021) answers 403 at `/agenda/.html`.
+
+### opo-ameland.nl (fourteenth site, 2026-12)
+
+v8.2.46 (`opoame8246`, theme `opo`) → Lara CMS 10.7.47 (`opoame10746`; local clone after go-live `__lara10_cloudways/_local/opoameland10`, `https://opoameland10.test`; theme `opo`). Site repository: `appdezign/opo-ameland-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch). Live since the afternoon of 2026-12-07 on the former staging app (v10.opo-ameland.nl, now removed; alias `opo-ameland.nl`); no Cloudflare, the www redirect is in the app. Dutch only. The board site of the two OPO Ameland schools (ienster-ameland.nl, deschakel-ameland.nl), on the same server; **its v8 theme differs from the schools'**: the theme `opo` is schakel's theme renamed and ported to v8 opo. Plan: `opoame8246/.ai/plans/2026-12-07-migrate-v8-to-v10-opoameland.md`; go-live list: `sites/opoameland-go-live.md`; inventory: `sites/opoameland-inventory.md`; compare scripts and passes: `opoame8246/.ai/plans/opoameland-compare/`.
+
+**Time.** One day (2026-12-07), with a pause for a core release: setup, import, theme port, staging, switch. Content freeze on v8: **no final sync**.
+
+**Results.**
+
+- Content: blog 1, team 1, event 22, doc 153, gallery 1, video 2, link 1, job 5, **card 9** (new for the Ameland sites), contactform 68 + the core ones (pages 40, sliders 10, widgets 6); portfolio, faq, location, classicform skipped; 266 media files; 8 media rows without a file (missing in production too).
+- `lara:v8:verify`: ok 28, warning 2 (home widgets published by an override; the `seo_redirects` row). Tests: LaraV8 113.
+- Compared with live: every menu URL, text pass over 31 pages, screenshots at 1440/390, the mobile menu, the card landing page's hover layer and modals. Staging and production: the same status as local for 185 URLs and the same text for all 182 content pages (also after admin saves); sitemap 207 URLs (live 214: `/en/`, five redirecting menu parents, the FAQ demo page).
+
+**Decisions** (see the plan): theme from schakel's, ported to v8 opo (two-row header with social icons, home welcome and three blocks, the card landing page with an empty header and footer, vacancy list with FTE and detail, contact form sizes as v8 opo); no Brevo; English unpublished; form mail from `company_email` `directie@opo-ameland.nl` through AuthSMTP; `APP_NAME="OPO Ameland"`; the card landing page kept reachable; the three home blocks shown as live.
+
+**Changes outside the site.** Tooling: model classes matched case-insensitively in `ObjectImporter` (`e348f64`). Core 10.7.47: related documents without a file are left out (`FrontObjectRepository::getFrontRelated`; the bestuurscommissie pages answered 500).
+
+**Gotchas met on opo-ameland.nl:**
+
+- **v8 stored some model classes in lower case** (`Eve\models\Doc` in `lara_object_taggables`): 149 taggables were skipped until the class match ignored case. Check skipped counts in `import-objects` against v8.
+- **v8 ignored `publish` on page widgets**: two of the three home blocks were unpublished in v8 yet shown on live; v10 renders only published widgets. Fixed with an override (`publish => 1`), which `verify` then reports as a warning.
+- **Site code in a v8 controller**: opo's `JobsController` redirected one job slug to the landing page. Look for custom front controllers in v8's `laracms/app/Http/Controllers/Front`; a redirect becomes a row in `seo_redirects` (it is data: it travels with the dump; `import-menus --fresh` removes it).
+- **Tailwind margin classes lose to `.lara-object-title { margin-bottom: 0 }`**: `mb-12` on a title had no effect; the schools' list titles and contact title have the same zero margin (to compare with their v8 screenshots). A theme component sets `.btn { font-weight: 400 !important }`: a heavier button needs `!important` too.
+- **`APP_TIMEZONE`** was missing from the schools' `staging.env` (UTC on their servers unless added there); added to opo's.
+- **curl globbing**: slugs with `[` `]` failed in the URL checks until `--globoff`.
