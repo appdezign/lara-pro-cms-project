@@ -617,7 +617,7 @@ class FixtureImportTest extends TestCase
     {
         $taggables = DB::table('lara_object_taggables')->orderBy('id')->get();
 
-        $this->assertSame([1, 2, 4], $taggables->pluck('id')->map(fn ($id) => (int) $id)->all(), 'A link to a record that does not exist is skipped.');
+        $this->assertSame([1, 2, 4], $taggables->pluck('id')->map(fn ($id) => (int) $id)->all(), 'A link to a record that does not exist is skipped; a class name in another case (row 2: Eve\\models) is matched, as v8 did.');
         $this->assertSame(['Lara\\App\\Models\\V8fxbook'], $taggables->pluck('entity_type')->unique()->values()->all());
 
         $pageable = DB::table('lara_object_pageables')->first();

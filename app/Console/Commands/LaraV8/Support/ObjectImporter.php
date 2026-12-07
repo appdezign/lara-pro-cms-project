@@ -25,10 +25,10 @@ class ObjectImporter
     /** @var list<array{level: string, entity: string, message: string}> */
     private array $report = [];
 
-    /** @var array<string, string> v8 model class => v10 model class */
+    /** @var array<string, string> v8 model class (lower case) => v10 model class */
     private array $classes = [];
 
-    /** @var array<string, string> v8 model class => entity key of the skipped content types */
+    /** @var array<string, string> v8 model class (lower case) => entity key of the skipped content types */
     private array $skippedClasses = [];
 
     /** @var array<string, int> rows not imported because they belong to a skipped content type, per kind */
@@ -51,9 +51,9 @@ class ObjectImporter
         $this->records = [];
         $this->classes = $this->source->entities()
             ->filter(fn (object $entity): bool => $this->source->isContentGroup($entity->group_key))
-            ->mapWithKeys(fn (object $entity): array => [$entity->entity_model_class => V8Map::modelClass($entity->entity_key)])
+            ->mapWithKeys(fn (object $entity): array => [strtolower($entity->entity_model_class) => V8Map::modelClass($entity->entity_key)])
             ->all();
-        $this->skippedClasses = $this->source->skippedClasses();
+        $this->skippedClasses = array_change_key_case($this->source->skippedClasses());
         $this->skippedRows = [];
 
         $this->taxonomies($dryRun, $fresh);
@@ -508,7 +508,7 @@ class ObjectImporter
      */
     private function isSkippedClass(string $v8Class, string $kind): bool
     {
-        return isset($this->skippedClasses[$v8Class]) && $this->countSkipped($kind);
+        return isset($this->skippedClasses[strtolower($v8Class)]) && $this->countSkipped($kind);
     }
 
     /**
@@ -533,9 +533,13 @@ class ObjectImporter
         $this->add('info', 'objects', "Not imported, because they belong to a skipped content type ({$keys}): {$what}.");
     }
 
+    /**
+     * PHP class names and v8's MySQL collation are case-insensitive, so v8 found links
+     * stored with another case (opo-ameland.nl: 154 doc taggables as Eve\\models\\Doc).
+     */
     private function v10Class(string $v8Class): ?string
     {
-        return $this->classes[$v8Class] ?? null;
+        return $this->classes[strtolower($v8Class)] ?? null;
     }
 
     private function table(string $class): ?string

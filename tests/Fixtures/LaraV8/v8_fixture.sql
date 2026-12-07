@@ -758,7 +758,7 @@ UPDATE `lara_object_tags` SET `seo_title` = 'Home widgets' WHERE `id` = 13;
 
 INSERT INTO `lara_object_taggables` (`id`, `tag_id`, `entity_type`, `entity_id`) VALUES
 (1, 12, 'Eve\\Models\\V8fxbook', 1),
-(2, 12, 'Eve\\Models\\V8fxbook', 2),
+(2, 12, 'Eve\\models\\V8fxbook', 2),
 (3, 12, 'Eve\\Models\\V8fxbook', 999),
 (4, 17, 'Eve\\Models\\V8fxbook', 1),
 (5, 18, 'Eve\\Models\\V8fxleftover', 1);
