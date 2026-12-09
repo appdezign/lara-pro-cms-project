@@ -128,7 +128,7 @@ As the v8 runbook, steps 14–18. Differences:
 
 ### corpotfotografie.nl (first site, 2026-12)
 
-Photographer's portfolio: 240 albums (3,809 photos, 3.2 GB), 3 pages, 15 home/page-title sliders, a contact form page with the text of page 43, one unpublished video. Plan: `corpot490/.ai/plans/2026-12-09-migrate-v4-to-v10-corpot.md`.
+Photographer's portfolio: 240 albums (3,809 photos, 3.2 GB), 3 pages, 15 home/page-title sliders, a contact form page with the text of page 43, one unpublished video. Plan: `corpot490/.ai/plans/2026-12-09-migrate-v4-to-v10-corpot.md`. Site repository: `appdezign/corpotfotografie-nl` (`main`/`develop`, tag `v1.0.0`; `v10` was the migration branch; Cloudways deploys `main`). Live since the evening of 2026-12-09 on the former staging app `pahvjqmdxg`. Local clone after go-live `__lara10_cloudways/_local/corpot10`, `https://corpot10.test`.
 
 - Left out (user): pages 51–55 (51 a hidden duplicate of an album, redirected to the portfolio), the lorem widgets, category "Test", the v4 admin and Facebook review users; empty slider categories "widget" and "footer".
 - Import: 8 redirects only (album URLs unchanged); album 105's slug ended in a dash (imported without, redirected); album 287 is published without photos (not in the v10 overview: to tell the client).

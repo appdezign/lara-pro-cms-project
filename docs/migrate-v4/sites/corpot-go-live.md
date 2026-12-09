@@ -12,7 +12,7 @@ Mail: MX **Google Workspace** (`aspmx.l.google.com` and the alternates), SPF `v=
 
 - **`appdezign/corpotfotografie-nl`, branch `v10`** (pushed 2026-12-09; live at `a393d55`): the site. The project at 10.7.48, the migration tooling, `laracms/app` with the types the site uses (galleries, videos, contactforms; blogs and docs as standard), `laracms/themes/corpot` (Roboto and Montserrat from Google Fonts), `v4-site.php`, `config/google-fonts.php`, `config/consent.php` (banner in the site blue), the built assets. Not in git: `storage/app/public` (media), `public/storage` (run `storage:link`), `public/vendor` (composer publishes it), `public/sitemap.xml` (generated). After go-live: `main`/`develop` from `v10`, tag `v1.0.0`; Cloudways "Deployment via Git" on `main`.
 - **`appdezign/lara-pro-cms-project`, branch `v8-migration`**: the tooling and both runbooks (worktree `__migrate/corpot10748-tooling`). corpot's tooling commits are pushed (`320c1e6`).
-- After go-live: the site repo the only remote, `main`/`develop`, a version tag; project tags and the tooling worktree removed.
+- After go-live (done 2026-12-09): the site repo the only remote, `main`/`develop`, tag `v1.0.0` (version 1.0.0 in `composer.json`), Cloudways "Deployment via Git" on `main`; project tags and the tooling worktree removed; the local clone moved to `__lara10_cloudways/_local/corpot10` (`https://corpot10.test`, the `LARA_V4_*` block removed from `.env`).
 
 ## Open before staging
 
