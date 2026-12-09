@@ -110,13 +110,16 @@ class GoogleSitemapGenerator
 
     /**
      * One <url> entry. The values are UTF-8 already (no utf8_encode(): it is deprecated and
-     * would encode them twice).
+     * would encode them twice). Without a date (a form page) the optional <lastmod> is left out:
+     * an empty one is an invalid date for Search Console.
      */
     private function url(string $location, mixed $lastModified, string $eol): string
     {
+        $date = substr((string) $lastModified, 0, 10);
+
         return "\t".'<url>'.$eol
             ."\t\t".'<loc>'.htmlspecialchars($location).'</loc>'.$eol
-            ."\t\t".'<lastmod>'.substr((string) $lastModified, 0, 10).'</lastmod>'.$eol
+            .($date !== '' ? "\t\t".'<lastmod>'.$date.'</lastmod>'.$eol : '')
             ."\t".'</url>'.$eol;
     }
 

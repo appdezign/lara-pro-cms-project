@@ -83,6 +83,25 @@ class GoogleSitemapGeneratorTest extends TestCase
         }
     }
 
+    /**
+     * A menu item without a date (corpot's contact form page: the import wrote no updated_at)
+     * gets no <lastmod>: an empty one is an invalid date for Search Console.
+     */
+    public function test_an_item_without_a_date_has_no_empty_lastmod(): void
+    {
+        // a page item with neither date (a form item falls back to its own updated_at the same way)
+        $item = $this->mainMenuItems()->firstWhere('is_home', 1) ?? $this->fail('No home page in the main menu.');
+        DB::table('lara_menu_menu_items')->where('id', $item->id)->update(['updated_at' => null]);
+        DB::table('lara_content_pages')->where('id', $item->object_id)->update(['updated_at' => null]);
+
+        $xml = $this->generateXml();
+        $url = url('/').'/'.$this->locale().'/'.$item->route;
+
+        $this->assertArrayHasKey($url, $this->generate());
+        $this->assertNull($this->generate()[$url]);
+        $this->assertStringNotContainsString('<lastmod></lastmod>', $xml);
+    }
+
     public function test_a_page_item_whose_page_is_trashed_is_not_listed(): void
     {
         $home = $this->mainMenuItems()->firstWhere('is_home', 1) ?? $this->fail('No home page in the main menu.');
@@ -237,11 +256,11 @@ class GoogleSitemapGeneratorTest extends TestCase
      */
     private function generate(): array
     {
-        preg_match_all('#<loc>([^<]+)</loc>\s*<lastmod>([^<]*)</lastmod>#', $this->generateXml(), $matches, PREG_SET_ORDER);
+        preg_match_all('#<loc>([^<]+)</loc>\s*(?:<lastmod>([^<]*)</lastmod>)?#', $this->generateXml(), $matches, PREG_SET_ORDER);
 
         $urls = [];
-        foreach ($matches as [, $loc, $lastmod]) {
-            $urls[htmlspecialchars_decode($loc)] = $lastmod;
+        foreach ($matches as $match) {
+            $urls[htmlspecialchars_decode($match[1])] = $match[2] ?? null;
         }
 
         return $urls;
