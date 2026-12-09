@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Lara\Admin\Enums\MenuItemType;
+use Lara\App\Models\Doc;
 use Lara\Common\Models\MenuItem;
 use Lara\Common\Models\ObjectRelated;
 use Lara\Common\Models\Page;
@@ -56,6 +57,22 @@ class FrontRelatedPagesTest extends TestCase
             'related_page_objects' => [],
             'related_entity_objects' => [],
             'related_entities' => [['module_page_menu_id' => $menuItem->id]],
+        ]);
+
+        $this->assertSame([], app(FrontObjectRepository::class)->getFrontRelated($this->pagesEntity(), $source->id));
+    }
+
+    public function test_a_related_document_without_a_file_is_left_out(): void
+    {
+        [$source] = $this->pages();
+        $doc = Doc::factory()->create(['language' => 'nl', 'title' => 'Zz related doc without file']);
+
+        ObjectRelated::create([
+            'entity_type' => Page::class,
+            'entity_id' => $source->id,
+            'related_page_objects' => [],
+            'related_entity_objects' => [['object_id' => $doc->id, 'resource_slug' => 'docs']],
+            'related_entities' => [],
         ]);
 
         $this->assertSame([], app(FrontObjectRepository::class)->getFrontRelated($this->pagesEntity(), $source->id));

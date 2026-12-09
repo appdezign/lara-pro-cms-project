@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Lara\App\Models\Event;
+use Lara\App\Models\Product;
+use Lara\Common\Models\ObjectVideofile;
 use Lara\Common\Models\Page;
 use Lara\Common\Models\User;
 use Mcamara\LaravelLocalization\LaravelLocalization;
@@ -83,6 +86,37 @@ class BaseThemeRenderTest extends TestCase
         $response->assertOk();
         $this->assertSame('content.pages.show', Route::current()?->getName());
         $response->assertDontSee('class="gallery', false);
+    }
+
+    public function test_a_page_with_a_video_file_plays_it(): void
+    {
+        $page = Page::factory()->create(['language' => 'nl', 'publish' => 1, 'publish_from' => now()->subDay()]);
+        $this->addVideoFile($page, 'pages/video/zz-page.mp4');
+        $this->actingAs(User::where('name', 'admin')->firstOrFail());
+
+        $response = $this->get('/nl/content/pages/'.$page->id);
+
+        $response->assertOk();
+        $response->assertSee('pages/video/zz-page.mp4"', false);
+    }
+
+    public function test_a_product_with_a_video_file_plays_it(): void
+    {
+        $product = Product::factory()->create(['language' => 'nl', 'publish' => 1, 'publish_from' => now()->subDay()]);
+        $this->addVideoFile($product, 'products/video/zz-product.mp4');
+
+        $response = $this->getContentObject('products', $product->slug);
+
+        $response->assertSee('products/video/zz-product.mp4"', false);
+    }
+
+    private function addVideoFile(Model $object, string $filename): void
+    {
+        ObjectVideofile::create([
+            'entity_type' => $object::class,
+            'entity_id' => $object->id,
+            'entity_videofiles' => [['vidfile_filename' => $filename, 'vidfile_original' => basename($filename), 'vidfile_date' => now()->toDateTimeString()]],
+        ]);
     }
 
     private function getContentObject(string $resourceSlug, string $slug): TestResponse
