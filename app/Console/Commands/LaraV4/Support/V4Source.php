@@ -171,6 +171,25 @@ class V4Source
     }
 
     /**
+     * The modules the site uses: those with records or with a menu item (published or not:
+     * v4 serves an unpublished menu item's URL, it only hides it from the navigation).
+     *
+     * @return list<string>
+     */
+    public function usedModules(): array
+    {
+        $linked = $this->menuItems()->where('class', 'module')->pluck('module_id')
+            ->map(fn ($id): ?string => $this->moduleName((int) $id))
+            ->filter()
+            ->all();
+
+        $withRecords = array_filter(V4Map::objectModules(), fn (string $module): bool => $this->objectTable($module) !== null
+            && $this->connection()->table($this->objectTable($module))->exists());
+
+        return array_values(array_unique([...$withRecords, ...$linked]));
+    }
+
+    /**
      * Every menu item, ordered by group, parent and position.
      *
      * @return Collection<int, object>

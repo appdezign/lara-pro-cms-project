@@ -23,7 +23,7 @@ Checked on the reference site (`corpot490.test`), 2026-12-09:
 | portfolio | Portfolio | content | - | 0 | 0 | 0 | 0 |
 | docs | Documenten | content | docs (standard) | 0 | 0 | 0 | 0 |
 | faq | Faq | content | - | 0 | 0 | 0 | 0 |
-| video | Video | content | - | 1 | 1 | 0 | 1 |
+| video | Video | content | videos (demo) | 1 | 1 | 0 | 1 |
 | seo | SEO | system | - | 0 | 0 | 0 | 0 |
 | users | Gebruikers | system | - | 0 | 0 | 0 | 0 |
 | maps | Maps | system | - | 0 | 0 | 0 | 0 |
@@ -233,24 +233,23 @@ Checked on the reference site (`corpot490.test`), 2026-12-09:
 
 | # | Finding |
 | --- | --- |
-| 1 | Module 'video' has 1 record(s) (1 published) but no v10 content type in V4Map. |
-| 2 | Page 51 'Reisfotografie' (reisfotografie-marokko-berbergebied-nador-curacao-helgoland-zuid-afrika-zimbabwe-botswana-reisfotograaf-reizen) is published without text. |
-| 3 | Page 52 'Vogelshow bij Intratuin Drachten.' (bedrijfsfotografie-vogelshow-intratuin-drachten-roofvogels) is published without text. |
-| 4 | Page 53 'Blik op Friesland' (blik-op-friesland) is published without text. |
-| 5 | Page 54 'Drone fotografie' (drone-fotografie) is published without text. |
-| 6 | Page 55 'Markante Woningen  in Friesland' (markante-woningen-in-friesland) is published without text. |
-| 7 | widgets 19 'Lorem ipsum dolor 1' is published placeholder text (Lorem ipsum). |
-| 8 | widgets 20 'Lorem ipsum dolor 2' is published placeholder text (Lorem ipsum). |
-| 9 | widgets 21 'Lorem ipsum dolor 3' is published placeholder text (Lorem ipsum). |
-| 10 | gallery: 1 slug(s) that are not plain slugs (capitals, spaces or other characters): 105 'jantina-cor-ppot-fotografie-fotoshoot-'. |
-| 11 | Category 507 'Productfotografie' (gallery) has no records. |
-| 12 | Category 519 'Test' (gallery) has no records. |
-| 13 | Category 464 'widget' (sliders) has no records. |
-| 14 | Category 488 'footer' (sliders) has no records. |
-| 15 | Menu item 5875 'Aanmelding bijna klaar' is published but links page 8, which is missing or unpublished. |
-| 16 | Menu item 5876 'Aanmelding voltooid' is published but links page 9, which is missing or unpublished. |
-| 17 | SEO rows (object_titles) for pages records that do not exist: object id(s) 32, 33, 34, 35, 39, 45, 46, 47, 48, 49 (left out). |
-| 18 | SEO rows (object_titles) for product records that do not exist: object id(s) 6, 7, 8, 9, 2, 3, 1, 4, 5, 10, 11 (left out). |
-| 19 | SEO rows (object_titles) for news records that do not exist: object id(s) 1, 3, 4, 5 (left out). |
-| 20 | 6 v4 user(s): decide which get a v10 account (v4 passwords cannot be carried over). |
+| 1 | Page 51 'Reisfotografie' (reisfotografie-marokko-berbergebied-nador-curacao-helgoland-zuid-afrika-zimbabwe-botswana-reisfotograaf-reizen) is published without text. |
+| 2 | Page 52 'Vogelshow bij Intratuin Drachten.' (bedrijfsfotografie-vogelshow-intratuin-drachten-roofvogels) is published without text. |
+| 3 | Page 53 'Blik op Friesland' (blik-op-friesland) is published without text. |
+| 4 | Page 54 'Drone fotografie' (drone-fotografie) is published without text. |
+| 5 | Page 55 'Markante Woningen  in Friesland' (markante-woningen-in-friesland) is published without text. |
+| 6 | widgets 19 'Lorem ipsum dolor 1' is published placeholder text (Lorem ipsum). |
+| 7 | widgets 20 'Lorem ipsum dolor 2' is published placeholder text (Lorem ipsum). |
+| 8 | widgets 21 'Lorem ipsum dolor 3' is published placeholder text (Lorem ipsum). |
+| 9 | gallery: 1 slug(s) that are not plain slugs (capitals, spaces or other characters): 105 'jantina-cor-ppot-fotografie-fotoshoot-'. |
+| 10 | Category 507 'Productfotografie' (gallery) has no records. |
+| 11 | Category 519 'Test' (gallery) has no records. |
+| 12 | Category 464 'widget' (sliders) has no records. |
+| 13 | Category 488 'footer' (sliders) has no records. |
+| 14 | Menu item 5875 'Aanmelding bijna klaar' is published but links page 8, which is missing or unpublished. |
+| 15 | Menu item 5876 'Aanmelding voltooid' is published but links page 9, which is missing or unpublished. |
+| 16 | SEO rows (object_titles) for pages records that do not exist: object id(s) 32, 33, 34, 35, 39, 45, 46, 47, 48, 49 (left out). |
+| 17 | SEO rows (object_titles) for product records that do not exist: object id(s) 6, 7, 8, 9, 2, 3, 1, 4, 5, 10, 11 (left out). |
+| 18 | SEO rows (object_titles) for news records that do not exist: object id(s) 1, 3, 4, 5 (left out). |
+| 19 | 6 v4 user(s): decide which get a v10 account (v4 passwords cannot be carried over). |
 

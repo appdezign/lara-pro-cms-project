@@ -39,6 +39,11 @@ class DemoStandardTypesFilesTest extends TestCase
             'Database/Seeders/DemoLaraContentBlogsTableSeeder.php',
             'Database/Seeders/DemoLaraCustomBlogsTableSeeder.php',
             'Legacy/Models/CustomBlog.php',
+            'Models/Contactform.php',
+            'Entities/ContactformsEntity.php',
+            'Http/Controllers/Front/Form/ContactformsController.php',
+            'Database/Migrations/2026_09_01_120000_create_lara_form_contactforms_table.php',
+            'Database/Seeders/DemoLaraFormContactformsTableSeeder.php',
         ] as $file) {
             is_dir(dirname("{$this->app}/{$file}")) || mkdir(dirname("{$this->app}/{$file}"), 0777, true);
             file_put_contents("{$this->app}/{$file}", '<?php');
@@ -74,6 +79,16 @@ class DemoStandardTypesFilesTest extends TestCase
             'Http/Controllers/Front/Entity/GalleriesController.php',
             'Models/Gallery.php',
         ], DemoStandardTypes::files($this->app, ['gallery']));
+    }
+
+    public function test_a_form_type_keeps_its_form_controller_and_form_table(): void
+    {
+        $this->assertSame([
+            'Database/Migrations/2026_09_01_120000_create_lara_form_contactforms_table.php',
+            'Entities/ContactformsEntity.php',
+            'Http/Controllers/Front/Form/ContactformsController.php',
+            'Models/Contactform.php',
+        ], DemoStandardTypes::files($this->app, ['contactform']));
     }
 
     public function test_no_kept_type_keeps_no_file(): void

@@ -51,6 +51,21 @@ class V4MapTest extends TestCase
         $this->assertContains('gallery', V4Map::objectModules());
     }
 
+    public function test_entity_keys_are_the_singular_of_the_resource(): void
+    {
+        $this->assertSame('gallery', V4Map::entityKey('gallery'));
+        $this->assertSame('blog', V4Map::entityKey('news'));
+        $this->assertSame('video', V4Map::entityKey('video'));
+        $this->assertSame('contactform', V4Map::entityKey('contactform'));
+        $this->assertNull(V4Map::entityKey('faq'));
+    }
+
+    public function test_only_used_demo_and_form_modules_keep_a_demo_type(): void
+    {
+        $this->assertSame(['video', 'contactform'], V4Map::keptDemoKeys(['pages', 'gallery', 'video', 'contactform', 'search', 'faq']));
+        $this->assertSame([], V4Map::keptDemoKeys(['pages', 'gallery', 'news']), 'standard types are kept anyway, not as demo types');
+    }
+
     public function test_a_setting_is_either_mapped_or_dropped(): void
     {
         $this->assertSame([], array_intersect(array_keys(V4Map::SETTINGS), array_keys(V4Map::DROPPED_SETTINGS)));

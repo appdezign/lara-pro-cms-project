@@ -83,6 +83,14 @@ class V4SourceFixtureTest extends TestCase
         );
     }
 
+    public function test_used_modules_have_records_or_a_menu_item(): void
+    {
+        $used = $this->source->usedModules();
+        sort($used);
+
+        $this->assertSame(['contactform', 'gallery', 'pages', 'search', 'sliders', 'video', 'widgets'], $used);
+    }
+
     public function test_only_published_settings_are_read(): void
     {
         $settings = $this->source->settings();

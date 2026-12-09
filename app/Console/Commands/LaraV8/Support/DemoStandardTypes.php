@@ -74,9 +74,9 @@ final class DemoStandardTypes
                 '#^Entities/'.$plural.'Entity\.php$#',
                 '#^Policies/'.$model.'Policy\.php$#',
                 '#^Filament/Resources/'.$plural.'/#',
-                '#^Http/Controllers/Front/Entity/'.$plural.'Controller\.php$#',
+                '#^Http/Controllers/Front/(Entity|Form)/'.$plural.'Controller\.php$#',
                 '#^Database/Factories/'.$model.'Factory\.php$#',
-                '#^Database/Migrations/[0-9_]+_(create|add_foreign_keys_to)_lara_content_'.$slug.'_table\.php$#',
+                '#^Database/Migrations/[0-9_]+_(create|add_foreign_keys_to)_lara_(content|form)_'.$slug.'_table\.php$#',
             ];
         }
 
@@ -142,7 +142,7 @@ final class DemoStandardTypes
 
         foreach ($captured['entities'] as $entity) {
             $slug = (string) $entity['resource_slug'];
-            $migrations = glob(rtrim($migrationsPath, '/').'/*_lara_content_'.$slug.'_table.php') ?: [];
+            $migrations = glob(rtrim($migrationsPath, '/').'/*_lara_{content,form}_'.$slug.'_table.php', GLOB_BRACE) ?: [];
             sort($migrations);
 
             foreach ($migrations as $migration) {

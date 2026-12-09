@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands\LaraV4\Support;
 
+use Illuminate\Support\Str;
+
 /**
  * Every translation of CMS v4.9 configuration to Lara CMS v10.
  *
@@ -19,6 +21,12 @@ final class V4Map
 
     /** A v10 form (contactform): kept by prepare-target with the form views of the theme. */
     public const KIND_FORM = 'form';
+
+    /** A v10 demo content type (video): kept from the demo by lara:v4:prepare-target when the v4 site uses the module. */
+    public const KIND_DEMO = 'demo';
+
+    /** The v10 standard content types every site keeps (as V8Map::STANDARD_ENTITIES), by entity key. */
+    public const STANDARD_KEYS = ['blog', 'doc', 'gallery'];
 
     /**
      * v4 content modules: object table (lara_{language}_{table}), v10 resource slug and
@@ -41,7 +49,7 @@ final class V4Map
         'portfolio' => ['table' => 'portfolio', 'resource' => null, 'kind' => null],
         'product' => ['table' => 'product', 'resource' => null, 'kind' => null],
         'team' => ['table' => 'team', 'resource' => null, 'kind' => null],
-        'video' => ['table' => 'video', 'resource' => null, 'kind' => null],
+        'video' => ['table' => 'video', 'resource' => 'videos', 'kind' => self::KIND_DEMO],
         'newsletter' => ['table' => 'newsletters', 'resource' => null, 'kind' => null],
     ];
 
@@ -126,6 +134,30 @@ final class V4Map
     public static function objectModules(): array
     {
         return array_keys(array_filter(self::CONTENT_MODULES, fn (array $module): bool => $module['table'] !== null));
+    }
+
+    /**
+     * The v10 entity key of a content module (galleries → gallery), or null without a v10 type.
+     */
+    public static function entityKey(string $module): ?string
+    {
+        $resource = self::resource($module);
+
+        return $resource === null ? null : Str::singular($resource);
+    }
+
+    /**
+     * The v10 demo types (kind demo or form) a v4 site keeps: those of the modules it uses.
+     *
+     * @param  list<string>  $usedModules  modules with records or a menu item
+     * @return list<string> entity keys
+     */
+    public static function keptDemoKeys(array $usedModules): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn (string $module): ?string => in_array(self::kind($module), [self::KIND_DEMO, self::KIND_FORM], true) ? self::entityKey($module) : null,
+            $usedModules,
+        ))));
     }
 
     public static function setting(string $v4Key): ?string
