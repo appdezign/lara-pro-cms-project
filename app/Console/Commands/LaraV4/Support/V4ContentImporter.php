@@ -36,6 +36,9 @@ class V4ContentImporter
     /** v10 page columns that follow the menu: written for new rows only. */
     private const PAGE_DERIVED = ['ishome', 'position', 'menuroute'];
 
+    /** v4 shows the body of this page above every form (modules/contactform.php). */
+    public const FORM_TEXT_PAGE = 'contactgegevens';
+
     /** Module pages get this plus the v4 menu item id as id. */
     public const MODULE_PAGE_ID = 900000;
 
@@ -142,6 +145,7 @@ class V4ContentImporter
      * getModulePageBySlug()) of the v4 menu items that link a module with a v10 type: id
      * MODULE_PAGE_ID + the v4 menu item id, so they are stable and apart from the v4 page ids.
      * v10 would create them on the first visit; imported, they can carry the v4 menu item SEO.
+     * A form's module page gets the text v4 shows above the form (formText()).
      *
      * @return list<array<string, mixed>>
      */
@@ -177,7 +181,7 @@ class V4ContentImporter
                 'slug' => $slug,
                 'slug_lock' => 1,
                 'cgroup' => 'module',
-                'body' => '',
+                'body' => $method === 'form' ? ($this->formText() ?? '') : '',
                 'template' => 'standard',
                 'ishome' => 0,
                 'position' => 0,
@@ -225,6 +229,17 @@ class V4ContentImporter
         $this->add('info', $module, "v4 record {$o->id} '{$o->object_title}' has no date; imported with {$date}.");
 
         return $date;
+    }
+
+    /**
+     * The text v4 shows on the form page: the lead and body of the page with slug
+     * FORM_TEXT_PAGE (also when it is unpublished), or null.
+     */
+    private function formText(): ?string
+    {
+        $page = $this->source->objects('pages')->firstWhere('object_slug', self::FORM_TEXT_PAGE);
+
+        return $page === null ? null : $this->html($page->object_lead, $page->object_body);
     }
 
     /**

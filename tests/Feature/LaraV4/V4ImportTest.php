@@ -164,6 +164,7 @@ class V4ImportTest extends TestCase
 
         $this->assertSame('galleries-index-module-nl', $slugs[V4ContentImporter::MODULE_PAGE_ID + 6250] ?? null);
         $this->assertSame('contactforms-form-module-nl', $slugs[V4ContentImporter::MODULE_PAGE_ID + 6238] ?? null);
+        $this->assertSame('<p>Teststraat 1</p>', DB::table('lara_content_pages')->where('id', V4ContentImporter::MODULE_PAGE_ID + 6238)->value('body'), 'the text of page contactgegevens, as v4 shows it above the form');
     }
 
     public function test_albums_keep_their_dates_and_the_site_can_unpublish_one(): void
