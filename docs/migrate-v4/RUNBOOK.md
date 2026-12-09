@@ -65,6 +65,7 @@ Copy `v4-site.example.php` to `v4-site.php` in the site root (another path: `LAR
 - `unpublish`: records published in v4 but not reachable there (an unpublished menu item), imported unpublished.
 - `users`: the v4 user names that get a v10 account.
 - `redirects`: extra 301s (old path => new path), e.g. for a skipped page.
+- `order`: records v4 sorts as equal (same `sort`), in the order the live site shows them, e.g. `'categories' => [516, 518, 504]`. v4 leaves ties to MySQL; the objects step reports unlisted ties.
 
 ### 3. Prepare the target
 
@@ -87,7 +88,7 @@ Steps, in this order (each depends on the ones before): **users, content, media,
 What each step does (details in the class doc blocks):
 
 - **users** (`V4UserImporter`): the names in `v4-site.php`, matched on email; role webmaster (v4 `isadmin` → superadmin); a new user gets a random password: send a reset link.
-- **content** (`V4ContentImporter`): pages, albums, sliders, videos keep their v4 id; owner by email, else the first superadmin; `date_created` → `publish_from`. A record without any date gets its oldest media date (else 2000-01-01). Pages: lead + body → body; a **module page** per module menu item (id 900000 + menu id) for its SEO. Sliders as the v4 hero shows them. The gallery type is set to sort on `publish_from desc` and to hold the largest album (`media_max_gallery`).
+- **content** (`V4ContentImporter`): pages, albums, sliders, videos keep their v4 id; owner by email, else the first superadmin; `date_created` → `publish_from`. A record without any date gets its oldest media date (else 2000-01-01). Pages: lead + body → body; a **module page** per module menu item (id 900000 + menu id) for its SEO. Sliders as the v4 hero shows them. The gallery type is set to sort on `publish_from desc` and to hold the largest album (`media_max_gallery`). The column shortcodes `[kolom_1van2]` … become grid columns; a form's module page gets the text of page `contactgegevens` (corpot-337 shows it above the form).
 - **media** (`V4MediaImporter`): files copied to `{resource slug}/{v4 file name}` on the entity's image disk, Curator rows, image links in v4 order; YouTube codes → `lara_object_videos`.
 - **objects** (`V4ObjectImporter`): categories → tags (taxonomy default, per resource, nested set), links → taggables, `object_titles` → SEO, `menu_titles` → SEO of the module page; layout rows only reported.
 - **menus** (`V4MenuImporter`): menu group 1 → menu 1 (folder → parent, pagina → page, module → entity or form); the first top-level page is home; the pages' home flag, position and menu route; **redirects** for every URL that changes.
