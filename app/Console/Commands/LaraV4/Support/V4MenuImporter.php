@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\DB;
  *   detail URL ({route}/{slug}.html), when it differs (a changed slug or item URL); plus the redirects of v4-site.php. An unpublished item redirects to its
  *   nearest published parent (v4 served it, v10 does not), or the home page.
  *
+ * - The site's own items (v4-site.php menu_items, e.g. an unpublished item that gives a v10
+ *   form its routes) are added as the last children of the item with their parent route.
+ *
  * Route names are rebuilt afterwards by lara:menu:refresh-routenames (lara:v4:import does).
  * Rerunnable: only rows that differ are written; with $fresh, v10 rows v4 does not have are removed.
  */
@@ -75,7 +78,48 @@ class V4MenuImporter
         $counter = 0;
         $position = 1000;
 
-        $walk = function (int $parent, ?int $parentId, int $depth, ?string $parentRoute) use (&$walk, &$rows, &$counter, &$position, $children, $homeId): void {
+        $siteItems = collect($this->site->menuItems());
+        $placed = [];
+
+        // the site's own items below the item with route $route (null: the top level)
+        $site = function (?string $route, ?int $parentId, int $depth) use (&$rows, &$counter, &$position, &$placed, $siteItems): void {
+            foreach ($siteItems->where('parent', $route) as $item) {
+                $target = $this->siteTarget($item);
+                $placed[$item['id']] = true;
+
+                if ($target === null) {
+                    continue;
+                }
+
+                $rows->push([
+                    'id' => $item['id'],
+                    'language' => $this->source->language(),
+                    'language_parent' => null,
+                    'menu_id' => self::MAIN_MENU,
+                    'title' => $item['title'],
+                    'slug' => $item['slug'],
+                    'slug_lock' => 0,
+                    ...$target,
+                    'is_home' => 0,
+                    'route' => ltrim(($route ?? '').'/'.$item['slug'], '/'),
+                    'routename' => null,
+                    'route_has_auth' => 0,
+                    'tag_id' => null,
+                    'url' => null,
+                    'locked_by_admin' => 0,
+                    'publish' => (int) $item['publish'],
+                    'parent_id' => $parentId,
+                    'lft' => ++$counter,
+                    'rgt' => ++$counter,
+                    'depth' => $depth,
+                    'position' => ++$position,
+                    'locked_at' => null,
+                    'locked_by' => null,
+                ]);
+            }
+        };
+
+        $walk = function (int $parent, ?int $parentId, int $depth, ?string $parentRoute) use (&$walk, &$rows, &$counter, &$position, $children, $homeId, $site): void {
             foreach ($children->get($parent, collect())->sortBy('position') as $item) {
                 $target = $this->target($item);
 
@@ -121,10 +165,20 @@ class V4MenuImporter
                 ];
 
                 $walk((int) $item->id, (int) $item->id, $depth + 1, $route ?? '');
+
+                if ($route !== null) {
+                    $site($route, (int) $item->id, $depth + 1);
+                }
+
                 $rows[$index] = [...$rows[$index], 'rgt' => ++$counter];
             }
         };
         $walk(0, null, 0, null);
+        $site(null, null, 0);
+
+        foreach ($siteItems->reject(fn (array $item): bool => isset($placed[$item['id']])) as $item) {
+            $this->add('warning', 'menu items', "v4-site.php menu item {$item['id']} '{$item['title']}': no imported item has the route '{$item['parent']}'; not added.");
+        }
 
         $this->sync('menu items', 'lara_menu_menu_items', ['id'], $rows, $dryRun, $fresh, derived: ['routename']);
     }
@@ -168,6 +222,27 @@ class V4MenuImporter
         }
 
         return $skip("class '{$item->class}' is not supported");
+    }
+
+    /**
+     * The v10 form type and form view of a site menu item, or null when v10 has no such type (reported).
+     *
+     * @param  array{id: int, title: string, form: string}  $item
+     * @return array{type: string, entity_id: int, entity_view_id: ?int, object_id: null}|null
+     */
+    private function siteTarget(array $item): ?array
+    {
+        $entity = DB::table('lara_resource_entities')->where('resource_slug', $item['form'])->first();
+
+        if ($entity === null) {
+            $this->add('warning', 'menu items', "v4-site.php menu item {$item['id']} '{$item['title']}': v10 has no content type '{$item['form']}'; not added.");
+
+            return null;
+        }
+
+        $view = DB::table('lara_resource_entity_views')->where('entity_id', $entity->id)->where('method', 'form')->orderBy('id')->value('id');
+
+        return ['type' => 'form', 'entity_id' => (int) $entity->id, 'entity_view_id' => $view === null ? null : (int) $view, 'object_id' => null];
     }
 
     /**

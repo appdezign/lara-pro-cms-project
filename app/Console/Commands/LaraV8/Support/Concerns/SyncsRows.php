@@ -28,8 +28,9 @@ trait SyncsRows
      * @param  list<string>  $derived
      * @param  bool  $reportExtra  false where v10 keeps rows of its own (settings, translations): they are not reported
      * @param  string|null  $from  the v8 table, named in the report
+     * @param  (\Closure(object): bool)|null  $ownRow  v10 rows that v10 makes itself (e.g. the module pages core creates): not reported, kept with $fresh
      */
-    private function sync(string $label, string $table, array $keyColumns, Collection $rows, bool $dryRun, bool $fresh, array $derived = [], bool $reportExtra = true, ?string $from = null): void
+    private function sync(string $label, string $table, array $keyColumns, Collection $rows, bool $dryRun, bool $fresh, array $derived = [], bool $reportExtra = true, ?string $from = null, ?\Closure $ownRow = null): void
     {
         // the key values as strings (as before), JSON-encoded so a '#' in a value cannot collide
         $keyOf = fn (array|object $row): string => json_encode(array_map(fn (string $column): string => (string) data_get($row, $column), $keyColumns), JSON_UNESCAPED_UNICODE);
@@ -122,7 +123,7 @@ trait SyncsRows
         $level = $counts['update'] > 0 ? 'update' : ($counts['create'] > 0 ? 'create' : 'same');
         $this->add($level, $label, ($from !== null ? "{$from} → " : '')."{$table}: {$rows->count()} row(s); {$counts['create']} {$verb}created, {$counts['update']} {$verb}updated, {$counts['same']} unchanged.");
 
-        $extra = $existing->keys()->reject(fn (string $key): bool => isset($wanted[$key]))->values();
+        $extra = $existing->keys()->reject(fn (string $key): bool => isset($wanted[$key]) || ($ownRow !== null && $ownRow($existing[$key])))->values();
         // with an id key, the report names the rows
         $ids = $keyColumns === ['id'] && $extra->count() <= 50 ? ' (ids '.$extra->map(fn (string $key): string => (string) $existing[$key]->id)->implode(', ').')' : '';
 

@@ -33,4 +33,10 @@ return [
         '/nl/portfolio/old-page.html' => '/nl/portfolio',
     ],
 
+    // menu items v4 does not have: an unpublished item gives a site form (a v10 type of its
+    // own, e.g. a call-me popup) its routes; 'parent' is the route of the parent item
+    'menu_items' => [
+        ['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'callmeforms', 'publish' => false],
+    ],
+
 ];

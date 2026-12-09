@@ -23,6 +23,7 @@ final class V4Site
             'users' => array_values((array) ($settings['users'] ?? [])),
             'redirects' => (array) ($settings['redirects'] ?? []),
             'order' => (array) ($settings['order'] ?? []),
+            'menu_items' => array_values((array) ($settings['menu_items'] ?? [])),
         ];
     }
 
@@ -88,5 +89,25 @@ final class V4Site
     public function redirects(): array
     {
         return array_map('strval', $this->settings['redirects']);
+    }
+
+    /**
+     * Menu items v4 does not have, which the site needs (e.g. an unpublished item that gives a
+     * v10 form its routes): ['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij',
+     * 'slug' => 'belmij', 'form' => 'callmeforms', 'publish' => false]. The id is fixed, so a
+     * rerun finds the row; 'parent' is the route of the parent item (null: top level).
+     *
+     * @return list<array{id: int, parent: ?string, title: string, slug: string, form: string, publish: bool}>
+     */
+    public function menuItems(): array
+    {
+        return array_map(fn (array $item): array => [
+            'id' => (int) $item['id'],
+            'parent' => isset($item['parent']) && $item['parent'] !== '' ? trim((string) $item['parent'], '/') : null,
+            'title' => (string) $item['title'],
+            'slug' => (string) $item['slug'],
+            'form' => (string) $item['form'],
+            'publish' => (bool) ($item['publish'] ?? false),
+        ], $this->settings['menu_items']);
     }
 }

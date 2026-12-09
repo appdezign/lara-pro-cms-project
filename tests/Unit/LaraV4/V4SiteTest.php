@@ -37,6 +37,7 @@ class V4SiteTest extends TestCase
         $this->assertFalse($site->skips('pages', 1));
         $this->assertSame([], $site->users());
         $this->assertSame([], $site->redirects());
+        $this->assertSame([], $site->menuItems());
     }
 
     public function test_the_example_file_is_valid(): void
@@ -45,6 +46,7 @@ class V4SiteTest extends TestCase
 
         $this->assertTrue($site->skipsModule('widgets'));
         $this->assertSame(['webmaster'], $site->users());
+        $this->assertSame([['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'callmeforms', 'publish' => false]], $site->menuItems());
     }
 
     public function test_the_order_of_equally_sorted_records_comes_from_the_site_file(): void

@@ -89,7 +89,10 @@ class V4ContentImporter
             }
             $derived = $module === 'pages' ? self::PAGE_DERIVED : [];
 
-            $this->sync($module, $this->targets->table($module), ['id'], $rows, $dryRun, $fresh, derived: $derived, from: $this->source->objectTable($module));
+            // the pages core makes itself: e-mail title pages, and module pages of types v4 does not have (a site form)
+            $ownRow = $module === 'pages' ? fn (object $page): bool => in_array($page->cgroup, ['email', 'module'], true) : null;
+
+            $this->sync($module, $this->targets->table($module), ['id'], $rows, $dryRun, $fresh, derived: $derived, from: $this->source->objectTable($module), ownRow: $ownRow);
         }
 
         $this->galleryType($dryRun);

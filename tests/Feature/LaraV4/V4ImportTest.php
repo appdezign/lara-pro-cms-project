@@ -104,6 +104,7 @@ class V4ImportTest extends TestCase
             'unpublish' => ['gallery' => [102]],
             'users' => ['webmaster', 'redactie'],
             'redirects' => ['/nl/oud.html' => '/nl'],
+            'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
         ]);
 
         foreach (self::STEPS as $step) {
@@ -231,12 +232,20 @@ class V4ImportTest extends TestCase
     {
         $items = DB::table('lara_menu_menu_items')->orderBy('lft')->get()->keyBy('id');
 
-        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252], $items->keys()->all(), 'other groups, page 51 and the seed items left out');
+        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 990001], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
         $this->assertSame(1, (int) $items[6046]->is_home);
         $this->assertSame('entity', $items[6250]->type);
         $this->assertSame('form', $items[6238]->type);
         $this->assertSame('contact/contactgegevens', $items[6242]->route);
         $this->assertSame((int) $items[6238]->id, (int) $items[6242]->parent_id);
+
+        // the site's own item: the last child of its parent, unpublished
+        $this->assertSame('contact/belmij', $items[990001]->route);
+        $this->assertSame('form', $items[990001]->type);
+        $this->assertSame(0, (int) $items[990001]->publish);
+        $this->assertSame((int) $items[6238]->id, (int) $items[990001]->parent_id);
+        $this->assertGreaterThan((int) $items[6242]->rgt, (int) $items[990001]->lft);
+        $this->assertLessThan((int) $items[6238]->rgt, (int) $items[990001]->rgt);
 
         $redirects = DB::table('seo_redirects')->pluck('to_path', 'from_path')->all();
         $this->assertSame('/nl', $redirects['/nl/home.html']);
@@ -266,6 +275,20 @@ class V4ImportTest extends TestCase
         $this->assertStringContainsString('src="/storage/pages/9101_kantoor.jpg"', $body);
         $this->assertStringNotContainsString('/cms/media', $body);
         $this->assertSame([], array_filter(self::$first['urls'], fn (array $line): bool => $line['level'] === 'warning'));
+    }
+
+    public function test_pages_core_makes_itself_are_kept_and_not_reported(): void
+    {
+        $page = (array) DB::table('lara_content_pages')->where('id', 4)->first();
+        DB::table('lara_content_pages')->insert([...$page, 'id' => 999901, 'cgroup' => 'email', 'slug' => 'contactforms-email-nl', 'title' => 'Contactforms Email Title']);
+
+        $source = new V4Source;
+        $report = (new V4ContentImporter($source, new V4Targets($source), self::$site))->run(fresh: true);
+
+        $this->assertTrue(DB::table('lara_content_pages')->where('id', 999901)->exists());
+        $this->assertSame([], array_values(array_filter($report, fn (array $line): bool => str_contains($line['message'], 'does not have'))));
+
+        DB::table('lara_content_pages')->where('id', 999901)->delete();
     }
 
     private function verifier(): V4Verifier
