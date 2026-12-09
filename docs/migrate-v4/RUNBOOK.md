@@ -112,6 +112,7 @@ As the v8 runbook, steps 14–18. Differences:
 - The v4 site is **not on Cloudways**: go-live is a DNS change (A/`www` records only; MX, SPF and mail stay where they are), with the old host as the fallback until DNS has settled. The final sync is a fresh dump and media refresh, then `lara:v4:import` (dry run first) and `lara:v4:verify`.
 - The contact form mail needs an SMTP route on Cloudways (the old host sent with PHP `mail()`).
 - Media: the whole v4 media folder is a few GB; upload `storage/app/public` by SFTP, check count and size.
+- **Before the first deploy: the dark-mode fix in the client theme's `app.css`** (v8 runbook, Gotchas: "The device's dark mode must change nothing"). A theme copied from `demo` has the problem.
 
 ## v4 facts (v4.9.00)
 

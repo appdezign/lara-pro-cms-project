@@ -607,6 +607,20 @@ The site repo tracks `public/assets/admin` and `public/assets/themes/{base,clien
   - Check the server's `APP_URL` before adding `RedirectToCanonicalHost`: firmaq's production `.env` named `www.firmaq.nl`, not the host its canonical tag showed (the tag echoes the request host). git flow can be half set up on older clones (an empty tag prefix): set the prefixes as on the other sites before a release.
   - The old sitemap generator (before 10.7.24) left out every detail page: after the update the sitemap can grow a lot (firmaq 9 → 71); check what it now lists (firmaq's cases have no text and no link from their list: left out by a site rule, 59 URLs).
   - The filarank admin screens (Redirects `/admin/seo/redirects`, SEO Health with the 404s `/admin/seo/health`) exist on no site: core's `AdminPanelProvider` does not register `FilaRankPlugin`; the front uses the tables anyway (core item).
+- **The device's dark mode must change nothing: fix every client theme's `app.css`** (found on anpak.eu, fixed on all 18 v10 sites and in laracms10's base and demo on 2026-12-09; fleet `.ai/UPDATE.md`, round "Dark mode off"). A theme copied from `demo` or `base` loads `@plugin "daisyui" { exclude: …; }` without `themes:`, so daisyUI's default `light --default, dark --prefersdark` applies: on a phone in dark mode the page gets daisyUI's own dark colours (pink `btn-secondary`, near-white text on white sections, dark backgrounds), because no site sets `data-theme` on `<html>`. The site's custom `dark` theme block does not replace it. **Removing daisyUI's dark theme alone is not enough**: its `color-scheme: dark` had kept Android's browser auto dark (Chrome "dark theme for sites", Samsung Internet) away, and without it those browsers darken the page. The fix, in `laracms/themes/{client}/_assets/css/app.css` (as `git -C __lara10_cloudways/_local/anpak10 show 95fce18 44abd29`): `themes: light --default;` in the `@plugin "daisyui"` block, and after the last `daisyui/theme` block
+
+  ```css
+  /* The site has no dark mode: the device's dark mode must change nothing.
+     "only light" also stops the browser's own auto dark (Chrome, Samsung Internet on Android),
+     and the Tailwind dark: variant is bound to a class the site never sets. */
+  :root {
+  	color-scheme: only light;
+  }
+
+  @custom-variant dark (&:where(.lara-dark-mode, .lara-dark-mode *));
+  ```
+
+  Keep the custom `dark` theme (`data-theme="dark"` sections such as hero and footer). Check the built theme CSS: no `prefers-color-scheme`, one `color-scheme:light only`, `[data-theme=dark]` still there; and the home page with headless Chrome in light, `--force-dark-mode` and `--force-dark-mode --enable-features=WebContentsForceDark`: all three alike. Once laracms10's base and demo are released with the fix, a theme copied from them already has it: check anyway.
 
 ## Sites
 
