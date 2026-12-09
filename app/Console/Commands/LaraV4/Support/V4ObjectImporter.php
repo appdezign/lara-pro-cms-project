@@ -64,7 +64,16 @@ class V4ObjectImporter
                 continue;
             }
 
-            $kept = $categories->reject(fn (object $c): bool => $this->site->skips('categories', (int) $c->cat_id));
+            $kept = $categories->reject(fn (object $c): bool => $this->site->skips('categories', (int) $c->cat_id))
+                ->sort(fn (object $a, object $b): int => [(int) $a->sort, $this->site->rank('categories', (int) $a->cat_id), (int) $a->cat_id]
+                    <=> [(int) $b->sort, $this->site->rank('categories', (int) $b->cat_id), (int) $b->cat_id])
+                ->values();
+
+            foreach ($kept->groupBy(fn (object $c): string => $c->parent_id.'-'.$c->sort)->filter(fn ($same): bool => $same->count() > 1) as $same) {
+                if ($same->contains(fn (object $c): bool => $this->site->rank('categories', (int) $c->cat_id) === PHP_INT_MAX)) {
+                    $this->add('info', 'tags', "{$name}: categories ".$same->pluck('cat_id')->implode(', ')." share sort {$same->first()->sort}; v4 leaves their order to MySQL. Imported by id; set 'order' => ['categories' => [...]] in v4-site.php to follow the live site.");
+                }
+            }
 
             if ($kept->count() < $categories->count()) {
                 $this->add('info', 'tags', "{$name}: category(ies) ".$categories->pluck('cat_id')->diff($kept->pluck('cat_id'))->implode(', ').' left out by v4-site.php.');

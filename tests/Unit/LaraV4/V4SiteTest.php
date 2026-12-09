@@ -46,4 +46,15 @@ class V4SiteTest extends TestCase
         $this->assertTrue($site->skipsModule('widgets'));
         $this->assertSame(['webmaster'], $site->users());
     }
+
+    public function test_the_order_of_equally_sorted_records_comes_from_the_site_file(): void
+    {
+        $site = new V4Site(['order' => ['categories' => [516, '518', 504]]]);
+
+        $this->assertSame(0, $site->rank('categories', 516));
+        $this->assertSame(1, $site->rank('categories', 518), 'ids as strings');
+        $this->assertSame(2, $site->rank('categories', 504));
+        $this->assertSame(PHP_INT_MAX, $site->rank('categories', 506), 'unlisted: last');
+        $this->assertSame(PHP_INT_MAX, (new V4Site([]))->rank('categories', 516));
+    }
 }

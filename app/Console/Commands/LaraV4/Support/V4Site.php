@@ -22,6 +22,7 @@ final class V4Site
             'unpublish' => (array) ($settings['unpublish'] ?? []),
             'users' => array_values((array) ($settings['users'] ?? [])),
             'redirects' => (array) ($settings['redirects'] ?? []),
+            'order' => (array) ($settings['order'] ?? []),
         ];
     }
 
@@ -30,6 +31,17 @@ final class V4Site
         $path = (string) config('v4-migration.site', base_path('v4-site.php'));
 
         return is_file($path) ? (array) require $path : [];
+    }
+
+    /**
+     * The place of a record among records v4 sorts as equal ('order' => ['categories' => [516, 518, 504]]):
+     * v4 leaves that order to MySQL, so the site file fixes it as the live site shows it. Unlisted: last.
+     */
+    public function rank(string $what, int $id): int
+    {
+        $position = array_search($id, array_map('intval', (array) ($this->settings['order'][$what] ?? [])), true);
+
+        return $position === false ? PHP_INT_MAX : $position;
     }
 
     /**

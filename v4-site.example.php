@@ -20,6 +20,11 @@ return [
         'video' => [1],
     ],
 
+    // records v4 sorts as equal (same sort value), in the order the live site shows them
+    'order' => [
+        'categories' => [516, 518, 504],
+    ],
+
     // v4 user names that get a v10 account (webmaster role; admins get superadmin)
     'users' => ['webmaster'],
 
