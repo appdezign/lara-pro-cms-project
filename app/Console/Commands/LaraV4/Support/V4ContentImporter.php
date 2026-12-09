@@ -85,7 +85,7 @@ class V4ContentImporter
             $rows = $kept->map(fn (object $o): array => $this->rewritten($this->row($module, $o)))->values();
 
             if ($module === 'pages') {
-                $rows = $rows->merge($this->modulePages());
+                $rows = $rows->merge(array_map(fn (array $row): array => $this->rewritten($row), $this->modulePages()));
             }
             $derived = $module === 'pages' ? self::PAGE_DERIVED : [];
 
