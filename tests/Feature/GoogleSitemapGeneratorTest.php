@@ -104,6 +104,32 @@ class GoogleSitemapGeneratorTest extends TestCase
         $this->assertArrayHasKey(url('/').'/'.$this->locale().'/'.$home->route, $sitemap);
     }
 
+    /**
+     * The front shows an unpublished page by its route all the same (corpot: page 43, its text on
+     * the contact page): an unpublished page or menu item is not listed.
+     */
+    public function test_unpublished_pages_and_menu_items_are_not_listed(): void
+    {
+        $home = $this->mainMenuItems()->firstWhere('is_home', 1) ?? $this->fail('No home page in the main menu.');
+        $pageId = DB::table('lara_content_pages')->insertGetId(collect((array) DB::table('lara_content_pages')->find($home->object_id))
+            ->except('id')->merge(['title' => 'Zz sitemap page', 'slug' => 'zz-sitemap-page', 'ishome' => 0, 'user_id' => DB::table('lara_auth_users')->min('id')])->all());
+        $page = $home->replicate();
+        $page->fill(['is_home' => 0, 'route' => 'zz-sitemap-page', 'object_id' => $pageId]);
+        $page->saveQuietly();
+        $url = url('/').'/'.$this->locale().'/'.$page->route;
+
+        $this->assertArrayHasKey($url, $this->generate());
+
+        DB::table('lara_content_pages')->where('id', $pageId)->update(['publish' => 0]);
+        $this->assertArrayNotHasKey($url, $this->generate(), 'An unpublished page.');
+
+        DB::table('lara_content_pages')->where('id', $pageId)->update(['publish' => 1]);
+        DB::table('lara_menu_menu_items')->where('id', $page->id)->update(['publish' => 0]);
+        $sitemap = $this->generate();
+        $this->assertArrayNotHasKey($url, $sitemap, 'An unpublished menu item.');
+        $this->assertArrayHasKey(url('/').'/'.$this->locale().'/'.$home->route, $sitemap, 'The home page stays.');
+    }
+
     public function test_unpublished_expired_and_other_language_objects_are_not_listed(): void
     {
         [$item, $entity] = $this->moduleItem();

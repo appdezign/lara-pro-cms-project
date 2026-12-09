@@ -51,9 +51,15 @@ class GoogleSitemapGenerator
                     // MenuItem::type is cast to MenuItemType: compare with the enum, not with strings
                     $entity = $menuItem->type === MenuItemType::Entity ? Entity::find($menuItem->entity_id) : null;
 
-                    // a page item whose page is gone (trashed) answers 404: not listed
+                    // an unpublished menu item is not in the menu, and the front shows an unpublished page
+                    // by its route all the same: neither is listed
+                    if (! $menuItem->publish) {
+                        continue;
+                    }
+
+                    // a page item whose page is gone (trashed) or unpublished: not listed
                     $page = $menuItem->type === MenuItemType::Page ? Page::find($menuItem->object_id) : null;
-                    if ($menuItem->type === MenuItemType::Page && $page === null) {
+                    if ($menuItem->type === MenuItemType::Page && ($page === null || ! $page->publish)) {
                         continue;
                     }
 
