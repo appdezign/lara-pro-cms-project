@@ -1,0 +1,261 @@
+<?php
+
+namespace Tests\Feature\LaraV4;
+
+use App\Console\Commands\LaraV4\Support\V4ContentImporter;
+use App\Console\Commands\LaraV4\Support\V4MediaImporter;
+use App\Console\Commands\LaraV4\Support\V4MenuImporter;
+use App\Console\Commands\LaraV4\Support\V4ObjectImporter;
+use App\Console\Commands\LaraV4\Support\V4Site;
+use App\Console\Commands\LaraV4\Support\V4Source;
+use App\Console\Commands\LaraV4\Support\V4SystemImporter;
+use App\Console\Commands\LaraV4\Support\V4Targets;
+use App\Console\Commands\LaraV4\Support\V4UrlRewriter;
+use App\Console\Commands\LaraV4\Support\V4UserImporter;
+use App\Console\Commands\LaraV8\Support\DemoStandardTypes;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Lara\Common\Models\User;
+use Tests\Feature\LaraV4\Concerns\UsesV4Fixture;
+use Tests\TestCase;
+use Throwable;
+
+/**
+ * The lara:v4:import steps on throwaway databases: source the v4 fixture (UsesV4Fixture),
+ * target lara_v4_build_test, an essential base with the kept demo types (gallery, video,
+ * contactform) written back as lara:v4:prepare-target does. Images go to a temporary public
+ * disk. Every step runs twice in a row; the second run must change nothing.
+ *
+ * Skipped when the MySQL user cannot create databases.
+ */
+class V4ImportTest extends TestCase
+{
+    use UsesV4Fixture;
+
+    private const TARGET = 'lara_v4_build_test';
+
+    private const STEPS = ['users', 'content', 'media', 'objects', 'menus', 'settings', 'urls'];
+
+    private static bool $built = false;
+
+    /** @var array<string, list<array{level: string, entity: string, message: string}>> step => first run */
+    private static array $first = [];
+
+    /** @var array<string, list<array{level: string, entity: string, message: string}>> step => second run */
+    private static array $second = [];
+
+    private static ?string $diskPath = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->useV4Fixture();
+
+        // the demo definition of the kept types, read from the test database (a demo install)
+        $captured = self::$built ? null : DemoStandardTypes::capture(['gallery', 'video', 'contactform']);
+
+        try {
+            DB::statement('CREATE DATABASE IF NOT EXISTS `'.self::TARGET.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+        } catch (Throwable $e) {
+            $this->markTestSkipped('Cannot create the test database: '.$e->getMessage());
+        }
+
+        $default = config('database.default');
+        config(["database.connections.{$default}.database" => self::TARGET]);
+        DB::purge($default);
+
+        self::$diskPath ??= sys_get_temp_dir().'/lara-v4-disk-'.uniqid();
+        config(['filesystems.disks.public.root' => self::$diskPath]);
+        Storage::forgetDisk('public');
+
+        if (! self::$built) {
+            self::$built = true;
+            $this->build($captured);
+        }
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$diskPath !== null) {
+            exec('rm -rf '.escapeshellarg(self::$diskPath));
+        }
+
+        parent::tearDownAfterClass();
+    }
+
+    /**
+     * @param  array<string, mixed>  $captured
+     */
+    private function build(array $captured): void
+    {
+        Artisan::call('migrate:fresh', ['--force' => true, '--path' => 'laracms/core/src/common/Database/Migrations']);
+        Artisan::call('db:seed', ['--force' => true, '--class' => '\\Lara\\Common\\Database\\Seeders\\DatabaseCommonSeeder']);
+        DemoStandardTypes::restore($captured, base_path('laracms/app/Database/Migrations'));
+
+        $site = new V4Site([
+            'skip' => ['pages' => [51], 'categories' => [606]],
+            'unpublish' => ['gallery' => [102]],
+            'users' => ['webmaster', 'redactie'],
+            'redirects' => ['/nl/oud.html' => '/nl'],
+        ]);
+
+        foreach (self::STEPS as $step) {
+            foreach (['first', 'second'] as $run) {
+                $source = new V4Source;
+                $targets = new V4Targets($source);
+                $importer = match ($step) {
+                    'users' => new V4UserImporter($source, $site),
+                    'content' => new V4ContentImporter($source, $targets, $site),
+                    'media' => new V4MediaImporter($source, $targets, $site),
+                    'objects' => new V4ObjectImporter($source, $targets, $site),
+                    'menus' => new V4MenuImporter($source, $targets, $site),
+                    'settings' => new V4SystemImporter($source),
+                    'urls' => new V4UrlRewriter($source, $targets),
+                };
+
+                self::${$run}[$step] = $importer->run(fresh: true);
+            }
+        }
+    }
+
+    public function test_a_second_run_changes_nothing(): void
+    {
+        foreach (self::STEPS as $step) {
+            $changes = array_filter(self::$second[$step], fn (array $line): bool => in_array($line['level'], ['create', 'update'], true));
+
+            $this->assertSame([], array_values($changes), "Step {$step} changed something on its second run.");
+        }
+    }
+
+    public function test_the_named_users_are_imported_by_email_with_their_role(): void
+    {
+        $webmaster = User::where('email', 'webmaster@example.test')->firstOrFail();
+
+        $this->assertTrue($webmaster->hasRole('superadmin'), 'v4 isadmin → superadmin');
+        $this->assertTrue(User::where('email', 'redactie@example.test')->firstOrFail()->hasRole('webmaster'));
+        $this->assertFalse(User::where('name', 'oud')->exists(), 'a user v4-site.php does not name is not imported');
+    }
+
+    public function test_pages_keep_their_id_and_skipped_pages_are_left_out(): void
+    {
+        $this->assertEqualsCanonicalizing([4, 43, 60], DB::table('lara_content_pages')->where('cgroup', 'page')->pluck('id')->all(), 'page 51 skipped; the seed pages removed (fresh)');
+
+        $home = DB::table('lara_content_pages')->find(4);
+        $this->assertSame('welkom-bij-fixture', $home->slug);
+        $this->assertSame(1, (int) $home->ishome);
+        $this->assertSame('/', $home->menuroute);
+        $this->assertSame(0, (int) DB::table('lara_content_pages')->find(60)->publish);
+        $this->assertSame(User::where('email', 'webmaster@example.test')->value('id'), (int) $home->user_id);
+    }
+
+    public function test_module_items_get_a_module_page(): void
+    {
+        $slugs = DB::table('lara_content_pages')->where('cgroup', 'module')->pluck('slug', 'id')->all();
+
+        $this->assertSame('galleries-index-module-nl', $slugs[V4ContentImporter::MODULE_PAGE_ID + 6250] ?? null);
+        $this->assertSame('contactforms-form-module-nl', $slugs[V4ContentImporter::MODULE_PAGE_ID + 6238] ?? null);
+    }
+
+    public function test_albums_keep_their_dates_and_the_site_can_unpublish_one(): void
+    {
+        $albums = DB::table('lara_content_galleries')->orderBy('id')->get()->keyBy('id');
+
+        $this->assertSame('2025-03-01 10:00:00', $albums[101]->publish_from);
+        $this->assertSame(0, (int) $albums[102]->publish, 'unpublished by v4-site.php');
+        $this->assertSame(0, (int) $albums[103]->publish);
+        $this->assertNotNull($albums[103]->publish_from, 'a zero v4 date gets a date');
+
+        $gallery = DB::table('lara_resource_entities')->where('resource_slug', 'galleries')->first();
+        $this->assertSame('publish_from', $gallery->sort_primary_field);
+        $this->assertSame('desc', $gallery->sort_primary_order);
+    }
+
+    public function test_sliders_follow_the_v4_hero(): void
+    {
+        $slider = DB::table('lara_blocks_sliders')->find(31);
+
+        $this->assertSame('caption', $slider->type);
+        $this->assertSame('Het stadion', $slider->caption, 'image_content: the short text, not the slider caption');
+        $this->assertStringContainsString('slider_caption', collect(self::$first['content'])->pluck('message')->implode("\n"));
+    }
+
+    public function test_album_photos_keep_the_v4_order_and_featured_photo(): void
+    {
+        $paths = fn (int $album, string $type): array => DB::table('lara_object_images')
+            ->join('curator', 'curator.id', '=', 'lara_object_images.media_id')
+            ->where('mediable_id', $album)->where('lara_object_images.type', $type)->where('mediable_type', 'like', '%Gallery')
+            ->orderBy('order')->pluck('curator.path')->all();
+
+        // DESC with equal dates: by media id
+        $this->assertSame(['galleries/9001_eerste.jpg', 'galleries/9002_tweede.jpg', 'galleries/9003_derde.jpg'], $paths(101, 'gallery'));
+        $this->assertSame(['galleries/9001_eerste.jpg'], $paths(101, 'featured'));
+        $this->assertSame(['galleries/9004_vierde.jpg', 'galleries/9005_vijfde.jpg'], $paths(102, 'gallery'));
+        $this->assertSame(['galleries/9005_vijfde.jpg'], $paths(102, 'featured'));
+        $this->assertSame([], $paths(103, 'gallery'), 'the missing file is not imported');
+
+        Storage::disk('public')->assertExists('galleries/9002_tweede.jpg');
+        $this->assertSame('Tweede foto, met tekst', DB::table('curator')->where('path', 'galleries/9002_tweede.jpg')->value('caption'));
+        $this->assertNull(DB::table('curator')->where('path', 'galleries/9001_eerste.jpg')->value('caption'), 'the file name is no caption');
+    }
+
+    public function test_categories_become_tags_with_their_links(): void
+    {
+        $tags = DB::table('lara_object_tags')->pluck('resource_slug', 'id')->all();
+
+        $this->assertSame('galleries', $tags[604] ?? null);
+        $this->assertSame('sliders', $tags[463] ?? null);
+        $this->assertArrayNotHasKey(606, $tags, 'left out by v4-site.php');
+        $this->assertArrayNotHasKey(489, $tags, 'docs: no v10 records');
+        $this->assertSame(2, DB::table('lara_object_taggables')->where('entity_id', 101)->where('entity_type', 'like', '%Gallery')->whereIn('tag_id', [604, 605])->count());
+    }
+
+    public function test_seo_of_records_and_module_items(): void
+    {
+        $this->assertSame('Welkom bij Fixture', DB::table('lara_object_seo')->where('model_id', 4)->value('title'));
+        $this->assertSame('Portfolio', DB::table('lara_object_seo')->where('model_id', V4ContentImporter::MODULE_PAGE_ID + 6250)->value('title'));
+        $this->assertFalse(DB::table('lara_object_seo')->where('model_id', 99)->exists());
+    }
+
+    public function test_the_main_menu_and_its_redirects(): void
+    {
+        $items = DB::table('lara_menu_menu_items')->orderBy('lft')->get()->keyBy('id');
+
+        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252], $items->keys()->all(), 'other groups, page 51 and the seed items left out');
+        $this->assertSame(1, (int) $items[6046]->is_home);
+        $this->assertSame('entity', $items[6250]->type);
+        $this->assertSame('form', $items[6238]->type);
+        $this->assertSame('contact/contactgegevens', $items[6242]->route);
+        $this->assertSame((int) $items[6238]->id, (int) $items[6242]->parent_id);
+
+        $redirects = DB::table('seo_redirects')->pluck('to_path', 'from_path')->all();
+        $this->assertSame('/nl', $redirects['/nl/home.html']);
+        $this->assertSame('/nl/contact', $redirects['/nl/contact/contactgegevens.html'], 'unpublished: to its parent');
+        $this->assertSame('/nl', $redirects['/nl/video.html'], 'unpublished at the top: home');
+        $this->assertSame('/nl', $redirects['/nl/oud.html'], 'from v4-site.php');
+        $this->assertArrayNotHasKey('/nl/portfolio/album-nieuwste-eerst.html', $redirects, 'an unchanged album URL needs no redirect');
+    }
+
+    public function test_settings_and_languages(): void
+    {
+        $settings = DB::table('lara_sys_settings')->pluck('value', 'key')->all();
+
+        $this->assertSame('Fixture Fotografie', $settings['company_name']);
+        $this->assertSame('info@example.test', $settings['company_email']);
+        $this->assertNotSame('Niet gepubliceerd', $settings['company_city'] ?? null, 'unpublished v4 setting');
+        $this->assertSame(0, (int) DB::table('lara_sys_languages')->where('code', 'en')->value('publish'));
+        $this->assertStringContainsString("'company_fax'", collect(self::$first['settings'])->pluck('message')->implode("\n"));
+    }
+
+    public function test_urls_in_the_text_are_rewritten(): void
+    {
+        $body = (string) DB::table('lara_content_pages')->where('id', 4)->value('body');
+
+        $this->assertStringContainsString('href="/nl/contact"', $body);
+        $this->assertStringContainsString('href="/nl/portfolio/album-nieuwste-eerst.html"', $body, 'own host removed, unchanged record URL kept');
+        $this->assertStringContainsString('src="/storage/pages/9101_kantoor.jpg"', $body);
+        $this->assertStringNotContainsString('/cms/media', $body);
+        $this->assertSame([], array_filter(self::$first['urls'], fn (array $line): bool => $line['level'] === 'warning'));
+    }
+}

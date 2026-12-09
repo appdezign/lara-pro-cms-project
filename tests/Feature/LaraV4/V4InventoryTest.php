@@ -85,11 +85,9 @@ class V4InventoryTest extends TestCase
 
     public function test_a_caption_is_real_only_when_it_is_not_the_file_name(): void
     {
-        $inventory = new V4Inventory(new V4Source);
-
-        $this->assertFalse($inventory->isRealCaption((object) ['image' => '25229_naamloos-(15-van-16).jpg', 'caption' => 'naamloos-(15-van-16)']));
-        $this->assertFalse($inventory->isRealCaption((object) ['image' => '25231_1.jpg', 'caption' => '1']));
-        $this->assertFalse($inventory->isRealCaption((object) ['image' => '9001_a.jpg', 'caption' => ' ']));
-        $this->assertTrue($inventory->isRealCaption((object) ['image' => '9002_tweede.jpg', 'caption' => 'Tweede foto, met tekst']));
+        $this->assertFalse(V4Source::isRealCaption((object) ['image' => '25229_naamloos-(15-van-16).jpg', 'caption' => 'naamloos-(15-van-16)']));
+        $this->assertFalse(V4Source::isRealCaption((object) ['image' => '25231_1.jpg', 'caption' => '1']));
+        $this->assertFalse(V4Source::isRealCaption((object) ['image' => '9001_a.jpg', 'caption' => ' ']));
+        $this->assertTrue(V4Source::isRealCaption((object) ['image' => '9002_tweede.jpg', 'caption' => 'Tweede foto, met tekst']));
     }
 }

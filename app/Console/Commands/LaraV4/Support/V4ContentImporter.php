@@ -1,0 +1,303 @@
+<?php
+
+namespace App\Console\Commands\LaraV4\Support;
+
+use App\Console\Commands\LaraV4\Support\Concerns\ReportsLines;
+use App\Console\Commands\LaraV8\Support\Concerns\SyncsRows;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Imports the v4 records: pages, albums (gallery → galleries), sliders and videos. Records keep
+ * their v4 id; the records v4-site.php skips are left out, those it unpublishes are imported
+ * unpublished. Widgets and modules without a v10 type are reported, not imported.
+ *
+ * - Common: object_title → title, object_slug → slug, publish, date_created/date_modified →
+ *   created_at/updated_at and publish_from (a zero date: the other date, or now), owner →
+ *   the v10 user with the v4 owner's email (V4Targets::owner()), language = the v4 language.
+ * - Pages: lead (if any) and body → body; ishome, position and menuroute follow the menu
+ *   (written for new rows here, set by the menu import as the v10 Pages list does).
+ * - Albums: v4 sorts the overview on date_created desc; v10 sorts galleries on its view
+ *   setting (publish_from desc), so publish_from = date_created.
+ * - Sliders (as the v4 hero template shows them): image_content → type caption with the
+ *   title and shorttext (caption), a 40% black overlay; image_only → type image;
+ *   image_caption → type caption with slider_caption, caption type block. sort → position.
+ * - Videos: the YouTube code is a media list (import-media).
+ *
+ * Rerunnable: only rows that differ are written; with $fresh the v10 rows v4 does not have
+ * are removed (the essential seed's pages).
+ */
+class V4ContentImporter
+{
+    use ReportsLines;
+    use SyncsRows;
+
+    /** v10 page columns that follow the menu: written for new rows only. */
+    private const PAGE_DERIVED = ['ishome', 'position', 'menuroute'];
+
+    /** Module pages get this plus the v4 menu item id as id. */
+    public const MODULE_PAGE_ID = 900000;
+
+    private ?V4UrlRewriter $rewriter = null;
+
+    public function __construct(
+        private readonly V4Source $source,
+        private readonly V4Targets $targets,
+        private readonly V4Site $site,
+    ) {}
+
+    /**
+     * @return list<array{level: string, entity: string, message: string}>
+     */
+    public function run(bool $dryRun = false, bool $fresh = false): array
+    {
+        $this->report = [];
+
+        foreach (V4Map::objectModules() as $module) {
+            $objects = $this->source->objects($module);
+
+            if ($objects->isEmpty()) {
+                continue;
+            }
+
+            if ($this->site->skipsModule($module)) {
+                $this->add('info', $module, "{$objects->count()} v4 record(s) not imported (v4-site.php skips the module).");
+
+                continue;
+            }
+
+            if ($this->targets->table($module) === null) {
+                $this->add('warning', $module, "{$objects->count()} v4 record(s) not imported: no v10 content type (".(V4Map::resource($module) ?? 'no mapping').').');
+
+                continue;
+            }
+
+            $kept = $objects->reject(fn (object $o): bool => $this->site->skips($module, (int) $o->id))->values();
+
+            if ($kept->count() < $objects->count()) {
+                $this->add('info', $module, ($objects->count() - $kept->count()).' v4 record(s) left out by v4-site.php: '.$objects->pluck('id')->diff($kept->pluck('id'))->implode(', ').'.');
+            }
+
+            $rows = $kept->map(fn (object $o): array => $this->rewritten($this->row($module, $o)))->values();
+
+            if ($module === 'pages') {
+                $rows = $rows->merge($this->modulePages());
+            }
+            $derived = $module === 'pages' ? self::PAGE_DERIVED : [];
+
+            $this->sync($module, $this->targets->table($module), ['id'], $rows, $dryRun, $fresh, derived: $derived, from: $this->source->objectTable($module));
+        }
+
+        $this->galleryType($dryRun);
+
+        return $this->report;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(string $module, object $o): array
+    {
+        $created = V4Source::date($o->date_created) ?? V4Source::date($o->date_modified) ?? now()->format('Y-m-d H:i:s');
+        $updated = V4Source::date($o->date_modified) ?? $created;
+        $publish = (int) $o->publish === 1 && ! $this->site->unpublishes($module, (int) $o->id);
+
+        if ((int) $o->publish === 1 && ! $publish) {
+            $this->add('info', $module, "v4 record {$o->id} '{$o->object_title}' imported unpublished (v4-site.php).");
+        }
+
+        $row = [
+            'id' => (int) $o->id,
+            'user_id' => $this->targets->owner((int) $o->object_user),
+            'language' => $this->source->language(),
+            'title' => (string) $o->object_title,
+            'slug' => $this->slug($module, $o),
+            'created_at' => $created,
+            'updated_at' => $updated,
+            'publish' => (int) $publish,
+            'publish_from' => $created,
+        ];
+
+        return match ($module) {
+            'pages' => [...$row,
+                'body' => $this->html($o->object_lead, $o->object_body),
+                'template' => 'standard',
+                'cgroup' => 'page',
+                'slug_lock' => 0,
+                'ishome' => 0,
+                'position' => 0,
+                'menuroute' => null,
+            ],
+            'sliders' => [...$row, ...$this->slider($o)],
+            default => [...$row,
+                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
+            ],
+        };
+    }
+
+    /**
+     * The v10 module pages (the intro and SEO page of an index or form, FrontObjectRepository::
+     * getModulePageBySlug()) of the v4 menu items that link a module with a v10 type: id
+     * MODULE_PAGE_ID + the v4 menu item id, so they are stable and apart from the v4 page ids.
+     * v10 would create them on the first visit; imported, they can carry the v4 menu item SEO.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function modulePages(): array
+    {
+        $rows = [];
+        $seen = [];
+        // a stable date (a rerun changes nothing): the newest v4 page change
+        $now = $this->source->objects('pages')->map(fn (object $o): ?string => V4Source::date($o->date_modified))->filter()->max()
+            ?? '2000-01-01 00:00:00';
+
+        foreach ($this->source->menuItems()->where('class', 'module') as $item) {
+            $module = $this->source->moduleName((int) $item->module_id);
+            $resource = $module === null ? null : V4Map::resource($module);
+
+            if ($resource === null || $module === 'pages' || $this->targets->entity($module) === null) {
+                continue;
+            }
+
+            $method = V4Map::kind($module) === V4Map::KIND_FORM ? 'form' : 'index';
+            $slug = "{$resource}-{$method}-module-{$this->source->language()}";
+
+            if (isset($seen[$slug])) {
+                continue;
+            }
+
+            $seen[$slug] = true;
+            $rows[] = [
+                'id' => self::MODULE_PAGE_ID + (int) $item->id,
+                'user_id' => $this->targets->fallbackOwner(),
+                'language' => $this->source->language(),
+                'title' => ucfirst($resource).' '.ucfirst($method).' Module Page',
+                'slug' => $slug,
+                'slug_lock' => 1,
+                'cgroup' => 'module',
+                'body' => '',
+                'template' => 'standard',
+                'ishome' => 0,
+                'position' => 0,
+                'menuroute' => '',
+                'publish' => 1,
+                'publish_from' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The text with its v4 URLs as the urls step rewrites them, so a rerun after the urls step
+     * leaves the text as it is (on the first run, without redirects, the urls step does the rest).
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function rewritten(array $row): array
+    {
+        $this->rewriter ??= new V4UrlRewriter($this->source, $this->targets);
+        $this->rewriter->load();
+
+        foreach (['lead', 'body', 'caption'] as $column) {
+            if (isset($row[$column]) && is_string($row[$column]) && $row[$column] !== '') {
+                // what the urls step settled; no file is copied, nothing is reported
+                $row[$column] = $this->rewriter->rewrite($row[$column], '', true, settled: true);
+            }
+        }
+
+        return $row;
+    }
+
+    /**
+     * The v4 slug, made a plain slug when v4 has capitals, spaces or a trailing dash (reported).
+     */
+    private function slug(string $module, object $o): string
+    {
+        $slug = (string) $o->object_slug;
+        $plain = Str::slug($slug);
+
+        if ($plain !== $slug) {
+            $this->add('warning', $module, "v4 record {$o->id}: slug '{$slug}' imported as '{$plain}' (the redirect uses the v4 slug).");
+        }
+
+        return $plain === '' ? Str::slug((string) $o->object_title) : $plain;
+    }
+
+    private function html(mixed $lead, mixed $body): ?string
+    {
+        $parts = array_filter([$lead, $body], fn ($part): bool => ! V4Source::isEmpty($part) && trim(strip_tags((string) $part)) !== '');
+
+        return $parts === [] ? null : implode("\n", array_map('strval', $parts));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function slider(object $o): array
+    {
+        $content = (string) ($o->slider_content ?? 'image_only');
+        $text = fn (mixed $value): ?string => V4Source::isEmpty($value) ? null : trim((string) $value);
+
+        if ($content === 'image_content' && ! V4Source::isEmpty($o->slider_caption ?? null)) {
+            $this->add('info', 'sliders', "Slider {$o->id}: slider_caption '".Str::limit((string) $o->slider_caption, 40)."' is not shown by v4 for image_content; not imported.");
+        }
+
+        $fields = match ($content) {
+            'image_content' => ['type' => 'caption', 'caption' => $text($o->shorttext ?? null), 'overlaycolor' => 'black', 'overlaytransp' => '40'],
+            'image_caption' => ['type' => 'caption', 'caption' => $text($o->slider_caption ?? null), 'captiontype' => 'block'],
+            default => ['type' => 'image'],
+        };
+
+        if (! in_array($content, ['image_content', 'image_caption', 'image_only'], true)) {
+            $this->add('warning', 'sliders', "Slider {$o->id}: slider_content '{$content}' is unknown; imported as an image slider.");
+        }
+
+        return [
+            'type' => null, 'caption' => null, 'captiontype' => null, 'overlaycolor' => null, 'overlaytransp' => null,
+            ...$fields,
+            'url' => $text($o->url ?? null),
+            'position' => (int) $o->sort,
+        ];
+    }
+
+    /**
+     * The v10 gallery type as v4 shows albums: the overview newest first (v4 sorts on
+     * date_created desc, the import sets publish_from to it), and room for the largest album
+     * (media_max_gallery, rounded up to ten).
+     */
+    private function galleryType(bool $dryRun): void
+    {
+        $entity = $this->targets->entity('gallery');
+
+        if ($entity === null || $this->source->objects('gallery')->isEmpty()) {
+            return;
+        }
+
+        $largest = (int) $this->source->media('gallery')->countBy('object_id')->max();
+        $wanted = [
+            'sort_primary_field' => 'publish_from',
+            'sort_primary_order' => 'desc',
+            'media_max_gallery' => max((int) $entity->media_max_gallery, (int) (ceil($largest / 10) * 10)),
+        ];
+        $changed = array_filter($wanted, fn ($value, string $column): bool => (string) $entity->{$column} !== (string) $value, ARRAY_FILTER_USE_BOTH);
+
+        if ($changed === []) {
+            $this->add('same', 'gallery', "Gallery type: sorted on publish_from desc, holds {$entity->media_max_gallery} photos (largest album {$largest}).");
+
+            return;
+        }
+
+        $this->add('update', 'gallery', 'Gallery type '.($dryRun ? 'would be' : 'is').' set to '
+            .collect($changed)->map(fn ($value, string $column): string => "{$column} = {$value} (was {$entity->{$column}})")->implode(', ')
+            ." (largest album {$largest} photos).");
+
+        if (! $dryRun) {
+            DB::table('lara_resource_entities')->where('id', $entity->id)->update($changed);
+        }
+    }
+}

@@ -194,7 +194,7 @@ class V4Inventory
         $featured = $albums->map(fn (object $a): int => $media->get($a->id)?->where('featured', 1)->count() ?? 0);
         $tooMany = $albums->filter(fn (object $a): bool => ($media->get($a->id)?->count() ?? 0) > self::GALLERY_MAX_IMAGES);
         $withText = $albums->filter(fn (object $a): bool => trim(strip_tags((string) $a->object_lead.(string) $a->object_body)) !== '');
-        $captions = $this->source->media('gallery')->filter(fn (object $m): bool => $this->isRealCaption($m));
+        $captions = $this->source->media('gallery')->filter(fn (object $m): bool => V4Source::isRealCaption($m));
 
         $rows = [
             ['albums', $albums->count()],
@@ -220,18 +220,6 @@ class V4Inventory
         }
 
         return ['title' => 'Albums (gallery)', 'headers' => ['What', 'Count'], 'rows' => $rows];
-    }
-
-    /**
-     * v4 fills the caption with the file name (without media id and extension) on upload;
-     * only a different text was typed by an editor.
-     */
-    public function isRealCaption(object $media): bool
-    {
-        $caption = trim((string) $media->caption);
-        $name = preg_replace('/^\d+_/', '', pathinfo((string) $media->image, PATHINFO_FILENAME));
-
-        return $caption !== '' && $caption !== $name && ! preg_match('/^\d+$/', $caption);
     }
 
     private function categories(): array

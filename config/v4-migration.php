@@ -29,6 +29,12 @@ return [
     'language' => env('LARA_V4_LANGUAGE', 'nl'),
 
     /*
+     * The site's own decisions for the import (v4-site.php in the site root; see
+     * v4-site.example.php): records left out or unpublished, users, extra redirects.
+     */
+    'site' => env('LARA_V4_SITE', base_path('v4-site.php')),
+
+    /*
      * The host names of the v4 site (comma separated in LARA_V4_SITE_HOSTS, e.g.
      * "corpotfotografie.nl"), so absolute URLs to the site itself are treated as
      * internal (www. is ignored).

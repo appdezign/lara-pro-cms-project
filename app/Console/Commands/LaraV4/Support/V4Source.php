@@ -226,6 +226,18 @@ class V4Source
     }
 
     /**
+     * v4 fills a media caption with the file name (without media id and extension) on upload;
+     * only a different text was typed by an editor.
+     */
+    public static function isRealCaption(object $media): bool
+    {
+        $caption = trim((string) $media->caption);
+        $name = preg_replace('/^\d+_/', '', pathinfo((string) $media->image, PATHINFO_FILENAME));
+
+        return $caption !== '' && $caption !== $name && ! preg_match('/^\d+$/', $caption);
+    }
+
+    /**
      * A v4 date (Amsterdam time, as stored) or null for an empty or zero date.
      */
     public static function date(mixed $value): ?string

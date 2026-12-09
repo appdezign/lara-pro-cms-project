@@ -1,0 +1,31 @@
+<?php
+
+/*
+ * The site's own decisions for the v4 → v10 import (lara:v4:import), as v4-site.php in the
+ * site root (or the path in LARA_V4_SITE). Commit it to the site branch, never to
+ * v8-migration. Every key is optional. See docs/migrate-v4/RUNBOOK.md.
+ */
+
+return [
+
+    // records left out, per v4 module (ids or '*' for the whole module); 'categories' for categories
+    'skip' => [
+        'pages' => [51, 52],
+        'widgets' => '*',
+        'categories' => [519],
+    ],
+
+    // records published in v4 but not reachable there: imported unpublished
+    'unpublish' => [
+        'video' => [1],
+    ],
+
+    // v4 user names that get a v10 account (webmaster role; admins get superadmin)
+    'users' => ['webmaster'],
+
+    // extra redirects (old path => new path), next to those the menu import derives
+    'redirects' => [
+        '/nl/portfolio/old-page.html' => '/nl/portfolio',
+    ],
+
+];

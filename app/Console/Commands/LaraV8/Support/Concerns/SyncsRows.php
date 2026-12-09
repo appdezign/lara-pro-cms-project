@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Writes imported rows to a v10 table: only the rows that differ, with the column default for a
- * v8 NULL in a NOT NULL column, and reports the v10 rows that v8 does not have (removed with $fresh).
+ * v8 NULL in a NOT NULL column, and reports the v10 rows that the source (v8 or v4) does not have (removed with $fresh).
  * Rows with the same key as an earlier row are reported and skipped (the first one wins).
  *
  * The using class reports through add(level, entity, message).
@@ -19,7 +19,7 @@ trait SyncsRows
     abstract private function add(string $level, string $entity, string $message): void;
 
     /**
-     * Write the rows that differ, keyed by $keyColumns; report the v10 rows that v8 does not have.
+     * Write the rows that differ, keyed by $keyColumns; report the v10 rows that the source (v8 or v4) does not have.
      * Columns in $derived are written for new rows only: v10 maintains them itself afterwards
      * (e.g. menu item route names, rebuilt by lara:menu:refresh-routenames).
      *
@@ -143,9 +143,11 @@ trait SyncsRows
                 $query->delete();
             }
 
-            $this->add('update', $label, "{$table}: removed {$extra->count()} row(s) that v8 does not have{$ids}.");
+            $this->add('update', $label, "{$table}: removed {$extra->count()} row(s) that {$this->syncSource()} does not have{$ids}.");
+        } elseif ($fresh) {
+            $this->add('update', $label, "{$table}: would remove {$extra->count()} row(s) that {$this->syncSource()} does not have{$ids}.");
         } else {
-            $this->add('differs', $label, "{$table}: {$extra->count()} row(s) that v8 does not have{$ids}; kept (remove with --fresh).");
+            $this->add('differs', $label, "{$table}: {$extra->count()} row(s) that {$this->syncSource()} does not have{$ids}; kept (remove with --fresh).");
         }
     }
 
@@ -157,6 +159,14 @@ trait SyncsRows
      *
      * @return array<string, mixed>
      */
+    /**
+     * The name of the source in the report: v8, or what the using class sets in $syncSource (v4).
+     */
+    private function syncSource(): string
+    {
+        return property_exists($this, 'syncSource') ? (string) $this->syncSource : 'v8';
+    }
+
     private function columnDefaults(string $table): array
     {
         $defaults = [];
