@@ -261,7 +261,30 @@ class V4ContentImporter
     {
         $parts = array_filter([$lead, $body], fn ($part): bool => ! V4Source::isEmpty($part) && trim(strip_tags((string) $part)) !== '');
 
-        return $parts === [] ? null : implode("\n", array_map('strval', $parts));
+        return $parts === [] ? null : self::columns(implode("\n", array_map('strval', $parts)));
+    }
+
+    /**
+     * The v4 column shortcodes ([kolom_1van2] … [/kolom_2van2], 2 to 4 columns), replaced as v4's
+     * replace_shortcodes() does, with grid classes the base theme lists in its @source inline.
+     */
+    public static function columns(string $html): string
+    {
+        for ($cols = 2; $cols <= 4; $cols++) {
+            if (! str_contains($html, "van{$cols}]")) {
+                continue;
+            }
+            for ($i = 1; $i <= $cols; $i++) {
+                foreach (["[kolom_{$i}van{$cols}]", "[/kolom_{$i}van{$cols}]"] as $code) {
+                    $html = preg_replace('#<p>\s*'.preg_quote($code, '#').'\s*</p>#', $code, $html);
+                }
+                $open = $i === 1 ? '<div class="grid gap-8 md:grid-cols-'.$cols.'"><div>' : '<div>';
+                $close = $i === $cols ? '</div></div>' : '</div>';
+                $html = str_replace(["[kolom_{$i}van{$cols}]", "[/kolom_{$i}van{$cols}]"], [$open, $close], $html);
+            }
+        }
+
+        return $html;
     }
 
     /**
