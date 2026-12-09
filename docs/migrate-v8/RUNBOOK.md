@@ -9,6 +9,8 @@ For sites on Lara CMS **v8.2.46**. Everything for the migration lives on the `v8
 
 Fixes found while migrating a site are committed to this branch, so the next site starts with them. Merge `main` into the branch after each v10 release.
 
+The plain-PHP CMS v4 sites have their own runbook: `docs/migrate-v4/RUNBOOK.md`.
+
 ## Local setup per site
 
 **Who prepares what (user, 2026-11-20).** The user prepares only the **v8 side**, then starts the migration with `/plan-go`; Claude sets up the whole **v10 side** (steps 1 and 2 below) and checks every step. On seerden the user had set up both folders, and the v10 folder had mistakes Claude only found later (the read-only grant on another database than `.env` named, an empty media path, a duplicate snapshot database, a production dump inside the repo).
