@@ -12,9 +12,12 @@ use App\Console\Commands\LaraV4\Support\V4SystemImporter;
 use App\Console\Commands\LaraV4\Support\V4Targets;
 use App\Console\Commands\LaraV4\Support\V4UrlRewriter;
 use App\Console\Commands\LaraV4\Support\V4UserImporter;
+use App\Console\Commands\LaraV4\Support\V4Verifier;
 use App\Console\Commands\LaraV8\Support\DemoStandardTypes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Lara\Common\Models\User;
 use Tests\Feature\LaraV4\Concerns\UsesV4Fixture;
@@ -46,6 +49,8 @@ class V4ImportTest extends TestCase
     private static array $second = [];
 
     private static ?string $diskPath = null;
+
+    private static ?V4Site $site = null;
 
     protected function setUp(): void
     {
@@ -94,7 +99,7 @@ class V4ImportTest extends TestCase
         Artisan::call('db:seed', ['--force' => true, '--class' => '\\Lara\\Common\\Database\\Seeders\\DatabaseCommonSeeder']);
         DemoStandardTypes::restore($captured, base_path('laracms/app/Database/Migrations'));
 
-        $site = new V4Site([
+        $site = self::$site = new V4Site([
             'skip' => ['pages' => [51], 'categories' => [606]],
             'unpublish' => ['gallery' => [102]],
             'users' => ['webmaster', 'redactie'],
@@ -115,7 +120,10 @@ class V4ImportTest extends TestCase
                     'urls' => new V4UrlRewriter($source, $targets),
                 };
 
+                // the second run later in time: a value taken from the clock would differ
+                Carbon::setTestNow($run === 'second' ? now()->addMinutes(5) : null);
                 self::${$run}[$step] = $importer->run(fresh: true);
+                Carbon::setTestNow();
             }
         }
     }
@@ -165,7 +173,7 @@ class V4ImportTest extends TestCase
         $this->assertSame('2025-03-01 10:00:00', $albums[101]->publish_from);
         $this->assertSame(0, (int) $albums[102]->publish, 'unpublished by v4-site.php');
         $this->assertSame(0, (int) $albums[103]->publish);
-        $this->assertNotNull($albums[103]->publish_from, 'a zero v4 date gets a date');
+        $this->assertSame('2023-01-01 10:00:00', $albums[103]->publish_from, 'zero v4 dates: the oldest media date');
 
         $gallery = DB::table('lara_resource_entities')->where('resource_slug', 'galleries')->first();
         $this->assertSame('publish_from', $gallery->sort_primary_field);
@@ -257,5 +265,56 @@ class V4ImportTest extends TestCase
         $this->assertStringContainsString('src="/storage/pages/9101_kantoor.jpg"', $body);
         $this->assertStringNotContainsString('/cms/media', $body);
         $this->assertSame([], array_filter(self::$first['urls'], fn (array $line): bool => $line['level'] === 'warning'));
+    }
+
+    private function verifier(): V4Verifier
+    {
+        $source = new V4Source;
+
+        return new V4Verifier($source, new V4Targets($source), self::$site);
+    }
+
+    public function test_verify_finds_nothing_after_the_import(): void
+    {
+        $report = $this->verifier()->run(['counts', 'sync', 'albums', 'media', 'links']);
+
+        $this->assertSame([], array_values(array_filter($report, fn (array $line): bool => $line['level'] !== 'ok')));
+        $this->assertContains('albums', array_column($report, 'entity'));
+    }
+
+    public function test_verify_finds_a_changed_photo_order_and_a_missing_file(): void
+    {
+        $model = DB::table('lara_resource_entities')->where('resource_slug', 'galleries')->value('model_class');
+        $links = DB::table('lara_object_images')->where('mediable_type', $model)->where('mediable_id', 101)->where('type', 'gallery')->orderBy('order')->get();
+        DB::table('lara_object_images')->where('id', $links[0]->id)->update(['order' => 9]);
+        Storage::disk('public')->move('galleries/9004_vierde.jpg', 'galleries/9004_weg.jpg');
+
+        try {
+            $report = collect($this->verifier()->run(['albums', 'media']))->keyBy('entity');
+        } finally {
+            DB::table('lara_object_images')->where('id', $links[0]->id)->update(['order' => $links[0]->order]);
+            Storage::disk('public')->move('galleries/9004_weg.jpg', 'galleries/9004_vierde.jpg');
+        }
+
+        $this->assertSame('error', $report['albums']['level']);
+        $this->assertStringContainsString('album 101: same photos, other order', $report['albums']['message']);
+        $this->assertSame('error', $report['curator']['level']);
+        $this->assertStringContainsString('galleries/9004_vierde.jpg', $report['curator']['message']);
+    }
+
+    public function test_verify_requests_every_old_url(): void
+    {
+        Http::fake([
+            'https://site.test/nl/video.html' => Http::response('', 500),
+            '*' => Http::response('', 200),
+        ]);
+
+        $line = $this->verifier()->run(['urls'], 'https://site.test')[0];
+
+        $this->assertSame('error', $line['level']);
+        $this->assertStringContainsString('/nl/video.html → 500', $line['message']);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://site.test/nl/portfolio/album-nieuwste-eerst.html');
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://site.test/nl/oud.html');
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'verborgen-album'));
     }
 }

@@ -18,4 +18,11 @@ class ImportCommandTest extends TestCase
     {
         $this->assertSame(['users', 'content', 'media', 'objects', 'menus', 'settings', 'urls'], array_keys(ImportCommand::STEPS));
     }
+
+    public function test_verify_refuses_an_unknown_check(): void
+    {
+        $this->artisan('lara:v4:verify', ['--only' => ['photos']])
+            ->expectsOutputToContain('Unknown check(s): photos')
+            ->assertFailed();
+    }
 }

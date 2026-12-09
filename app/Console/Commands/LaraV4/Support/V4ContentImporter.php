@@ -13,7 +13,8 @@ use Illuminate\Support\Str;
  * unpublished. Widgets and modules without a v10 type are reported, not imported.
  *
  * - Common: object_title → title, object_slug → slug, publish, date_created/date_modified →
- *   created_at/updated_at and publish_from (a zero date: the other date, or now), owner →
+ *   created_at/updated_at and publish_from (a zero date: the other date, else the oldest
+ *   media date or 2000-01-01), owner →
  *   the v10 user with the v4 owner's email (V4Targets::owner()), language = the v4 language.
  * - Pages: lead (if any) and body → body; ishome, position and menuroute follow the menu
  *   (written for new rows here, set by the menu import as the v10 Pages list does).
@@ -98,7 +99,7 @@ class V4ContentImporter
      */
     private function row(string $module, object $o): array
     {
-        $created = V4Source::date($o->date_created) ?? V4Source::date($o->date_modified) ?? now()->format('Y-m-d H:i:s');
+        $created = V4Source::date($o->date_created) ?? V4Source::date($o->date_modified) ?? $this->fallbackDate($module, $o);
         $updated = V4Source::date($o->date_modified) ?? $created;
         $publish = (int) $o->publish === 1 && ! $this->site->unpublishes($module, (int) $o->id);
 
@@ -211,6 +212,19 @@ class V4ContentImporter
         }
 
         return $row;
+    }
+
+    /**
+     * A stable date for a record without dates (v4 zero dates), so a rerun changes nothing:
+     * its oldest media date, else 2000-01-01 (reported).
+     */
+    private function fallbackDate(string $module, object $o): string
+    {
+        $date = $this->source->media($module)->where('object_id', $o->id)
+            ->map(fn (object $m): ?string => V4Source::date($m->media_date))->filter()->min() ?? '2000-01-01 00:00:00';
+        $this->add('info', $module, "v4 record {$o->id} '{$o->object_title}' has no date; imported with {$date}.");
+
+        return $date;
     }
 
     /**
