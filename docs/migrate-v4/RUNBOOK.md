@@ -132,3 +132,5 @@ Photographer's portfolio: 240 albums (3,809 photos, 3.2 GB), 3 pages, 15 home/pa
 - Left out (user): pages 51–55 (51 a hidden duplicate of an album, redirected to the portfolio), the lorem widgets, category "Test", the v4 admin and Facebook review users; empty slider categories "widget" and "footer".
 - Import: 8 redirects only (album URLs unchanged); album 105's slug ended in a dash (imported without, redirected); album 287 is published without photos (not in the v10 overview: to tell the client).
 - `verify` on the local import: all checks ok except the home page (demo view until the client theme).
+- Theme `corpot` (port of corpot-337, measured at four widths), the contact text from page 43 (unpublished, redirected), the category order in `v4-site.php`; `verify` ok 10.
+- Go-live: a **DNS change**, not a Cloudways domain move (the v4 site is on a Plesk host); the Plesk host names that are CNAMEs to the root (`mail`, `smtp`, `pop`, `ftp`, `webmail`) become A records to the old host first. Checklist: `sites/corpot-go-live.md`.
