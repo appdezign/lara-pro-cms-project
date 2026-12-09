@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Console\Commands\LaraV4\Support;
+
+/**
+ * Every translation of CMS v4.9 configuration to Lara CMS v10.
+ *
+ * A v4 module (lara_system_modules.module_name) is either a content module, with an
+ * object table and a v10 content type, or a system module (menu editor, settings,
+ * users, ...), which v10 covers with its own screens.
+ */
+final class V4Map
+{
+    /** A v10 core content type (page, larawidget, slider): its data only is imported. */
+    public const KIND_CORE = 'core';
+
+    /** A v10 standard content type every site keeps (blog, doc, gallery): kept by prepare-target. */
+    public const KIND_STANDARD = 'standard';
+
+    /** A v10 form (contactform): kept by prepare-target with the form views of the theme. */
+    public const KIND_FORM = 'form';
+
+    /**
+     * v4 content modules: object table (lara_{language}_{table}), v10 resource slug and
+     * kind. A module with a v10 resource of null has no v10 counterpart yet (reported
+     * by the inventory when it has records).
+     */
+    private const CONTENT_MODULES = [
+        'pages' => ['table' => 'pages', 'resource' => 'pages', 'kind' => self::KIND_CORE],
+        'widgets' => ['table' => 'widgets', 'resource' => 'widgets', 'kind' => self::KIND_CORE],
+        'sliders' => ['table' => 'sliders', 'resource' => 'sliders', 'kind' => self::KIND_CORE],
+        'gallery' => ['table' => 'gallery', 'resource' => 'galleries', 'kind' => self::KIND_STANDARD],
+        'news' => ['table' => 'news', 'resource' => 'blogs', 'kind' => self::KIND_STANDARD],
+        'docs' => ['table' => 'docs', 'resource' => 'docs', 'kind' => self::KIND_STANDARD],
+        'contactform' => ['table' => null, 'resource' => 'contactforms', 'kind' => self::KIND_FORM],
+        'audio' => ['table' => 'audio', 'resource' => null, 'kind' => null],
+        'events' => ['table' => 'events', 'resource' => null, 'kind' => null],
+        'faq' => ['table' => 'faq', 'resource' => null, 'kind' => null],
+        'links' => ['table' => 'links', 'resource' => null, 'kind' => null],
+        'places' => ['table' => 'places', 'resource' => null, 'kind' => null],
+        'portfolio' => ['table' => 'portfolio', 'resource' => null, 'kind' => null],
+        'product' => ['table' => 'product', 'resource' => null, 'kind' => null],
+        'team' => ['table' => 'team', 'resource' => null, 'kind' => null],
+        'video' => ['table' => 'video', 'resource' => null, 'kind' => null],
+        'newsletter' => ['table' => 'newsletters', 'resource' => null, 'kind' => null],
+    ];
+
+    /**
+     * v4 modules that are screens or page functions without content of their own; v10 has
+     * its own (menu, SEO, users, settings, search, sitemap) or drops them (Facebook,
+     * Mailchimp sign-up, maps as a module).
+     */
+    public const SYSTEM_MODULES = [
+        'menu_editor', 'seo', 'users', 'maps', 'sitemap', 'settings', 'search', '404',
+        'mailchimp', 'facebook', 'language',
+    ];
+
+    /**
+     * v4 system settings (lara_system_settings.object_title) → v10 setting key
+     * (lara_sys_settings.key).
+     */
+    public const SETTINGS = [
+        'company_name' => 'company_name',
+        'standard_email' => 'company_email',
+        'company_street' => 'company_street',
+        'company_street_nr' => 'company_street_nr',
+        'company_pcode' => 'company_pcode',
+        'company_city' => 'company_city',
+        'company_region' => 'company_region',
+        'company_country' => 'company_country',
+        'company_telephone' => 'company_telephone',
+        'company_lat' => 'company_latitude',
+        'company_long' => 'company_longitude',
+        'company_facebook' => 'company_facebook_account',
+        'company_twitter' => 'company_twitter_account',
+        'google_maps_zoom' => 'google_maps_zoom',
+    ];
+
+    /**
+     * v4 settings deliberately not imported, with the reason (reported, not a finding).
+     */
+    public const DROPPED_SETTINGS = [
+        'display_default' => 'list length: v10 sets it per view (paginate)',
+        'language_default' => 'v10 language settings (lara_sys_languages)',
+        'google_analytics_code' => 'Universal Analytics (UA-…) stopped in 2023; v10 uses a GA4 ID',
+        'password_autocomplete' => 'v10 admin login',
+        'company_addthis' => 'AddThis was shut down in 2023',
+    ];
+
+    public static function isContentModule(string $module): bool
+    {
+        return array_key_exists($module, self::CONTENT_MODULES);
+    }
+
+    public static function isSystemModule(string $module): bool
+    {
+        return in_array($module, self::SYSTEM_MODULES, true);
+    }
+
+    /**
+     * The object table name (without the lara_{language}_ prefix) of a content module.
+     */
+    public static function objectTable(string $module): ?string
+    {
+        return self::CONTENT_MODULES[$module]['table'] ?? null;
+    }
+
+    /**
+     * The v10 resource slug of a content module, or null when v10 has none for it.
+     */
+    public static function resource(string $module): ?string
+    {
+        return self::CONTENT_MODULES[$module]['resource'] ?? null;
+    }
+
+    public static function kind(string $module): ?string
+    {
+        return self::CONTENT_MODULES[$module]['kind'] ?? null;
+    }
+
+    /**
+     * The v4 content modules that have an object table.
+     *
+     * @return list<string>
+     */
+    public static function objectModules(): array
+    {
+        return array_keys(array_filter(self::CONTENT_MODULES, fn (array $module): bool => $module['table'] !== null));
+    }
+
+    public static function setting(string $v4Key): ?string
+    {
+        return self::SETTINGS[$v4Key] ?? null;
+    }
+}

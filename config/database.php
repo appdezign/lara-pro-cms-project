@@ -82,6 +82,26 @@ return [
             'engine' => null,
         ],
 
+        /*
+         * Source of the v4 → v10 migration (lara:v4:* commands): a snapshot of the
+         * production database of a plain-PHP CMS v4.9 site. SELECT rights only.
+         * Not strict: v4 stores zero dates (0000-00-00 00:00:00).
+         */
+        'lara_v4' => [
+            'driver' => 'mysql',
+            'host' => env('LARA_V4_DB_HOST', '127.0.0.1'),
+            'port' => env('LARA_V4_DB_PORT', '3306'),
+            'database' => env('LARA_V4_DB_DATABASE', 'v4_site'),
+            'username' => env('LARA_V4_DB_USERNAME', 'lara_v4_ro'),
+            'password' => env('LARA_V4_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

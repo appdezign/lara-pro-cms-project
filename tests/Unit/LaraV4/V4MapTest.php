@@ -1,0 +1,61 @@
+<?php
+
+namespace Tests\Unit\LaraV4;
+
+use App\Console\Commands\LaraV4\Support\V4Map;
+use PHPUnit\Framework\TestCase;
+
+class V4MapTest extends TestCase
+{
+    /** Every module of a v4.9.00 install (lara_system_modules). */
+    private const V49_MODULES = [
+        'pages', 'menu_editor', 'news', 'newsletter', 'links', 'portfolio', 'docs', 'faq', 'video', 'seo',
+        'users', 'maps', 'contactform', 'sitemap', 'team', 'gallery', 'events', 'sliders', 'widgets',
+        'settings', 'search', '404', 'mailchimp', 'audio', 'facebook', 'product', 'places', 'language',
+    ];
+
+    public function test_every_v49_module_is_either_a_content_or_a_system_module(): void
+    {
+        foreach (self::V49_MODULES as $module) {
+            $this->assertTrue(
+                V4Map::isContentModule($module) xor V4Map::isSystemModule($module),
+                "{$module} must be exactly one of content or system",
+            );
+        }
+    }
+
+    public function test_modules_with_a_kind_have_a_v10_resource(): void
+    {
+        foreach (self::V49_MODULES as $module) {
+            if (V4Map::kind($module) !== null) {
+                $this->assertNotNull(V4Map::resource($module), $module);
+            }
+        }
+    }
+
+    public function test_the_corpot_modules_map_to_their_v10_types(): void
+    {
+        $this->assertSame(['pages', V4Map::KIND_CORE], [V4Map::resource('pages'), V4Map::kind('pages')]);
+        $this->assertSame(['sliders', V4Map::KIND_CORE], [V4Map::resource('sliders'), V4Map::kind('sliders')]);
+        $this->assertSame(['galleries', V4Map::KIND_STANDARD], [V4Map::resource('gallery'), V4Map::kind('gallery')]);
+        $this->assertSame(['contactforms', V4Map::KIND_FORM], [V4Map::resource('contactform'), V4Map::kind('contactform')]);
+    }
+
+    public function test_object_tables_follow_the_module_name_except_newsletters(): void
+    {
+        $this->assertSame('gallery', V4Map::objectTable('gallery'));
+        $this->assertSame('newsletters', V4Map::objectTable('newsletter'));
+        $this->assertNull(V4Map::objectTable('contactform'));
+        $this->assertNull(V4Map::objectTable('settings'));
+        $this->assertNotContains('contactform', V4Map::objectModules());
+        $this->assertContains('gallery', V4Map::objectModules());
+    }
+
+    public function test_a_setting_is_either_mapped_or_dropped(): void
+    {
+        $this->assertSame([], array_intersect(array_keys(V4Map::SETTINGS), array_keys(V4Map::DROPPED_SETTINGS)));
+        $this->assertSame('company_latitude', V4Map::setting('company_lat'));
+        $this->assertSame('company_email', V4Map::setting('standard_email'));
+        $this->assertNull(V4Map::setting('google_analytics_code'));
+    }
+}
