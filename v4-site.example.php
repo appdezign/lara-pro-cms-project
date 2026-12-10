@@ -32,6 +32,10 @@ return [
     // e.g. a page linked from the footer; other unpublished items redirect to their parent
     'hidden' => [6197],
 
+    // v4 modules the theme only lists, without detail pages: no redirects for their records
+    // (erwinnyhoff.nl: the tour lists the events and links each to its ticket URL)
+    'list_only' => ['events'],
+
     // extra redirects (old path => new path), next to those the menu import derives
     'redirects' => [
         '/nl/portfolio/old-page.html' => '/nl/portfolio',

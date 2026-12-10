@@ -25,6 +25,7 @@ final class V4Site
             'order' => (array) ($settings['order'] ?? []),
             'menu_items' => array_values((array) ($settings['menu_items'] ?? [])),
             'hidden' => array_values(array_map('intval', (array) ($settings['hidden'] ?? []))),
+            'list_only' => array_values(array_map('strval', (array) ($settings['list_only'] ?? []))),
         ];
     }
 
@@ -91,6 +92,14 @@ final class V4Site
     public function hides(int $menuId): bool
     {
         return in_array($menuId, $this->settings['hidden'], true);
+    }
+
+    /**
+     * A v4 module whose records the theme only lists, without detail pages (no record redirects).
+     */
+    public function listsOnly(string $module): bool
+    {
+        return in_array($module, $this->settings['list_only'], true);
     }
 
     /**

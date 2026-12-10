@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  *   column; routes are the slugs of the item and its parents. Positions 1001… in tree order.
  * - Redirects (301): every imported item's v4 URL (full_url, /nl/….html) → its v10 URL; the
  *   v4 URLs of the published records below a module item ({item}/{v4 slug}.html) → their v10
- *   detail URL ({route}/{slug}.html), when it differs (a changed slug or item URL); plus the redirects of v4-site.php. An unpublished item redirects to its
+ *   detail URL ({route}/{slug}.html), when it differs (a changed slug or item URL; not for the
+ *   modules v4-site.php marks list_only); plus the redirects of v4-site.php. An unpublished item redirects to its
  *   nearest published parent (v4 served it, v10 does not), or the home page; an item
  *   v4-site.php hides keeps its own route (reachable, out of the navigation).
  *
@@ -305,7 +306,7 @@ class V4MenuImporter
             $to = $url($this->visibleRoute($id));
             $rows->push(['from_path' => (string) $item['item']->full_url, 'to_path' => $to]);
 
-            if ($item['module'] === null || V4Map::kind($item['module']) === V4Map::KIND_FORM || ($table = $this->targets->table($item['module'])) === null) {
+            if ($item['module'] === null || V4Map::kind($item['module']) === V4Map::KIND_FORM || $this->site->listsOnly($item['module']) || ($table = $this->targets->table($item['module'])) === null) {
                 continue;
             }
 

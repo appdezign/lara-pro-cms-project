@@ -48,7 +48,7 @@ class V4ImportNextTest extends V4ImportTest
             $table->string('location')->nullable();
             $table->text('location_address')->nullable();
             $table->text('location_info')->nullable();
-            $table->string('ticket_url')->nullable();
+            $table->text('ticket_url')->nullable();
         });
 
         Schema::create('lara_content_releases', function (Blueprint $table) {

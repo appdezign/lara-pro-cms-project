@@ -39,6 +39,15 @@ class V4SiteTest extends TestCase
         $this->assertSame([], $site->redirects());
         $this->assertSame([], $site->menuItems());
         $this->assertFalse($site->hides(6197));
+        $this->assertFalse($site->listsOnly('events'));
+    }
+
+    public function test_list_only_modules(): void
+    {
+        $site = new V4Site(['list_only' => ['events']]);
+
+        $this->assertTrue($site->listsOnly('events'));
+        $this->assertFalse($site->listsOnly('news'));
     }
 
     public function test_hidden_menu_items(): void
