@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -558,6 +561,95 @@ class FrontFormTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    /**
+     * Production also checks the e-mail domain in DNS, which a test cannot pass
+     * offline: this test checks the reCAPTCHA field alone.
+     */
+    public function test_in_production_a_confirmed_recaptcha_passes_with_the_secret_and_the_token(): void
+    {
+        Mail::fake();
+        $this->enableRecaptcha();
+        Http::fake(['www.google.com/recaptcha/*' => Http::response(['success' => true])]);
+
+        $response = $this->postJson('/nl/'.self::FORM_ROUTE, [
+            'name' => 'Jan Jansen',
+            'email' => 'jan@example.com',
+            'g-recaptcha-response' => 'token-from-the-widget',
+        ]);
+        $response->assertJsonMissingValidationErrors('g-recaptcha-response');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://www.google.com/recaptcha/api/siteverify'
+            && $request['secret'] === 'secret-key'
+            && $request['response'] === 'token-from-the-widget');
+    }
+
+    public function test_in_production_a_submission_google_does_not_confirm_is_rejected(): void
+    {
+        Mail::fake();
+        $this->enableRecaptcha();
+        Http::fake(['www.google.com/recaptcha/*' => Http::response(['success' => false, 'error-codes' => ['invalid-input-response']])]);
+        $countBefore = Contactform::withTrashed()->count();
+
+        $response = $this->postJson('/nl/'.self::FORM_ROUTE, [
+            'name' => 'Jan Jansen',
+            'email' => 'jan@example.com',
+            'g-recaptcha-response' => 'forged-token',
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('g-recaptcha-response');
+        $this->assertSame($countBefore, Contactform::withTrashed()->count());
+        Mail::assertNothingQueued();
+    }
+
+    public function test_in_production_a_submission_without_the_recaptcha_is_rejected_without_asking_google(): void
+    {
+        Mail::fake();
+        $this->enableRecaptcha();
+        Http::fake();
+
+        $response = $this->postJson('/nl/'.self::FORM_ROUTE, [
+            'name' => 'Jan Jansen',
+            'email' => 'jan@example.com',
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('g-recaptcha-response');
+        Http::assertNothingSent();
+        Mail::assertNothingQueued();
+    }
+
+    public function test_in_production_a_submission_is_rejected_when_google_cannot_be_reached(): void
+    {
+        Mail::fake();
+        $this->enableRecaptcha();
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+
+        $response = $this->postJson('/nl/'.self::FORM_ROUTE, [
+            'name' => 'Jan Jansen',
+            'email' => 'jan@example.com',
+            'g-recaptcha-response' => 'token-from-the-widget',
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('g-recaptcha-response');
+        Mail::assertNothingQueued();
+    }
+
+    /**
+     * The form route allows 10 posts per visitor a day, failed ones included. It used to say
+     * `throttle:10,86400`, which Laravel reads as minutes: a visitor waited 60 days.
+     */
+    public function test_a_visitor_can_post_ten_times_a_day_and_then_waits_at_most_a_day(): void
+    {
+        Mail::fake();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/nl/'.self::FORM_ROUTE, ['name' => 'Jan Jansen'])->assertUnprocessable();
+        }
+
+        $response = $this->postJson('/nl/'.self::FORM_ROUTE, ['name' => 'Jan Jansen']);
+
+        $response->assertTooManyRequests();
+        $this->assertLessThanOrEqual(86400, (int) $response->headers->get('Retry-After'));
+    }
+
     public function test_a_comment_with_links_and_email_addresses_is_stored_as_spam_without_mail(): void
     {
         Mail::fake();
@@ -603,6 +695,19 @@ class FrontFormTest extends TestCase
     private function forgetGuardableColumns(): void
     {
         (fn () => static::$guardableColumns = [])->bindTo(null, Model::class)();
+    }
+
+    /**
+     * The form checks reCAPTCHA when config says production and a site key is
+     * set. Only the config value: the application itself stays in testing.
+     */
+    private function enableRecaptcha(): void
+    {
+        config([
+            'app.env' => 'production',
+            'lara.google_recaptcha_site_key' => 'site-key',
+            'lara.google_recaptcha_secret_key' => 'secret-key',
+        ]);
     }
 
     private function makeContactMenuItem(): void
