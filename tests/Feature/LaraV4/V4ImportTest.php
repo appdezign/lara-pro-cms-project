@@ -317,7 +317,7 @@ class V4ImportTest extends TestCase
         DB::table('lara_content_pages')->where('id', 999901)->delete();
     }
 
-    private function verifier(): V4Verifier
+    protected function verifier(): V4Verifier
     {
         $source = new V4Source;
 
@@ -326,7 +326,7 @@ class V4ImportTest extends TestCase
 
     public function test_verify_finds_nothing_after_the_import(): void
     {
-        $report = $this->verifier()->run(['counts', 'sync', 'albums', 'media', 'links']);
+        $report = $this->verifier()->run(['counts', 'sync', 'albums', 'media', 'files', 'links']);
 
         $this->assertSame([], array_values(array_filter($report, fn (array $line): bool => $line['level'] !== 'ok')));
         $this->assertContains('albums', array_column($report, 'entity'));

@@ -241,6 +241,20 @@ class V4MediaImporter
     }
 
     /**
+     * The files (filetype doc) of one record in the order v4 shows them: audio by caption
+     * (natural order, as modules/audio.php plays them), others by media id.
+     *
+     * @param  Collection<int, object>  $docs
+     * @return Collection<int, object>
+     */
+    public static function fileOrder(string $module, Collection $docs): Collection
+    {
+        return ($module === 'audio'
+            ? $docs->sortBy([fn (object $a, object $b): int => strnatcasecmp((string) $a->caption, (string) $b->caption), fn (object $a, object $b): int => (int) $a->media_id <=> (int) $b->media_id])
+            : $docs->sortBy(fn (object $m): int => (int) $m->media_id))->values();
+    }
+
+    /**
      * The file list (lara_object_files) of every record with v4 files, the files copied.
      *
      * @param  Collection<int, object>  $docs
@@ -258,12 +272,9 @@ class V4MediaImporter
         $rows = [];
 
         foreach ($docs->groupBy('object_id') as $recordId => $records) {
-            $ordered = $module === 'audio'
-                ? $records->sortBy([fn (object $a, object $b): int => strnatcasecmp((string) $a->caption, (string) $b->caption), fn (object $a, object $b): int => (int) $a->media_id <=> (int) $b->media_id])
-                : $records->sortBy(fn (object $m): int => (int) $m->media_id);
             $list = [];
 
-            foreach ($ordered as $doc) {
+            foreach (self::fileOrder($module, $records) as $doc) {
                 $path = $entity->resource_slug.'/file/'.$doc->image;
 
                 if ($this->copy($module, (string) $doc->image, $disk, $path, $dryRun) === null) {

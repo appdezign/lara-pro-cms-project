@@ -15,14 +15,18 @@ use Throwable;
  * Checks a finished v4 import; changes nothing.
  *
  * - counts: records and published records per module, v4 (minus what v4-site.php leaves out
- *   or unpublishes) against v10.
+ *   or unpublishes) against v10. For dated records (events): the upcoming ones v4 shows
+ *   (published, start date from today) against those the v10 front shows (also publish_from).
  * - sync: every import step as a dry run; anything it would change means v10 differs from v4.
  * - albums: per album the photos (v4 rows with a file) against the v10 gallery, in the order
  *   v4 shows them (its own query: media_date in the album's direction, then media id), and a
  *   featured image for every album with photos.
  * - media: every Curator file on its disk, every image link to an existing item and record.
+ * - files: per record with v4 files (filetype doc, e.g. audio tracks) the v10 file list in the
+ *   order v4 shows them (V4MediaImporter::fileOrder()), and every listed file on its disk.
  * - links: v4 URLs left in the text (V4UrlRewriter, dry run).
- * - urls: every v4 URL (main menu items, the records below published module items, the
+ * - urls: every v4 URL (main menu items, the records below published module items except
+ *   list_only modules, the
  *   redirects of v4-site.php) requested from the site (base URL, default APP_URL), redirects
  *   followed: it must end in a 200.
  *
@@ -33,7 +37,7 @@ class V4Verifier
 {
     use ReportsLines;
 
-    public const CHECKS = ['counts', 'sync', 'albums', 'media', 'links', 'urls'];
+    public const CHECKS = ['counts', 'sync', 'albums', 'media', 'files', 'links', 'urls'];
 
     /** Import report levels that mean "v10 is not what an import of v4 gives". */
     private const OUT_OF_SYNC = ['create', 'update', 'differs', 'error'];
@@ -64,6 +68,7 @@ class V4Verifier
                 'sync' => $this->sync(),
                 'albums' => $this->albums(),
                 'media' => $this->media(),
+                'files' => $this->files(),
                 'links' => $this->links(),
                 'urls' => $this->urls($baseUrl ?? (string) config('app.url')),
             };
@@ -90,7 +95,80 @@ class V4Verifier
 
             $same = $v10 === $kept->count() && $v10Published === $published;
             $this->add($same ? 'ok' : 'error', $module, "v4 {$kept->count()} record(s), {$published} published; v10 {$v10}, {$v10Published} published.");
+
+            if ($kept->isNotEmpty() && property_exists($kept->first(), 'startdate')) {
+                $this->upcoming($module, $kept, $query);
+            }
         }
+    }
+
+    /**
+     * Dated records: the upcoming ones v4 shows against those the v10 front shows.
+     *
+     * @param  Collection<int, object>  $kept
+     */
+    private function upcoming(string $module, Collection $kept, \Closure $query): void
+    {
+        $today = now()->toDateString();
+        $v4 = $kept->filter(fn (object $o): bool => (int) $o->publish === 1 && ! $this->site->unpublishes($module, (int) $o->id)
+            && ! V4Source::isEmpty($o->startdate ?? null) && substr((string) $o->startdate, 0, 10) >= $today)->count();
+        $v10 = $query()->where('publish', 1)->where('startdate', '>=', $today)
+            ->where(fn ($q) => $q->whereNull('publish_from')->orWhere('publish_from', '<=', now()))->count();
+
+        $this->add($v4 === $v10 ? 'ok' : 'error', $module, "upcoming (from {$today}): v4 shows {$v4}, the v10 front {$v10}.");
+    }
+
+    private function files(): void
+    {
+        $wrong = collect();
+        $checked = 0;
+
+        foreach (V4Map::objectModules() as $module) {
+            $docs = $this->source->media($module)->filter(fn (object $m): bool => ($m->filetype ?? 'img') === 'doc');
+            $entity = $docs->isEmpty() ? null : $this->targets->entity($module);
+
+            if ($entity === null || ! $entity->media_has_files) {
+                continue;
+            }
+
+            $records = $this->recordIds($this->targets->modelClass($module));
+            $lists = DB::table('lara_object_files')->where('entity_type', $this->targets->modelClass($module))->pluck('entity_files', 'entity_id');
+
+            foreach ($docs->groupBy('object_id') as $recordId => $files) {
+                if (! isset($records[(int) $recordId])) {
+                    continue;
+                }
+
+                $checked++;
+                $expected = V4MediaImporter::fileOrder($module, $files)
+                    ->filter(fn (object $doc): bool => $this->source->mediaFile($module, (string) $doc->image) !== null)
+                    ->map(fn (object $doc): string => $entity->resource_slug.'/file/'.$doc->image)->values()->all();
+                $actual = array_column(json_decode((string) ($lists[$recordId] ?? '[]'), true) ?: [], 'doc_filename');
+
+                if ($actual !== $expected) {
+                    $wrong->push("{$module} {$recordId}: ".count($actual).' file(s), v4 '.count($expected).($actual !== [] && count($actual) === count($expected) ? ' (order)' : ''));
+                }
+            }
+        }
+
+        $this->result('file lists', "{$checked} record(s) with v4 files", $wrong);
+
+        $missing = collect();
+        $count = 0;
+
+        foreach (DB::table('lara_object_files')->get() as $row) {
+            $entity = DB::table('lara_resource_entities')->where('model_class', $row->entity_type)->first();
+
+            foreach (json_decode((string) $row->entity_files, true) ?: [] as $file) {
+                $count++;
+
+                if (! $this->exists($entity->media_disk_files ?? null, (string) ($file['doc_filename'] ?? ''))) {
+                    $missing->push(class_basename($row->entity_type)." {$row->entity_id}: {$file['doc_filename']}");
+                }
+            }
+        }
+
+        $this->result('files', "{$count} file(s)", $missing);
     }
 
     private function sync(): void
@@ -252,7 +330,7 @@ class V4Verifier
             $module = $item->class === 'module' ? $this->source->moduleName((int) $item->module_id) : null;
             $table = $module === null ? null : $this->targets->table($module);
 
-            if ($table === null || ! $item->publish || V4Map::kind($module) === V4Map::KIND_FORM) {
+            if ($table === null || ! $item->publish || V4Map::kind($module) === V4Map::KIND_FORM || $this->site->listsOnly($module)) {
                 continue;
             }
 

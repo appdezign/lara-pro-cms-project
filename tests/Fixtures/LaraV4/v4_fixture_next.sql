@@ -718,8 +718,8 @@ INSERT INTO `next_nl_events` (`id`, `object_user`, `object_slug`, `object_title`
 
 INSERT INTO `next_nl_events_meta` (`meta_id`, `object_id`, `startdate`, `starttime`, `enddate`, `endtime`, `location`, `location_address`, `location_info`, `url`) VALUES
 (201, 201, '2015-05-13', '20:00:00', '2015-05-13', '00:00:00', 'Emmen', '<p>Theater Emmen<br />Hoofdstraat 1</p>', '', 'https://tickets.example.test/1'),
-(202, 202, '2027-03-01', '20:30:00', '2027-03-01', '00:00:00', 'Emmen', '<p>Theater Emmen</p>', '', ''),
-(203, 203, '2027-03-01', '14:00:00', '2027-03-01', '00:00:00', 'Emmen', '<p>Matinee</p>', 'Uitverkocht', 'https://tickets.example.test/3'),
+(202, 202, '2099-03-01', '20:30:00', '2099-03-01', '00:00:00', 'Emmen', '<p>Theater Emmen</p>', '', ''),
+(203, 203, '2099-03-01', '14:00:00', '2099-03-01', '00:00:00', 'Emmen', '<p>Matinee</p>', 'Uitverkocht', 'https://tickets.example.test/3'),
 (204, 204, '2016-02-01', '20:00:00', '0000-00-00', '00:00:00', 'Zwolle', '', '', '');
 
 INSERT INTO `next_nl_audio` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES

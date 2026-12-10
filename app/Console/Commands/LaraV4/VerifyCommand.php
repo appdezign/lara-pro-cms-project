@@ -13,10 +13,10 @@ use Throwable;
 class VerifyCommand extends Command
 {
     protected $signature = 'lara:v4:verify
-        {--only=* : Run only these checks: counts, sync, albums, media, links, urls}
+        {--only=* : Run only these checks: counts, sync, albums, media, files, links, urls}
         {--base-url= : The site to request the old URLs from (default APP_URL)}';
 
-    protected $description = 'Verify the v4 import: counts, sync with v4, albums, media files, links and old URLs';
+    protected $description = 'Verify the v4 import: counts, sync with v4, albums, media files, file lists, links and old URLs';
 
     public function handle(V4Verifier $verifier): int
     {

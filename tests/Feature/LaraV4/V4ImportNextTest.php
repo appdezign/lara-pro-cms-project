@@ -92,11 +92,11 @@ class V4ImportNextTest extends V4ImportTest
 
         $this->assertSame([201, 202, 203, 204], $events->keys()->map(fn ($id): int => (int) $id)->all());
         $this->assertSame('emmen-2015-05-13', $events[201]->slug);
-        $this->assertSame('emmen-2027-03-01-202', $events[202]->slug, 'two on the same date: the id added');
-        $this->assertSame('emmen-2027-03-01-203', $events[203]->slug);
+        $this->assertSame('emmen-2099-03-01-202', $events[202]->slug, 'two on the same date: the id added');
+        $this->assertSame('emmen-2099-03-01-203', $events[203]->slug);
         $this->assertSame('zwolle-2016-02-01', $events[204]->slug);
 
-        $this->assertSame('2027-03-01', substr((string) $events[203]->startdate, 0, 10));
+        $this->assertSame('2099-03-01', substr((string) $events[203]->startdate, 0, 10));
         $this->assertSame('14:00:00', (string) $events[203]->starttime);
         $this->assertSame('Emmen', $events[203]->location);
         $this->assertSame('<p>Matinee</p>', $events[203]->location_address);
@@ -131,6 +131,31 @@ class V4ImportNextTest extends V4ImportTest
         $this->assertTrue(Storage::disk('public')->exists('releases/file/9303_01-first.mp3'));
         $this->assertTrue(Storage::disk('public')->exists('releases/file/9305_interview.mp3'), 'the unpublished release keeps its track');
         $this->assertSame(0, DB::table('curator')->where('path', 'like', 'releases/file/%')->count(), 'tracks are files, not media library images');
+    }
+
+    public function test_verify_checks_upcoming_events_and_the_track_lists(): void
+    {
+        $report = collect($this->verifier()->run(['counts', 'files']));
+
+        $this->assertContains('upcoming (from '.now()->toDateString().'): v4 shows 2, the v10 front 2.', $report->pluck('message')->all());
+        $this->assertSame('ok', $report->firstWhere('entity', 'file lists')['level']);
+        $this->assertSame('4 file(s): all present.', $report->firstWhere('entity', 'files')['message']);
+
+        $row = DB::table('lara_object_files')->where('entity_type', Release::class)->where('entity_id', 1)->first();
+        $files = json_decode($row->entity_files, true);
+        DB::table('lara_object_files')->where('id', $row->id)->update(['entity_files' => json_encode(array_reverse($files))]);
+        DB::table('lara_content_events')->where('id', 202)->update(['publish_from' => now()->addYear()]);
+
+        try {
+            $report = collect($this->verifier()->run(['counts', 'files']));
+        } finally {
+            DB::table('lara_object_files')->where('id', $row->id)->update(['entity_files' => $row->entity_files]);
+            DB::table('lara_content_events')->where('id', 202)->update(['publish_from' => '2026-11-01 10:00:00']);
+        }
+
+        $this->assertSame('error', $report->firstWhere('entity', 'file lists')['level']);
+        $this->assertStringContainsString('audio 1: 3 file(s), v4 3 (order)', $report->firstWhere('entity', 'file lists')['message']);
+        $this->assertContains('upcoming (from '.now()->toDateString().'): v4 shows 2, the v10 front 1.', $report->pluck('message')->all());
     }
 
     public function test_attached_tracks_play_in_the_news_text(): void
