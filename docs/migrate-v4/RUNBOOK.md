@@ -5,7 +5,7 @@ For the plain-PHP sites on **CMS v4.9.00** (Smarty, no composer, no git, PHP 7.4
 Everything lives on the `v8-migration` branch of `lara-pro-cms-project`, next to the v8 tooling:
 
 - `app/Console/Commands/LaraV4/`: the `lara:v4:*` commands (`inventory`, `prepare-target`, `import`, `verify`)
-- `tests/Feature/LaraV4/`, `tests/Unit/LaraV4/`: their tests, on a v4 fixture (`tests/Fixtures/LaraV4/v4_fixture.sql`: the real v4.9.00 schema with made-up rows); `V4SourceConnectionTest` is skipped without a v4 source
+- `tests/Feature/LaraV4/`, `tests/Unit/LaraV4/`: their tests, on a v4 fixture (`tests/Fixtures/LaraV4/v4_fixture.sql`: the real v4.9.00 schema with made-up rows); `V4SourceConnectionTest` is skipped without a v4 source. `v4_fixture_next.sql` is the same rows on the older schema (below) plus the erwinnyhoff.nl modules (events, audio, news attachments, a press kit link); the `*NextTest` classes run every test on it, each fixture in its own database and media folder
 - `config/v4-migration.php` and the `lara_v4` connection in `config/database.php`
 - `v4-site.example.php`: the per-site decisions file
 - this runbook; per site `docs/migrate-v4/sites/{site}-inventory.md`
@@ -35,6 +35,8 @@ LARA_V4_DB_PASSWORD={password}
 LARA_V4_MEDIA_PATH=/absolute/path/to/{site}490/.lara/production_switch/media
 LARA_V4_LANGUAGE=nl
 LARA_V4_SITE_HOSTS=example.nl          # comma-separated, without www.
+LARA_V4_SITE_PATH=/absolute/path/to/{site}490   # optional: the v4 site root, for files the text links outside cms/media (a press kit in /downloads/)
+LARA_V4_TABLE_PREFIX=lara_             # v4's DBPREFIX: lara_, or next_ on older sites (config.php of the v4 site)
 ```
 
 Check: `php artisan test --compact tests/Feature/LaraV4` (the connection test runs, not skipped).
@@ -45,6 +47,13 @@ Check: `php artisan test --compact tests/Feature/LaraV4` (the connection test ru
 | v4 snapshot (read-only) | db `v4_corpot` |
 | v10 target | `__migrate/corpot10748`, db `v10_corpot` |
 | deploy files | `__migrate/corpot-deploy/` |
+
+| What | erwinnyhoff.nl |
+| --- | --- |
+| v4 reference site (user, never written) | `__migrate/nyhoff490`, db `nyhoff490` |
+| v4 snapshot (read-only) | db `v4_nyhoff`, prefix `next_` |
+| v10 target | `__migrate/nyhoff10751`, db `v10_nyhoff` |
+| deploy files | `__migrate/nyhoff-deploy/` |
 
 ## Steps
 
@@ -65,6 +74,8 @@ Copy `v4-site.example.php` to `v4-site.php` in the site root (another path: `LAR
 - `unpublish`: records published in v4 but not reachable there (an unpublished menu item), imported unpublished.
 - `users`: the v4 user names that get a v10 account.
 - `redirects`: extra 301s (old path => new path), e.g. for a skipped page.
+- `hidden`: unpublished v4 menu items that stay reachable at their own URL (out of the navigation, as v4 resolves them), e.g. a page linked from the footer; other unpublished items redirect to their nearest published parent.
+- `list_only`: modules the theme only lists, without detail pages (erwinnyhoff.nl: the tour): no record redirects, and `verify` requests no record URLs.
 - `order`: records v4 sorts as equal (same `sort`), in the order the live site shows them, e.g. `'categories' => [516, 518, 504]`. v4 leaves ties to MySQL; the objects step reports unlisted ties.
 
 ### 3. Prepare the target
@@ -73,7 +84,9 @@ Copy `v4-site.example.php` to `v4-site.php` in the site root (another path: `LAR
 php artisan lara:v4:prepare-target --force
 ```
 
-Destructive: removes the demo code and rebuilds the database with the core migrations and the essential seed. It keeps the standard types (blog, doc, gallery) and the demo types the v4 modules need (`V4Map` kind `demo`/`form`: video → `videos`, contactform → `contactforms`), with their code, entity rows, views and permissions (`DemoStandardTypes`). Never run it in the tooling worktree.
+Destructive: removes the demo code and rebuilds the database with the core migrations and the essential seed. It keeps the standard types (blog, doc, gallery) and the demo types the v4 modules need (`V4Map` kind `demo`/`form`: video → `videos`, contactform → `contactforms`, events → `events`), with their code, entity rows, views and permissions (`DemoStandardTypes`). Never run it in the tooling worktree.
+
+**Site types** (`V4Map` kind `site`, e.g. audio → `releases`) are not in the demo: build them in the site after `prepare-target`, with Lara's builder as the admin's "new entity" does (`HasLaraBuilder::buildEntity()`, `buildCustomField()`), in a rerunnable script in the site repo (erwinnyhoff.nl: `scripts/site-types.php`, run with `php artisan tinker scripts/site-types.php < /dev/null`; without `< /dev/null` tinker waits for input). Such a script must also: set `rule_state = 'enabled'` on every custom field (the admin's `checkRuleState()`; an empty one breaks the create/edit form, core `getFieldState()` has no default return), add the views and the six permissions per role, write the translations and export them to `lang/vendor` (the admin's `HasTranslations::exportTranslationsToFile()`). Changes to a kept demo type (erwinnyhoff.nl: events without the locations relation) go in the same script plus a site migration (`--path`). A string field gets a `varchar(255)` column: use type `text` (one-line input, text column) for long values such as ticket links. Uploads other than pdf/zip (mp3): add the MIME type to `lara.uploads.accepted_file_types` in `LaraAppServiceProvider::boot()`.
 
 ### 4. Import
 
@@ -88,12 +101,12 @@ Steps, in this order (each depends on the ones before): **users, content, media,
 What each step does (details in the class doc blocks):
 
 - **users** (`V4UserImporter`): the names in `v4-site.php`, matched on email; role webmaster (v4 `isadmin` → superadmin); a new user gets a random password: send a reset link.
-- **content** (`V4ContentImporter`): pages, albums, sliders, videos keep their v4 id; owner by email, else the first superadmin; `date_created` → `publish_from`. A record without any date gets its oldest media date (else 2000-01-01). Pages: lead + body → body; a **module page** per module menu item (id 900000 + menu id) for its SEO. Sliders as the v4 hero shows them. The gallery type is set to sort on `publish_from desc` and to hold the largest album (`media_max_gallery`). The column shortcodes `[kolom_1van2]` … become grid columns; a form's module page gets the text of page `contactgegevens` (corpot-337 shows it above the form).
-- **media** (`V4MediaImporter`): files copied to `{resource slug}/{v4 file name}` on the entity's image disk, Curator rows, image links in v4 order; YouTube codes → `lara_object_videos`.
+- **content** (`V4ContentImporter`): pages, albums, sliders, videos, news, events, audio keep their v4 id; owner by email, else the first superadmin; `date_created` → `publish_from`. A record without any date gets its oldest media date (else 2000-01-01). Pages: lead + body → body; a **module page** per module menu item (id 900000 + menu id) for its SEO. Sliders as the v4 hero shows them. The gallery type is set to sort on `publish_from desc` and to hold the largest album (`media_max_gallery`). The column shortcodes `[kolom_1van2]` … become grid columns; a form's module page gets the text of page `contactgegevens` (corpot-337 shows it above the form). Events: the meta columns as they are (venue as text, `url` → `ticket_url`), `publish_from` stays the record date (the v10 front shows only `publish_from <= now`: a start date there hides every upcoming date), unique slugs `{slug without -N}-{start date}[-{id}]` (v4 reuses them). Audio → releases: `release_date`, `itunes_link`, the credits after lead and body, `sort` → `position`. News attachments (`lara_{lang}_attachments`) to an audio track: a title and an `<audio>` player per track after the body.
+- **media** (`V4MediaImporter`): images copied to `{resource slug}/{v4 file name}` on the entity's image disk, Curator rows, image links in v4 order; files (`filetype = doc`, e.g. mp3 tracks) to `{resource slug}/file/{v4 file name}` on the file disk and listed in `lara_object_files` (caption as title; audio in caption order, as v4 plays them); YouTube codes → `lara_object_videos`.
 - **objects** (`V4ObjectImporter`): categories → tags (taxonomy default, per resource, nested set), links → taggables, `object_titles` → SEO, `menu_titles` → SEO of the module page; layout rows only reported.
 - **menus** (`V4MenuImporter`): menu group 1 → menu 1 (folder → parent, pagina → page, module → entity or form); the first top-level page is home; the pages' home flag, position and menu route; **redirects** for every URL that changes.
 - **settings** (`V4SystemImporter`): `V4Map::SETTINGS`, `ga4_id` from `CONSENT_GA4_ID`, languages published as active in v4.
-- **urls** (`V4UrlRewriter`): `/cms/media/…` and `/cms/image/?src=…` → `/storage/…` (files outside the record media copied to the public disk), links to v4 pages → their redirect target, own absolute URLs → root-relative.
+- **urls** (`V4UrlRewriter`): `/cms/media/…` and `/cms/image/?src=…` → `/storage/…` (files outside the record media copied to the public disk), files in the v4 site root (`LARA_V4_SITE_PATH`, e.g. `/downloads/pers/…`) → `/storage/{same path}` (only the linked files are copied; add redirects for their old paths in `v4-site.php`), links to v4 pages → their redirect target, own absolute URLs → root-relative.
 
 ### 5. Verify
 
@@ -103,7 +116,7 @@ php artisan lara:v4:verify -v         # every check
 php artisan lara:v4:verify --only=albums --only=urls --base-url=https://staging.example.nl
 ```
 
-Changes nothing; exits with an error code on an error. Checks: **counts** (v4 minus the site's skips against v10), **sync** (every step as a dry run), **albums** (photo count, v4 order from its own query, featured image), **media** (files on disk, image links), **links** (v4 URLs left in the text), **urls** (every old v4 URL requested over HTTP with redirects followed; must end in a 200). Run it after the import, after the final sync and against staging (`--base-url`).
+Changes nothing; exits with an error code on an error. Checks: **counts** (v4 minus the site's skips against v10; for dated records also the upcoming ones v4 shows against the v10 front), **sync** (every step as a dry run), **albums** (photo count, v4 order from its own query, featured image), **media** (files on disk, image links), **files** (file lists in v4 order, files on disk), **links** (v4 URLs left in the text), **urls** (every old v4 URL requested over HTTP with redirects followed; must end in a 200). Run it after the import, after the final sync and against staging (`--base-url`).
 
 ### 6. Theme, staging and go-live
 
@@ -121,6 +134,8 @@ As the v8 runbook, steps 14–18. Differences:
 - Routing: a menu item's `full_url` (`/nl/{slug}.html`); records below their module item (`/nl/portfolio/{slug}.html`, which is also v10's detail URL: no redirect needed). **Unpublished menu items still resolve** (only hidden from the navigation); an unknown URL shows the home page with status 200.
 - Album photo order: `ORDER BY media_date {sortalbum}`, equal dates by `media_id` (MariaDB on production may order equal dates differently: one album on corpot). Album overview: `date_created DESC`.
 - Zero dates (`0000-00-00`): the `lara_v4` connection is not strict; `V4Source::isEmpty()`/`date()` treat them as empty.
+- **Older schema** (erwinnyhoff.nl, DBPREFIX `next_`): no `widget`, `app`, `slug_lock`, `cat_text`, `image_alt`, `image_title`, `sortincat`, widgets_meta `url`/`url_title` (`V4Source::OPTIONAL_COLUMNS` reads them as null); layout rows in `obj2layout` + `system_layouts` instead of `object2layout` (`V4Source::layoutRows()`). Run the inventory: it names what it reads.
+- Herd serves `storage/app/public{uri}` for any path, so a redirect from a file path that also exists there (the press kit) is never reached locally: check it in-process (`$kernel->handle(Request::create(…))`), not with curl. Cloudways' nginx has no such rule.
 - `information_schema.table_rows` is wrong for these tables: always count.
 - Settings: Universal Analytics and AddThis are dead (dropped with a reason); `display_default` and `language_default` have v10 equivalents elsewhere.
 
@@ -136,3 +151,11 @@ Photographer's portfolio: 240 albums (3,809 photos, 3.2 GB), 3 pages, 15 home/pa
 - Theme `corpot` (port of corpot-337, measured at four widths), the contact text from page 43 (unpublished, redirected), the category order in `v4-site.php`; `verify` ok 10.
 - Go-live (evening of 2026-12-09): a **DNS change**, not a Cloudways domain move (the v4 site is on a Plesk host): the staging app got the domains, then only the root A record moved; the unused Plesk names (`mail`, `smtp`, `pop`, `ftp`, `webmail`, CNAMEs to the root) follow it (user). Final sync skipped (dump of that morning, nothing changed). Checklist with every step: `sites/corpot-go-live.md`.
 - Found at go-live, for **every v10 site**: core up to 10.7.49 lacked `Lara\Front\Rules\ReCaptcha`, so a form submit in production with a reCAPTCHA key failed (500). Fixed in core 10.7.50: update the other sites. Core stores error pages under a user named `admin`: a site without one logs a warning on every 404 until its 404 page exists (corpot: created once by tinker).
+
+### erwinnyhoff.nl (second site, 2026-12)
+
+Musician's site on the older schema (prefix `next_`): 857 tour dates (41 upcoming), 21 audio releases with 107 mp3 tracks, 67 news items (two play tracks of a release), 35 photo albums, 23 videos, 6 pages, a press kit in `/downloads/pers`. Plan: `nyhoff490/.ai/plans/2026-12-10-migrate-v4-to-v10-nyhoff.md`; inventory `sites/nyhoff-inventory.md`. Site repository: `appdezign/erwinnyhoff-nl`.
+
+- Types: events kept from the demo and changed (venue as text fields, `ticket_url` as text: links up to 733 characters); audio as the site type `releases` (cover, tracks as files, `release_date`, `itunes_link`), both in `scripts/site-types.php`. The metro tiles are left out (placeholder text, not shown).
+- `v4-site.php`: `hidden` for the Colofon and English pages (footer links), `list_only` for the events (the tour lists upcoming dates only and links to the ticket URL; no detail pages, so no redirects), redirects for the unpublished contact page and the 7 press kit files.
+- Import: 81 redirects (changed slugs with double or trailing dashes); 1 v4 media file missing; `verify` ok, the upcoming tour dates equal to the live tour page.
