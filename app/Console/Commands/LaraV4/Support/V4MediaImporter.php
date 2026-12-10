@@ -190,9 +190,10 @@ class V4MediaImporter
 
         $featured = array_values(array_filter($paths, fn (array $p): bool => (int) $p['v4']->featured === 1));
 
-        if ($featured === [] && $module === 'gallery') {
+        // an album needs a cover; v4's slider.php shows a slide's photo whether it is flagged or not
+        if ($featured === [] && in_array($module, ['gallery', 'sliders'], true)) {
             $featured = [$paths[0]];
-            $this->add('info', $module, "Album {$recordId} has no featured photo; its first photo ({$paths[0]['v4']->image}) is the featured image.");
+            $this->add('info', $module, "Record {$recordId} has no featured photo; its first photo ({$paths[0]['v4']->image}) is the featured image.");
         }
 
         if (count($featured) > 1) {

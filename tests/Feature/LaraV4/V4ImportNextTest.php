@@ -169,6 +169,16 @@ class V4ImportNextTest extends V4ImportTest
         $this->assertArrayNotHasKey('/nl/audio/radio-interview.html', $redirects, 'unpublished: no detail page');
     }
 
+    public function test_a_slider_photo_without_the_featured_flag_is_its_featured_image(): void
+    {
+        $path = DB::table('lara_object_images')
+            ->join('curator', 'curator.id', '=', 'lara_object_images.media_id')
+            ->where('mediable_id', 32)->where('mediable_type', 'like', '%Slider')->where('lara_object_images.type', 'featured')
+            ->value('curator.path');
+
+        $this->assertSame('sliders/9202_1.jpg', $path);
+    }
+
     public function test_a_category_without_a_slug_gets_the_slug_of_its_name(): void
     {
         $this->assertSame('home', DB::table('lara_object_tags')->where('id', 463)->value('slug'));

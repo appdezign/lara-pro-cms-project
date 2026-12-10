@@ -753,3 +753,6 @@ INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `u
 
 -- The home slider category without a slug (erwinnyhoff.nl category 473): the tag gets the slug of its name.
 UPDATE `next_nl_categories` SET `cat_slug` = '' WHERE `cat_id` = 463;
+
+-- A slider photo that is not flagged featured (erwinnyhoff.nl slider 42): v4's slider shows it anyway.
+UPDATE `next_nl_media` SET `featured` = '0' WHERE `media_id` = 9202;
