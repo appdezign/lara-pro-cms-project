@@ -750,3 +750,6 @@ INSERT INTO `next_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_modu
 -- for every record).
 INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
 (6270, 0, '', 'Audio', '', 'audio', '/nl/audio.html', 'module', 0, 28, 141, 0, 7, 1, 1);
+
+-- The home slider category without a slug (erwinnyhoff.nl category 473): the tag gets the slug of its name.
+UPDATE `next_nl_categories` SET `cat_slug` = '' WHERE `cat_id` = 463;

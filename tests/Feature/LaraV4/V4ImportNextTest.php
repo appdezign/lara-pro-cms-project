@@ -169,6 +169,11 @@ class V4ImportNextTest extends V4ImportTest
         $this->assertArrayNotHasKey('/nl/audio/radio-interview.html', $redirects, 'unpublished: no detail page');
     }
 
+    public function test_a_category_without_a_slug_gets_the_slug_of_its_name(): void
+    {
+        $this->assertSame('home', DB::table('lara_object_tags')->where('id', 463)->value('slug'));
+    }
+
     public function test_attached_tracks_play_in_the_news_text(): void
     {
         $body = (string) DB::table('lara_content_blogs')->where('id', 57)->value('body');

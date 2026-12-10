@@ -6,6 +6,7 @@ use App\Console\Commands\LaraV4\Support\Concerns\ReportsLines;
 use App\Console\Commands\LaraV8\Support\Concerns\SyncsRows;
 use App\Console\Commands\LaraV8\Support\V8Map;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Imports the objects of the v4 records: categories (→ tags of the default taxonomy, per
@@ -85,6 +86,14 @@ class V4ObjectImporter
 
             foreach ($this->tree($kept) as $id => $node) {
                 $category = $kept->firstWhere('cat_id', $id);
+                $slug = trim((string) $category->cat_slug);
+
+                // v4 can leave a category's slug empty (erwinnyhoff.nl: the home slider); the
+                // slider widget and the tag routes find a tag by its slug
+                if ($slug === '') {
+                    $slug = Str::slug((string) $category->cat_name);
+                    $this->add('info', 'tags', "{$name}: category {$id} '{$category->cat_name}' has no slug in v4; imported as '{$slug}'.");
+                }
                 $tags->push([
                     'id' => $id,
                     'language' => $this->source->language(),
@@ -92,7 +101,7 @@ class V4ObjectImporter
                     'taxonomy_id' => $taxonomy,
                     'resource_slug' => $entity->resource_slug,
                     'title' => (string) $category->cat_name,
-                    'slug' => (string) $category->cat_slug,
+                    'slug' => $slug,
                     'slug_lock' => 0,
                     'lead' => null,
                     'body' => V4Source::isEmpty($category->cat_text) ? null : (string) $category->cat_text,
