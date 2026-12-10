@@ -254,7 +254,8 @@ class V4Source
      */
     public function mediaFile(string $module, string $filename): ?string
     {
-        if (self::isEmpty($filename) || str_contains($filename, '..')) {
+        // a file name, never a path (v4 names may contain dots: 21214_1..voorkant-flyer.jpg)
+        if (self::isEmpty($filename) || str_contains($filename, '/') || str_contains($filename, '\\') || $filename === '..') {
             return null;
         }
 

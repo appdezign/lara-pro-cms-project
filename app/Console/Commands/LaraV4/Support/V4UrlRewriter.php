@@ -216,7 +216,7 @@ class V4UrlRewriter
 
         $file = rtrim((string) config('v4-migration.media_path'), '/').'/'.$path;
 
-        if (str_contains($path, '..') || ! is_file($file)) {
+        if (self::leavesRoot($path) || ! is_file($file)) {
             $this->missing++;
 
             return null;
@@ -250,7 +250,7 @@ class V4UrlRewriter
 
         $file = $root.'/'.$path;
 
-        if ($root === '' || str_contains($path, '..') || ! is_file($file)) {
+        if ($root === '' || self::leavesRoot($path) || ! is_file($file)) {
             return null;
         }
 
@@ -265,6 +265,14 @@ class V4UrlRewriter
         }
 
         return '/storage/'.$path;
+    }
+
+    /**
+     * A path with a .. segment (a file name with two dots, such as 1..flyer.jpg, is fine).
+     */
+    private static function leavesRoot(string $path): bool
+    {
+        return in_array('..', preg_split('#[/\\\\]#', $path), true);
     }
 
     private function hostPattern(): string

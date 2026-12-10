@@ -50,6 +50,7 @@ class V4SourceTest extends TestCase
         $root = sys_get_temp_dir().'/v4-media-'.uniqid();
         File::ensureDirectoryExists("{$root}/gallery/nl");
         File::put("{$root}/gallery/nl/9001_a.jpg", 'x');
+        File::put("{$root}/gallery/nl/9003_1..flyer.jpg", 'x');
         config(['v4-migration.media_path' => $root.'/', 'v4-migration.language' => 'nl']);
 
         try {
@@ -60,6 +61,8 @@ class V4SourceTest extends TestCase
             $this->assertNull($source->mediaFile('sliders', '9001_a.jpg'));
             $this->assertNull($source->mediaFile('gallery', ''));
             $this->assertNull($source->mediaFile('gallery', '../nl/9001_a.jpg'));
+            $this->assertSame("{$root}/gallery/nl/9003_1..flyer.jpg", $source->mediaFile('gallery', '9003_1..flyer.jpg'), 'dots in a name are no path');
+            $this->assertNull($source->mediaFile('gallery', '..'));
         } finally {
             File::deleteDirectory($root);
         }
