@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\LaraV4;
 
+use App\Console\Commands\LaraV4\Support\V4Source;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -40,18 +41,18 @@ class V4SourceConnectionTest extends TestCase
     public function test_the_source_is_a_v4_database(): void
     {
         $v4 = $this->v4();
-        $language = (string) config('v4-migration.language');
+        $source = new V4Source;
 
-        $this->assertTrue($v4->getSchemaBuilder()->hasTable('lara_system_modules'));
-        $this->assertGreaterThan(0, $v4->table('lara_system_modules')->count());
-        $this->assertTrue($v4->getSchemaBuilder()->hasTable("lara_{$language}_menu"), "No lara_{$language}_menu: check LARA_V4_LANGUAGE.");
+        $this->assertTrue($v4->getSchemaBuilder()->hasTable($source->systemTable('modules')), "No {$source->systemTable('modules')}: check LARA_V4_TABLE_PREFIX.");
+        $this->assertGreaterThan(0, $v4->table($source->systemTable('modules'))->count());
+        $this->assertTrue($v4->getSchemaBuilder()->hasTable($source->contentTable('menu')), "No {$source->contentTable('menu')}: check LARA_V4_LANGUAGE.");
     }
 
     public function test_the_source_connection_cannot_write(): void
     {
         $this->expectException(QueryException::class);
 
-        $this->v4()->table('lara_system_modules')->where('id', 0)->update(['friendly_name' => 'write test']);
+        $this->v4()->table((new V4Source)->systemTable('modules'))->where('id', 0)->update(['friendly_name' => 'write test']);
     }
 
     public function test_the_media_path_exists(): void

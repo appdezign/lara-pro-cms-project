@@ -29,11 +29,20 @@ class V4SourceTest extends TestCase
 
     public function test_tables_carry_the_language(): void
     {
-        config(['v4-migration.language' => 'en']);
+        config(['v4-migration.language' => 'en', 'v4-migration.table_prefix' => 'lara_']);
         $source = new V4Source;
 
         $this->assertSame('lara_en_gallery', $source->contentTable('gallery'));
         $this->assertSame('lara_system_modules', $source->systemTable('modules'));
+    }
+
+    public function test_tables_carry_the_prefix_of_older_sites(): void
+    {
+        config(['v4-migration.language' => 'nl', 'v4-migration.table_prefix' => 'next_']);
+        $source = new V4Source;
+
+        $this->assertSame('next_nl_events', $source->contentTable('events'));
+        $this->assertSame('next_system_modules', $source->systemTable('modules'));
     }
 
     public function test_a_media_file_is_found_per_module_and_language(): void

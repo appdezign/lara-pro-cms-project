@@ -23,6 +23,12 @@ return [
     'media_path' => env('LARA_V4_MEDIA_PATH'),
 
     /*
+     * The table prefix of the v4 database (DBPREFIX in the v4 cms/config/config.php):
+     * lara_ on most sites, next_ on older ones (erwinnyhoff.nl).
+     */
+    'table_prefix' => env('LARA_V4_TABLE_PREFIX', 'lara_'),
+
+    /*
      * The language of the v4 content tables (lara_{language}_*). v4 sites without
      * MULTI_LANGUAGE have one: nl.
      */

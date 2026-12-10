@@ -7,28 +7,34 @@ use Illuminate\Support\Facades\File;
 use Throwable;
 
 /**
- * Points the lara_v4 connection at a throwaway database loaded from the v4 fixture
- * (tests/Fixtures/LaraV4/v4_fixture.sql) and the media path at a temporary folder with
- * a small file for every fixture media row except 9006_weg.jpg (the missing-file case).
- * The site database and the real v4 source are not touched.
+ * Points the lara_v4 connection at a throwaway database loaded from a v4 fixture and the
+ * media path at a temporary folder with a small file for every fixture media row except
+ * 9006_weg.jpg (the missing-file case). The site database and the real v4 source are not
+ * touched.
+ *
+ * Fixtures (tests/Fixtures/LaraV4): v4_fixture.sql (the v4.9.00 schema, prefix lara_) and
+ * v4_fixture_next.sql (an older schema, prefix next_: erwinnyhoff.nl).
  *
  * Skipped when the MySQL user cannot create databases.
  */
 trait UsesV4Fixture
 {
-    private const V4_FIXTURE_DATABASE = 'lara_v4_fixture';
+    /** @var array<string, string> fixture => table prefix */
+    private const V4_FIXTURES = ['v4_fixture' => 'lara_', 'v4_fixture_next' => 'next_'];
 
-    /** Loaded once per test process. */
-    private static bool $v4FixtureLoaded = false;
+    /** @var array<string, string> fixture => media folder, loaded once per test process */
+    private static array $v4FixtureMedia = [];
 
-    private static ?string $v4FixtureMedia = null;
-
-    protected function useV4Fixture(): void
+    protected function useV4Fixture(string $fixture = 'v4_fixture'): void
     {
+        $database = 'lara_'.$fixture;
+        $prefix = self::V4_FIXTURES[$fixture];
+        $loaded = isset(self::$v4FixtureMedia[$fixture]);
+
         try {
-            if (! self::$v4FixtureLoaded) {
-                DB::statement('DROP DATABASE IF EXISTS `'.self::V4_FIXTURE_DATABASE.'`');
-                DB::statement('CREATE DATABASE `'.self::V4_FIXTURE_DATABASE.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+            if (! $loaded) {
+                DB::statement('DROP DATABASE IF EXISTS `'.$database.'`');
+                DB::statement('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
             }
         } catch (Throwable $e) {
             $this->markTestSkipped('Cannot create the v4 fixture database: '.$e->getMessage());
@@ -36,38 +42,45 @@ trait UsesV4Fixture
 
         $default = config('database.default');
         config([
-            'database.connections.lara_v4' => [...config("database.connections.{$default}"), 'database' => self::V4_FIXTURE_DATABASE, 'strict' => false],
+            'database.connections.lara_v4' => [...config("database.connections.{$default}"), 'database' => $database, 'strict' => false],
             'v4-migration.connection' => 'lara_v4',
+            'v4-migration.table_prefix' => $prefix,
             'v4-migration.language' => 'nl',
             'v4-migration.site_hosts' => ['example-site.test'],
         ]);
         DB::purge('lara_v4');
 
-        if (! self::$v4FixtureLoaded) {
-            DB::connection('lara_v4')->unprepared((string) file_get_contents(base_path('tests/Fixtures/LaraV4/v4_fixture.sql')));
-            self::$v4FixtureMedia = $this->writeV4FixtureMedia();
-            self::$v4FixtureLoaded = true;
+        if (! $loaded) {
+            DB::connection('lara_v4')->unprepared((string) file_get_contents(base_path("tests/Fixtures/LaraV4/{$fixture}.sql")));
+            self::$v4FixtureMedia[$fixture] = $this->writeV4FixtureMedia($fixture, $prefix);
         }
 
-        config(['v4-migration.media_path' => self::$v4FixtureMedia]);
+        config(['v4-migration.media_path' => self::$v4FixtureMedia[$fixture]]);
     }
 
     /**
-     * A media folder with a small valid JPEG for every fixture media row except the missing one.
+     * A media folder with a small valid file for every fixture media row except the missing one
+     * (a JPEG, or a few bytes for a non-image such as an mp3).
      */
-    private function writeV4FixtureMedia(): string
+    private function writeV4FixtureMedia(string $fixture, string $prefix): string
     {
-        $root = sys_get_temp_dir().'/lara-v4-fixture-media';
+        $root = sys_get_temp_dir().'/lara-'.str_replace('_', '-', $fixture).'-media';
         File::deleteDirectory($root);
 
-        $folders = [1 => 'pages', 18 => 'gallery', 20 => 'sliders'];
-        foreach (DB::connection('lara_v4')->table('lara_nl_media')->get() as $row) {
+        $folders = DB::connection('lara_v4')->table($prefix.'system_modules')->pluck('module_name', 'id');
+        foreach (DB::connection('lara_v4')->table($prefix.'nl_media')->get() as $row) {
             if ($row->image === '9006_weg.jpg') {
                 continue;
             }
 
             $folder = "{$root}/{$folders[$row->module_id]}/nl";
             File::ensureDirectoryExists($folder);
+
+            if ($row->filetype !== 'img') {
+                File::put("{$folder}/{$row->image}", 'ID3 fixture');
+
+                continue;
+            }
 
             $image = imagecreatetruecolor(16, 12);
             imagejpeg($image, "{$folder}/{$row->image}");

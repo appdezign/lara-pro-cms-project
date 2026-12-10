@@ -14,9 +14,35 @@ use Illuminate\Support\Facades\DB;
  * lara_system_* tables. Modules are rows of lara_system_modules; the media of every
  * module share one table (lara_{language}_media, by module_id and object_id) and
  * live on disk in {media_path}/{module}/{language}/{file}.
+ *
+ * Older v4 databases (run by the same 4.9.00 code) differ: another table prefix
+ * (DBPREFIX, e.g. next_), no widget/app/slug_lock, cat_text, image_alt/image_title or
+ * sortincat columns, and obj2layout (a layout id) instead of object2layout (key/value).
+ * The readers here hide that: a missing column reads as null.
  */
 class V4Source
 {
+    /**
+     * Columns an older v4 schema lacks, per table name (without prefix and language):
+     * read as null when absent.
+     */
+    private const OPTIONAL_COLUMNS = [
+        'objects' => ['widget', 'app', 'slug_lock'],
+        'categories' => ['cat_text'],
+        'media' => ['image_alt', 'image_title'],
+    ];
+
+    /** @var array<string, list<string>> */
+    private array $columnCache = [];
+
+    /** @var array<string, bool> */
+    private array $tableCache = [];
+
+    public function prefix(): string
+    {
+        return (string) config('v4-migration.table_prefix', 'lara_');
+    }
+
     public function connection(): Connection
     {
         return DB::connection(config('v4-migration.connection'));
@@ -32,7 +58,7 @@ class V4Source
      */
     public function contentTable(string $name): string
     {
-        return 'lara_'.$this->language().'_'.$name;
+        return $this->prefix().$this->language().'_'.$name;
     }
 
     /**
@@ -40,7 +66,7 @@ class V4Source
      */
     public function systemTable(string $name): string
     {
-        return 'lara_system_'.$name;
+        return $this->prefix().'system_'.$name;
     }
 
     /**
@@ -99,7 +125,7 @@ class V4Source
                 $extra = (array) ($meta->get($row->id) ?? []);
                 unset($extra['meta_id'], $extra['object_id']);
 
-                return (object) [...$extra, ...(array) $row];
+                return $this->withColumns((object) [...$extra, ...(array) $row], 'objects');
             })
             ->values();
     }
@@ -116,7 +142,8 @@ class V4Source
         return $moduleId === null ? collect() : $this->connection()->table($this->contentTable('categories'))
             ->where('module_id', $moduleId)
             ->orderBy('sort')->orderBy('cat_id')
-            ->get();
+            ->get()
+            ->map(fn (object $row): object => $this->withColumns($row, 'categories'));
     }
 
     /**
@@ -130,10 +157,15 @@ class V4Source
         $categoryIds = $this->categories($module)->pluck('cat_id')->map(fn ($id): int => (int) $id)->all();
 
         $links = [];
-        foreach ($this->connection()->table($this->contentTable('obj2cat'))
+        $table = $this->contentTable('obj2cat');
+        $query = $this->connection()->table($table)
             ->where('module_id', $this->moduleId($module) ?? 0)
-            ->orderBy('object_id')->orderBy('sortincat')->orderBy('o2c_id')
-            ->get() as $link) {
+            ->orderBy('object_id');
+        if ($this->hasColumn($table, 'sortincat')) {
+            $query->orderBy('sortincat');
+        }
+
+        foreach ($query->orderBy('o2c_id')->get() as $link) {
             if (in_array((int) $link->cat_id, $categoryIds, true)) {
                 $links[(int) $link->object_id][] = (int) $link->cat_id;
             }
@@ -152,7 +184,52 @@ class V4Source
         return $this->connection()->table($this->contentTable('media'))
             ->where('module_id', $this->moduleId($module) ?? 0)
             ->orderBy('object_id')->orderBy('media_id')
-            ->get();
+            ->get()
+            ->map(fn (object $row): object => $this->withColumns($row, 'media'));
+    }
+
+    /**
+     * The layout rows (module_id, object_id, layout_key, layout_value). v4.9 schema:
+     * object2layout as is; older schema: obj2layout with a layout id, named by
+     * system_layouts (layout_key "layout").
+     *
+     * @return Collection<int, object>
+     */
+    public function layoutRows(): Collection
+    {
+        if ($this->hasTable($table = $this->contentTable('object2layout'))) {
+            return $this->connection()->table($table)->orderBy('id')->get();
+        }
+
+        if (! $this->hasTable($table = $this->contentTable('obj2layout'))) {
+            return collect();
+        }
+
+        $names = $this->hasTable($this->systemTable('layouts'))
+            ? $this->connection()->table($this->systemTable('layouts'))->pluck('layout_name', 'id')
+            : collect();
+
+        return $this->connection()->table($table)->orderBy('o2l_id')->get()
+            ->map(fn (object $row): object => (object) [
+                'module_id' => $row->module_id,
+                'object_id' => $row->object_id,
+                'layout_key' => 'layout',
+                'layout_value' => (string) ($names[$row->layout_id] ?? "layout {$row->layout_id}"),
+            ]);
+    }
+
+    /**
+     * The name of the layout table this schema has (object2layout or obj2layout), or null.
+     */
+    public function layoutTable(): ?string
+    {
+        foreach (['object2layout', 'obj2layout'] as $name) {
+            if ($this->hasTable($this->contentTable($name))) {
+                return $this->contentTable($name);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -247,7 +324,7 @@ class V4Source
 
     public function hasTable(string $table): bool
     {
-        return $this->connection()->getSchemaBuilder()->hasTable($table);
+        return $this->tableCache[$table] ??= $this->connection()->getSchemaBuilder()->hasTable($table);
     }
 
     /**
@@ -255,6 +332,25 @@ class V4Source
      */
     public function columns(string $table): array
     {
-        return $this->connection()->getSchemaBuilder()->getColumnListing($table);
+        return $this->columnCache[$table] ??= $this->connection()->getSchemaBuilder()->getColumnListing($table);
+    }
+
+    public function hasColumn(string $table, string $column): bool
+    {
+        return in_array($column, $this->columns($table), true);
+    }
+
+    /**
+     * The row with every optional column of its kind that an older schema lacks, as null.
+     */
+    private function withColumns(object $row, string $kind): object
+    {
+        foreach (self::OPTIONAL_COLUMNS[$kind] as $column) {
+            if (! property_exists($row, $column)) {
+                $row->{$column} = null;
+            }
+        }
+
+        return $row;
     }
 }

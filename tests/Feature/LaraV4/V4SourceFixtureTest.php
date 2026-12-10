@@ -12,15 +12,18 @@ use Tests\TestCase;
  */
 class V4SourceFixtureTest extends TestCase
 {
+    /** The v4 fixture (UsesV4Fixture); a subclass runs the same tests on another schema. */
+    protected const V4_FIXTURE = 'v4_fixture';
+
     use UsesV4Fixture;
 
-    private V4Source $source;
+    protected V4Source $source;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->useV4Fixture();
+        $this->useV4Fixture(static::V4_FIXTURE);
         $this->source = new V4Source;
     }
 
@@ -98,5 +101,17 @@ class V4SourceFixtureTest extends TestCase
         $this->assertSame('Fixture Fotografie', $settings['company_name']);
         $this->assertArrayNotHasKey('company_city', $settings);
         $this->assertSame('', $settings['company_twitter']);
+    }
+
+    public function test_layout_rows_keep_their_key_and_value(): void
+    {
+        $rows = $this->source->layoutRows();
+
+        $this->assertNotNull($this->source->layoutTable());
+        $this->assertSame([4], $rows->pluck('object_id')->map(fn ($id): int => (int) $id)->unique()->values()->all());
+        foreach ($rows as $row) {
+            $this->assertNotSame('', (string) $row->layout_key);
+            $this->assertNotSame('', (string) $row->layout_value);
+        }
     }
 }

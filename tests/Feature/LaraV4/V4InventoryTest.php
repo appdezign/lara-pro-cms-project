@@ -14,13 +14,16 @@ use Tests\TestCase;
  */
 class V4InventoryTest extends TestCase
 {
+    /** The v4 fixture (UsesV4Fixture); a subclass runs the same tests on another schema. */
+    protected const V4_FIXTURE = 'v4_fixture';
+
     use UsesV4Fixture;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->useV4Fixture();
+        $this->useV4Fixture(static::V4_FIXTURE);
     }
 
     public function test_the_command_runs_in_both_formats(): void

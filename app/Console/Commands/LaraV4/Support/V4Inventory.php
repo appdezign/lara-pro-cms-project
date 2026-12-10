@@ -370,7 +370,7 @@ class V4Inventory
         $orphans = $menuTitles->reject(fn (object $row): bool => $menuIds->has((int) $row->menu_id));
         $rows[] = ['menu_titles', $menuTitles->count(), $menuTitles->count() - $orphans->count(), $orphans->count()];
 
-        $layout = $this->source->connection()->table($this->source->contentTable('object2layout'))->get();
+        $layout = $this->source->layoutRows();
         foreach ($layout->groupBy(fn (object $row): string => "{$row->layout_key}={$row->layout_value}") as $value => $group) {
             $rows[] = ["layout {$value}", $group->count(), '', ''];
         }
@@ -462,9 +462,9 @@ class V4Inventory
         $read = collect(V4Map::objectModules())
             ->flatMap(fn (string $module): array => [V4Map::objectTable($module), V4Map::objectTable($module).'_meta'])
             ->map(fn (string $table): string => $this->source->contentTable($table))
-            ->merge(collect(['categories', 'obj2cat', 'media', 'menu', 'menu_group', 'menu_titles', 'object_titles', 'object2layout'])
+            ->merge(collect(['categories', 'obj2cat', 'media', 'menu', 'menu_group', 'menu_titles', 'object_titles', 'object2layout', 'obj2layout'])
                 ->map(fn (string $table): string => $this->source->contentTable($table)))
-            ->merge(collect(['modules', 'settings', 'users', 'usergroups'])->map(fn (string $table): string => $this->source->systemTable($table)))
+            ->merge(collect(['modules', 'settings', 'users', 'usergroups', 'layouts'])->map(fn (string $table): string => $this->source->systemTable($table)))
             ->flip();
 
         $rows = [];

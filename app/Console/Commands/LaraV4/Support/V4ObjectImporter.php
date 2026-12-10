@@ -238,7 +238,7 @@ class V4ObjectImporter
 
     private function layout(): void
     {
-        $rows = $this->source->connection()->table($this->source->contentTable('object2layout'))->get();
+        $rows = $this->source->layoutRows();
 
         if ($rows->isNotEmpty()) {
             $this->add('info', 'layout', "{$rows->count()} v4 layout row(s) (".$rows->groupBy(fn (object $r): string => $r->module_id.'#'.$r->object_id)->count()

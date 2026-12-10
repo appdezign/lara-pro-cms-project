@@ -34,32 +34,35 @@ use Throwable;
  */
 class V4ImportTest extends TestCase
 {
+    /** The v4 fixture (UsesV4Fixture); a subclass runs the same tests on another schema. */
+    protected const V4_FIXTURE = 'v4_fixture';
+
     use UsesV4Fixture;
 
     private const TARGET = 'lara_v4_build_test';
 
     private const STEPS = ['users', 'content', 'media', 'objects', 'menus', 'settings', 'urls'];
 
-    private static bool $built = false;
+    protected static bool $built = false;
 
     /** @var array<string, list<array{level: string, entity: string, message: string}>> step => first run */
-    private static array $first = [];
+    protected static array $first = [];
 
     /** @var array<string, list<array{level: string, entity: string, message: string}>> step => second run */
-    private static array $second = [];
+    protected static array $second = [];
 
-    private static ?string $diskPath = null;
+    protected static ?string $diskPath = null;
 
-    private static ?V4Site $site = null;
+    protected static ?V4Site $site = null;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->useV4Fixture();
+        $this->useV4Fixture(static::V4_FIXTURE);
 
         // the demo definition of the kept types, read from the test database (a demo install)
-        $captured = self::$built ? null : DemoStandardTypes::capture(['gallery', 'video', 'contactform']);
+        $captured = static::$built ? null : DemoStandardTypes::capture(['gallery', 'video', 'contactform']);
 
         try {
             DB::statement('CREATE DATABASE IF NOT EXISTS `'.self::TARGET.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
@@ -71,20 +74,20 @@ class V4ImportTest extends TestCase
         config(["database.connections.{$default}.database" => self::TARGET]);
         DB::purge($default);
 
-        self::$diskPath ??= sys_get_temp_dir().'/lara-v4-disk-'.uniqid();
-        config(['filesystems.disks.public.root' => self::$diskPath]);
+        static::$diskPath ??= sys_get_temp_dir().'/lara-v4-disk-'.uniqid();
+        config(['filesystems.disks.public.root' => static::$diskPath]);
         Storage::forgetDisk('public');
 
-        if (! self::$built) {
-            self::$built = true;
+        if (! static::$built) {
+            static::$built = true;
             $this->build($captured);
         }
     }
 
     public static function tearDownAfterClass(): void
     {
-        if (self::$diskPath !== null) {
-            exec('rm -rf '.escapeshellarg(self::$diskPath));
+        if (static::$diskPath !== null) {
+            exec('rm -rf '.escapeshellarg(static::$diskPath));
         }
 
         parent::tearDownAfterClass();
@@ -99,7 +102,7 @@ class V4ImportTest extends TestCase
         Artisan::call('db:seed', ['--force' => true, '--class' => '\\Lara\\Common\\Database\\Seeders\\DatabaseCommonSeeder']);
         DemoStandardTypes::restore($captured, base_path('laracms/app/Database/Migrations'));
 
-        $site = self::$site = new V4Site([
+        $site = static::$site = new V4Site([
             'skip' => ['pages' => [51], 'categories' => [606]],
             'unpublish' => ['gallery' => [102]],
             'users' => ['webmaster', 'redactie'],
@@ -123,7 +126,7 @@ class V4ImportTest extends TestCase
 
                 // the second run later in time: a value taken from the clock would differ
                 Carbon::setTestNow($run === 'second' ? now()->addMinutes(5) : null);
-                self::${$run}[$step] = $importer->run(fresh: true);
+                static::${$run}[$step] = $importer->run(fresh: true);
                 Carbon::setTestNow();
             }
         }
@@ -132,7 +135,7 @@ class V4ImportTest extends TestCase
     public function test_a_second_run_changes_nothing(): void
     {
         foreach (self::STEPS as $step) {
-            $changes = array_filter(self::$second[$step], fn (array $line): bool => in_array($line['level'], ['create', 'update'], true));
+            $changes = array_filter(static::$second[$step], fn (array $line): bool => in_array($line['level'], ['create', 'update'], true));
 
             $this->assertSame([], array_values($changes), "Step {$step} changed something on its second run.");
         }
@@ -188,7 +191,7 @@ class V4ImportTest extends TestCase
 
         $this->assertSame('caption', $slider->type);
         $this->assertSame('Het stadion', $slider->caption, 'image_content: the short text, not the slider caption');
-        $this->assertStringContainsString('slider_caption', collect(self::$first['content'])->pluck('message')->implode("\n"));
+        $this->assertStringContainsString('slider_caption', collect(static::$first['content'])->pluck('message')->implode("\n"));
     }
 
     public function test_album_photos_keep_the_v4_order_and_featured_photo(): void
@@ -263,7 +266,7 @@ class V4ImportTest extends TestCase
         $this->assertSame('info@example.test', $settings['company_email']);
         $this->assertNotSame('Niet gepubliceerd', $settings['company_city'] ?? null, 'unpublished v4 setting');
         $this->assertSame(0, (int) DB::table('lara_sys_languages')->where('code', 'en')->value('publish'));
-        $this->assertStringContainsString("'company_fax'", collect(self::$first['settings'])->pluck('message')->implode("\n"));
+        $this->assertStringContainsString("'company_fax'", collect(static::$first['settings'])->pluck('message')->implode("\n"));
     }
 
     public function test_urls_in_the_text_are_rewritten(): void
@@ -274,7 +277,7 @@ class V4ImportTest extends TestCase
         $this->assertStringContainsString('href="/nl/portfolio/album-nieuwste-eerst.html"', $body, 'own host removed, unchanged record URL kept');
         $this->assertStringContainsString('src="/storage/pages/9101_kantoor.jpg"', $body);
         $this->assertStringNotContainsString('/cms/media', $body);
-        $this->assertSame([], array_filter(self::$first['urls'], fn (array $line): bool => $line['level'] === 'warning'));
+        $this->assertSame([], array_filter(static::$first['urls'], fn (array $line): bool => $line['level'] === 'warning'));
     }
 
     public function test_pages_core_makes_itself_are_kept_and_not_reported(): void
@@ -283,7 +286,7 @@ class V4ImportTest extends TestCase
         DB::table('lara_content_pages')->insert([...$page, 'id' => 999901, 'cgroup' => 'email', 'slug' => 'contactforms-email-nl', 'title' => 'Contactforms Email Title']);
 
         $source = new V4Source;
-        $report = (new V4ContentImporter($source, new V4Targets($source), self::$site))->run(fresh: true);
+        $report = (new V4ContentImporter($source, new V4Targets($source), static::$site))->run(fresh: true);
 
         $this->assertTrue(DB::table('lara_content_pages')->where('id', 999901)->exists());
         $this->assertSame([], array_values(array_filter($report, fn (array $line): bool => str_contains($line['message'], 'does not have'))));
@@ -295,7 +298,7 @@ class V4ImportTest extends TestCase
     {
         $source = new V4Source;
 
-        return new V4Verifier($source, new V4Targets($source), self::$site);
+        return new V4Verifier($source, new V4Targets($source), static::$site);
     }
 
     public function test_verify_finds_nothing_after_the_import(): void
