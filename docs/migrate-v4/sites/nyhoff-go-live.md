@@ -1,6 +1,6 @@
 # erwinnyhoff.nl: go-live checklist
 
-CMS v4.9.00 (`nyhoff490`, theme `nyhoff54`, table prefix `next_`) → v10 (`nyhoff10751`, Lara CMS 10.7.51, theme `nyhoff`). The second v4 site after corpot (runbook `docs/migrate-v4/RUNBOOK.md`; everything after the import as the v8 runbook, step 18 and its Deploy lessons, and `sites/corpot-go-live.md`). Musician's site: 67 news items, 857 events (41 upcoming; the tour lists them, no event pages), 21 releases with 107 files (tracks and the like), 23 videos, 35 photo albums (34 published, 513 photos), 7 sliders, 6 pages, a contact form. Status: **staging prepared** (deploy files ready, 2026-12-10).
+CMS v4.9.00 (`nyhoff490`, theme `nyhoff54`, table prefix `next_`) → v10 (`nyhoff10751`, Lara CMS 10.7.51, theme `nyhoff`). The second v4 site after corpot (runbook `docs/migrate-v4/RUNBOOK.md`; everything after the import as the v8 runbook, step 18 and its Deploy lessons, and `sites/corpot-go-live.md`). Musician's site: 67 news items, 857 events (41 upcoming; the tour lists them, no event pages), 21 releases with 107 files (tracks and the like), 23 videos, 35 photo albums (34 published, 513 photos), 7 sliders, 6 pages, a contact form. Status: **on staging** since 2026-12-10 (Cloudways app with database `dtssqqurym`, `v10.erwinnyhoff.nl`).
 
 **Not a Cloudways switch.** As corpot, the v4 site runs on the Plesk host at mijn.host (`217.180.14.64`, LiteSpeed). Go-live is a **DNS change** at the DNS host, with the old host as the fallback until DNS has settled; then the user ends the old hosting. The v10 staging app on Cloudways (`95.179.176.155`, corpot's server) becomes production by adding the live domains to it.
 
@@ -15,7 +15,7 @@ Mail: MX **Zoho** (`mx.zoho.com`, `mx2`, `mx3`), SPF `v=spf1 a mx include:zohoma
 
 ## Open before staging
 
-- [ ] **Staging app and database** (user): the Cloudways app behind `v10.erwinnyhoff.nl` (an empty Laravel app answers there now) and its database name and user; it becomes production at the switch. `staging.env` has placeholders for them.
+- [x] **Staging app and database** (user): the Cloudways app behind `v10.erwinnyhoff.nl`, database and user `dtssqqurym`; it becomes production at the switch.
 - [ ] **Other apps or hosts with nyhoff names** (user): none expected on the Cloudways server; the Plesk host keeps the CNAMEs `mail.`/`smtp.`/`pop.`/`ftp.` until they follow the root (see Switch).
 - [x] **Google keys**: reCAPTCHA v2 (checkbox, as the base form) with the keys of the v4 `cms/config/config.php`: **the same Firmaq keys as corpot**, whose domain list must hold `erwinnyhoff.nl` (the live v4 form uses them, so it does; reCAPTCHA covers subdomains). Only checked with `APP_ENV=production`, so tested right after the switch. **No Maps key**: the contact page has no map (live has none; the settings have no address).
 - [x] **GA4** (user, 2026-12-10): `CONSENT_GA4_ID=G-R1J2H68MCM`, `ANALYTICS_PROPERTY_ID=365455345` with the service-account file. v4 still loads the old Universal Analytics tag `UA-34821432-1`; v10 does not.
@@ -77,3 +77,4 @@ After the switch: `http://`, non-www and `https://www` → `https://www.erwinnyh
 ## Updates
 
 - 2026-12-10, plan task 20: deploy files written; the sitemap left out the 835 event URLs after the generator change (`2dcdbc4`) and `scripts/site-types.php` (`f74b94c`).
+- 2026-12-10, staging (plan task 21): as listed under Staging. PHP 8.4.28, Laravel 13.39.0; media 709 files (540M); sitemap 153 URLs; `lara:v4:verify --only=urls --base-url=https://v10.erwinnyhoff.nl` ok (165) and the 7 press-kit redirects 200; text, interactions and screenshots equal to local; the contact form's two mails in Mailtrap; the admin dashboard, saves and an mp3 upload (user). **Events sort (user):** the admin lists the newest first, the front stays ascending, as on the v8 sites (`scripts/site-types.php` `e1eeb6a`; staging by `nyhoff-deploy/2026-12-10-events-sort-desc.sql`). The contact test row is removed at the switch.
