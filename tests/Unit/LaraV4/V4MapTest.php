@@ -80,7 +80,7 @@ class V4MapTest extends TestCase
     public function test_the_nyhoff_modules_map_to_their_v10_types(): void
     {
         $this->assertSame(['events', V4Map::KIND_DEMO, 'event'], [V4Map::resource('events'), V4Map::kind('events'), V4Map::entityKey('events')]);
-        $this->assertSame(['audio', V4Map::KIND_SITE, 'audio'], [V4Map::resource('audio'), V4Map::kind('audio'), V4Map::entityKey('audio')]);
+        $this->assertSame(['releases', V4Map::KIND_SITE, 'release'], [V4Map::resource('audio'), V4Map::kind('audio'), V4Map::entityKey('audio')]);
         $this->assertSame(['blogs', 'videos'], [V4Map::resource('news'), V4Map::resource('video')]);
         $this->assertNull(V4Map::resource('metro'));
         $this->assertArrayHasKey('metro', V4Map::UNUSED_MODULES);
