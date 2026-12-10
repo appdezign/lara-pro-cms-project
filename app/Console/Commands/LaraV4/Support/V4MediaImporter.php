@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\Storage;
  *   gets its first photo as featured image (the v10 overview requires an image; reported).
  *   Sliders have a featured image only.
  * - Alt and title from v4; the caption only when an editor typed one (V4Source::isRealCaption()).
+ * - Files (filetype doc, e.g. the mp3 tracks of an audio record on erwinnyhoff.nl): copied to
+ *   {resource slug}/file/{v4 file} on the entity's file disk (where the admin uploads them) and
+ *   listed in lara_object_files with the caption as title, in v4 order (audio: by caption, as
+ *   modules/audio.php plays them; otherwise by media id). A type without files is reported.
  * - Rerunnable: a file is copied when it is missing or its size differs; only rows that differ
  *   are written. Curator items are never removed; $fresh removes the links v4 does not have.
  */
@@ -58,6 +62,7 @@ class V4MediaImporter
 
         $curator = collect();
         $links = [];
+        $files = [];
 
         foreach (V4Map::objectModules() as $module) {
             $media = $this->source->media($module);
@@ -81,6 +86,12 @@ class V4MediaImporter
             $entity = $this->targets->entity($module);
             $disk = $entity->media_disk_images ?: 'public';
             $modelClass = $this->targets->modelClass($module);
+            $docs = $owned->filter(fn (object $m): bool => ($m->filetype ?? 'img') === 'doc');
+            $owned = $owned->reject(fn (object $m): bool => ($m->filetype ?? 'img') === 'doc');
+
+            if ($docs->isNotEmpty()) {
+                $files[$module] = $this->files($module, $entity, $modelClass, $docs, $dryRun);
+            }
 
             foreach ($this->ordered($module, $owned)->groupBy('object_id') as $recordId => $photos) {
                 $paths = [];
@@ -112,6 +123,11 @@ class V4MediaImporter
         $this->sync('curator', 'curator', ['disk', 'path'], $curator, $dryRun, false, reportExtra: false);
         $this->links($links, $dryRun, $fresh);
         $this->videos($dryRun, $fresh);
+
+        $fileRows = collect($files)->flatten(1)->values();
+        if ($fileRows->isNotEmpty() || $fresh) {
+            $this->sync('files', 'lara_object_files', ['entity_type', 'entity_id'], $fileRows, $dryRun, $fresh);
+        }
 
         return $this->report;
     }
@@ -222,6 +238,59 @@ class V4MediaImporter
         }
 
         $this->sync('image links', 'lara_object_images', ['mediable_type', 'mediable_id', 'media_id', 'type'], $rows, false, $fresh);
+    }
+
+    /**
+     * The file list (lara_object_files) of every record with v4 files, the files copied.
+     *
+     * @param  Collection<int, object>  $docs
+     * @return list<array{entity_type: string, entity_id: int, entity_files: string}>
+     */
+    private function files(string $module, object $entity, string $modelClass, Collection $docs, bool $dryRun): array
+    {
+        if (! $entity->media_has_files) {
+            $this->add('warning', $module, "{$docs->count()} v4 file(s) not imported: the v10 type {$entity->resource_slug} has no files.");
+
+            return [];
+        }
+
+        $disk = $entity->media_disk_files ?: 'public';
+        $rows = [];
+
+        foreach ($docs->groupBy('object_id') as $recordId => $records) {
+            $ordered = $module === 'audio'
+                ? $records->sortBy([fn (object $a, object $b): int => strnatcasecmp((string) $a->caption, (string) $b->caption), fn (object $a, object $b): int => (int) $a->media_id <=> (int) $b->media_id])
+                : $records->sortBy(fn (object $m): int => (int) $m->media_id);
+            $list = [];
+
+            foreach ($ordered as $doc) {
+                $path = $entity->resource_slug.'/file/'.$doc->image;
+
+                if ($this->copy($module, (string) $doc->image, $disk, $path, $dryRun) === null) {
+                    continue;
+                }
+
+                $list[] = [
+                    'doc_filename' => $path,
+                    'doc_original' => V4Source::isEmpty($doc->caption) ? (string) $doc->image : trim((string) $doc->caption),
+                    'doc_date' => V4Source::date($doc->media_date),
+                ];
+            }
+
+            if ($list !== []) {
+                $rows[] = [
+                    'entity_type' => $modelClass,
+                    'entity_id' => (int) $recordId,
+                    'entity_files' => json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ];
+            }
+        }
+
+        if ((int) $entity->media_max_files > 0 && ($largest = max(array_map(fn (array $row): int => count(json_decode($row['entity_files'], true)), $rows ?: [['entity_files' => '[]']]))) > (int) $entity->media_max_files) {
+            $this->add('warning', $module, "A record has {$largest} files; the type {$entity->resource_slug} holds {$entity->media_max_files}.");
+        }
+
+        return $rows;
     }
 
     /**

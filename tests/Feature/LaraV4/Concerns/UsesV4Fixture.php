@@ -55,7 +55,10 @@ trait UsesV4Fixture
             self::$v4FixtureMedia[$fixture] = $this->writeV4FixtureMedia($fixture, $prefix);
         }
 
-        config(['v4-migration.media_path' => self::$v4FixtureMedia[$fixture]]);
+        config([
+            'v4-migration.media_path' => self::$v4FixtureMedia[$fixture],
+            'v4-migration.site_path' => self::$v4FixtureMedia[$fixture].'-site',
+        ]);
     }
 
     /**
@@ -89,6 +92,11 @@ trait UsesV4Fixture
 
         // a file no media row refers to (an orphan)
         File::put("{$root}/gallery/nl/8000_oud.jpg", 'x');
+
+        // the v4 site root, for files the text links outside cms/media (a press kit)
+        File::deleteDirectory("{$root}-site");
+        File::ensureDirectoryExists("{$root}-site/downloads/pers");
+        File::put("{$root}-site/downloads/pers/kit.zip", 'PK fixture');
 
         return $root;
     }

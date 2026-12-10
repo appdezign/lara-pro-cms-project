@@ -11,6 +11,28 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
 {
     protected const V4_FIXTURE = 'v4_fixture_next';
 
+    public function test_a_module_without_an_object_table_has_no_objects(): void
+    {
+        $this->assertNull($this->source->objectTable('contactform'));
+        $this->assertCount(0, $this->source->objects('contactform'));
+    }
+
+    public function test_used_modules_have_records_or_a_menu_item(): void
+    {
+        $used = $this->source->usedModules();
+        sort($used);
+
+        // this fixture also has the erwinnyhoff.nl modules (audio, events, news)
+        $this->assertSame(['audio', 'contactform', 'events', 'gallery', 'news', 'pages', 'search', 'sliders', 'video', 'widgets'], $used);
+    }
+
+    public function test_attachments_and_meta_columns_of_the_site_modules(): void
+    {
+        $this->assertSame([[3, 57, 28, 9305]], $this->source->attachments()->map(fn (object $a): array => [(int) $a->module_id, (int) $a->object_id, (int) $a->att_module_id, (int) $a->att_media_id])->values()->all());
+        $this->assertSame('https://tickets.example.test/3', $this->source->objects('events')->firstWhere('id', 203)->url);
+        $this->assertSame('2012-02-01', $this->source->objects('audio')->firstWhere('id', 1)->release_date);
+    }
+
     public function test_columns_this_schema_lacks_read_as_null(): void
     {
         $this->assertSame('next_nl_gallery', $this->source->objectTable('gallery'));

@@ -704,3 +704,44 @@ INSERT INTO `next_system_layouts` (`id`, `layout_name`, `use_full_width`, `publi
 
 INSERT INTO `next_nl_obj2layout` (`o2l_id`, `module_id`, `object_id`, `layout_id`) VALUES
 (1, 1, 4, 102);
+
+-- Rows for the modules of the older schema's site (erwinnyhoff.nl), made up. Cases: events that
+-- reuse a slug (two on the same date), an unpublished event with a zero end date; a release with
+-- a cover and tracks whose caption order differs from their id order, an unpublished release whose
+-- track a news item attaches (att_media_id); a news text linking a file in the site root (a press kit).
+
+INSERT INTO `next_nl_events` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(201, 1, 'emmen-1', 'Emmen', '', '', '2015-04-01 10:00:00', '2015-04-01 10:00:00', 0, 1, ''),
+(202, 1, 'emmen-1', 'Emmen', '', '', '2026-11-01 10:00:00', '2026-11-01 10:00:00', 0, 1, ''),
+(203, 1, 'emmen-1', 'Emmen', '', '', '2026-11-02 10:00:00', '2026-11-02 10:00:00', 0, 1, ''),
+(204, 1, 'zwolle', 'Zwolle', '', '', '2016-01-01 10:00:00', '2016-01-01 10:00:00', 0, 0, '');
+
+INSERT INTO `next_nl_events_meta` (`meta_id`, `object_id`, `startdate`, `starttime`, `enddate`, `endtime`, `location`, `location_address`, `location_info`, `url`) VALUES
+(201, 201, '2015-05-13', '20:00:00', '2015-05-13', '00:00:00', 'Emmen', '<p>Theater Emmen<br />Hoofdstraat 1</p>', '', 'https://tickets.example.test/1'),
+(202, 202, '2027-03-01', '20:30:00', '2027-03-01', '00:00:00', 'Emmen', '<p>Theater Emmen</p>', '', ''),
+(203, 203, '2027-03-01', '14:00:00', '2027-03-01', '00:00:00', 'Emmen', '<p>Matinee</p>', 'Uitverkocht', 'https://tickets.example.test/3'),
+(204, 204, '2016-02-01', '20:00:00', '0000-00-00', '00:00:00', 'Zwolle', '', '', '');
+
+INSERT INTO `next_nl_audio` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(1, 1, 'band---album', 'Band - Album', '', '', '2015-04-28 14:18:55', '2015-04-28 14:18:55', 120, 1, ''),
+(3, 1, 'radio-interview', 'Radio interview', '', '', '2015-05-01 10:00:00', '2015-05-01 10:00:00', 110, 0, '');
+
+INSERT INTO `next_nl_audio_meta` (`meta_id`, `object_id`, `release_date`, `additional_info`, `itunes_link`) VALUES
+(1, 1, '2012-02-01', '<p>Band: vocals, guitar</p>', 'https://itunes.example.test/album'),
+(3, 3, '2013-10-28', '', '');
+
+INSERT INTO `next_nl_media` (`media_id`, `module_id`, `object_id`, `image`, `filetype`, `caption`, `featured`, `media_date`) VALUES
+(9301, 28, 1, '9301_cover.jpg', 'img', 'cover', 1, '2015-04-28 14:20:00'),
+(9302, 28, 1, '9302_02-second.mp3', 'doc', '02 - Second', 0, '2015-04-28 14:21:00'),
+(9303, 28, 1, '9303_01-first.mp3', 'doc', '01 - First', 0, '2015-04-28 14:22:00'),
+(9304, 28, 1, '9304_10-tenth.mp3', 'doc', '10 - Tenth', 0, '2015-04-28 14:23:00'),
+(9305, 28, 3, '9305_interview.mp3', 'doc', 'Interview live', 0, '2015-05-01 10:00:00');
+
+INSERT INTO `next_nl_news` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(57, 1, 'op-de-radio', 'Op de radio', '', '<p>Te horen op de radio. <a href="https://www.example-site.test/downloads/pers/kit.zip">Persmap</a></p>', '2015-05-02 10:00:00', '2015-05-02 10:00:00', 0, 1, '');
+
+INSERT INTO `next_nl_news_meta` (`meta_id`, `object_id`, `location`, `news_source`) VALUES
+(57, 57, '', '');
+
+INSERT INTO `next_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_module_id`, `att_object_id`, `att_media_id`) VALUES
+(1, 3, 57, 28, 3, 9305);

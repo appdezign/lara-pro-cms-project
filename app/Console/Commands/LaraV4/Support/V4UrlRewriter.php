@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Storage;
  *   /storage/{path the media import gave the file} when it is a Curator item
  *   ({resource slug}/{file}), else the file is copied to the same {path} on the public disk
  *   (editor uploads such as images/logo.png) → /storage/{path}.
+ * - Files in the v4 site root outside cms/ (e.g. a press kit in /downloads/…, v4-migration.site_path):
+ *   copied to the same path on the public disk → /storage/{path}. Redirects for the old file URLs
+ *   belong in v4-site.php (other sites may link them).
  * - Links to v4 pages (/nl/….html, /nl/) → the v10 URL of the redirect the menu import wrote,
  *   or kept when v10 serves the same URL (a record below its module item); another link is
  *   reported and left as it is.
@@ -160,8 +163,15 @@ class V4UrlRewriter
             $html,
         );
 
-        // links to v4 pages
+        // files in the v4 site root (not the v4 pages, cms/ or what is already v10's /storage/)
         $language = preg_quote($this->source->language(), '#');
+        $html = preg_replace_callback(
+            '#(\b(?:src|href)\s*=\s*["\'])'.$prefix.'/(?!'.$language.'/|cms/|storage/)([^"\'?\#]+\.(?!html\b)[a-z0-9]{2,5})(?=["\'?\#])#i',
+            fn (array $m): string => ($url = $this->siteFile(rawurldecode($m[2]), $dryRun, $settled)) === null ? $m[0] : $m[1].$url,
+            $html,
+        );
+
+        // links to v4 pages
         $html = preg_replace_callback(
             '#(\bhref\s*=\s*["\'])'.$prefix.'(/'.$language.'/(?:[^"\'?\#]*\.html|))(?=["\'?\#])#i',
             function (array $m) use ($where, $settled): string {
@@ -209,6 +219,38 @@ class V4UrlRewriter
         if (str_contains($path, '..') || ! is_file($file)) {
             $this->missing++;
 
+            return null;
+        }
+
+        if (! $disk->exists($path) || $disk->size($path) !== filesize($file)) {
+            $this->copied++;
+
+            if (! $dryRun) {
+                $stream = fopen($file, 'rb');
+                $disk->writeStream($path, $stream, ['visibility' => 'public']);
+                is_resource($stream) && fclose($stream);
+            }
+        }
+
+        return '/storage/'.$path;
+    }
+
+    /**
+     * The v10 URL of a file in the v4 site root (v4-migration.site_path), copied to the same path
+     * on the public disk, or null when there is no site path or no such file.
+     */
+    private function siteFile(string $path, bool $dryRun, bool $settled = false): ?string
+    {
+        $root = rtrim((string) config('v4-migration.site_path'), '/');
+        $disk = Storage::disk('public');
+
+        if ($settled) {
+            return $disk->exists($path) ? '/storage/'.$path : null;
+        }
+
+        $file = $root.'/'.$path;
+
+        if ($root === '' || str_contains($path, '..') || ! is_file($file)) {
             return null;
         }
 

@@ -23,6 +23,12 @@ return [
     'media_path' => env('LARA_V4_MEDIA_PATH'),
 
     /*
+     * Absolute path of the v4 site root (the folder with cms/ and admin/), for files the text
+     * links outside cms/media, such as a press kit in /downloads/. Optional.
+     */
+    'site_path' => env('LARA_V4_SITE_PATH'),
+
+    /*
      * The table prefix of the v4 database (DBPREFIX in the v4 cms/config/config.php):
      * lara_ on most sites, next_ on older ones (erwinnyhoff.nl).
      */

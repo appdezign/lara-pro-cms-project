@@ -4,6 +4,7 @@ namespace App\Console\Commands\LaraV4\Support;
 
 use App\Console\Commands\LaraV4\Support\Concerns\ReportsLines;
 use App\Console\Commands\LaraV8\Support\Concerns\SyncsRows;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,6 +25,15 @@ use Illuminate\Support\Str;
  *   title and shorttext (caption), a 40% black overlay; image_only → type image;
  *   image_caption → type caption with slider_caption, caption type block. sort → position.
  * - Videos: the YouTube code is a media list (import-media).
+ * - Events (erwinnyhoff.nl): the meta columns as they are (start/end date and time; the venue as
+ *   text: location, location_address, location_info, url → ticket_url). publish_from stays the
+ *   record date (a future publish_from would hide an upcoming date). v4 reuses event slugs and
+ *   has no event pages, so every event gets {v4 slug without its -N}-{start date} (plus -{id}
+ *   when that still repeats).
+ * - Audio (→ releases): release_date, itunes_link, the credits (additional_info) after lead and
+ *   body; sort → position (v4 lists releases by sort). The tracks are files (import-media).
+ * - Attachments (lara_{language}_attachments, news → an audio track): the track is played in
+ *   the news text, as v4 shows it (an audio player per attached file, after the body).
  *
  * Rerunnable: only rows that differ are written; with $fresh the v10 rows v4 does not have
  * are removed (the essential seed's pages).
@@ -43,6 +53,9 @@ class V4ContentImporter
     public const MODULE_PAGE_ID = 900000;
 
     private ?V4UrlRewriter $rewriter = null;
+
+    /** @var array<int, string> event id => its unique v10 slug */
+    private array $eventSlugs = [];
 
     public function __construct(
         private readonly V4Source $source,
@@ -86,6 +99,10 @@ class V4ContentImporter
 
             if ($kept->count() < $objects->count()) {
                 $this->add('info', $module, ($objects->count() - $kept->count()).' v4 record(s) left out by v4-site.php: '.$objects->pluck('id')->diff($kept->pluck('id'))->implode(', ').'.');
+            }
+
+            if ($module === 'events') {
+                $this->eventSlugs = $this->eventSlugs($kept);
             }
 
             $rows = $kept->map(fn (object $o): array => $this->rewritten($this->row($module, $o)))->values();
@@ -142,6 +159,30 @@ class V4ContentImporter
                 'menuroute' => null,
             ],
             'sliders' => [...$row, ...$this->slider($o)],
+            'events' => [...$row,
+                'slug' => $this->eventSlugs[(int) $o->id] ?? $row['slug'],
+                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
+                'startdate' => V4Source::date($o->startdate ?? null),
+                'starttime' => V4Source::isEmpty($o->starttime ?? null) ? null : (string) $o->starttime,
+                'enddate' => V4Source::date($o->enddate ?? null),
+                'endtime' => V4Source::isEmpty($o->endtime ?? null) ? null : (string) $o->endtime,
+                'location' => $this->text($o->location ?? null),
+                'location_address' => $this->text($o->location_address ?? null),
+                'location_info' => $this->text($o->location_info ?? null),
+                'ticket_url' => $this->text($o->url ?? null),
+            ],
+            'audio' => [...$row,
+                'lead' => null,
+                'body' => $this->html($o->object_lead, $o->object_body, $o->additional_info ?? null),
+                'release_date' => V4Source::date($o->release_date ?? null),
+                'itunes_link' => $this->text($o->itunes_link ?? null),
+                'position' => (int) $o->sort,
+            ],
+            'news' => [...$row,
+                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'body' => $this->withPlayers($module, $o, V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body),
+            ],
             default => [...$row,
                 'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
@@ -259,18 +300,84 @@ class V4ContentImporter
         $slug = (string) $o->object_slug;
         $plain = Str::slug($slug);
 
-        if ($plain !== $slug) {
+        // events get their own unique slugs (eventSlugs(), reported there)
+        if ($plain !== $slug && $module !== 'events') {
             $this->add('warning', $module, "v4 record {$o->id}: slug '{$slug}' imported as '{$plain}' (the redirect uses the v4 slug).");
         }
 
         return $plain === '' ? Str::slug((string) $o->object_title) : $plain;
     }
 
-    private function html(mixed $lead, mixed $body): ?string
+    private function html(mixed ...$texts): ?string
     {
-        $parts = array_filter([$lead, $body], fn ($part): bool => ! V4Source::isEmpty($part) && trim(strip_tags((string) $part)) !== '');
+        $parts = array_filter($texts, fn ($part): bool => ! V4Source::isEmpty($part) && trim(strip_tags((string) $part)) !== '');
 
         return $parts === [] ? null : self::columns(implode("\n", array_map('strval', $parts)));
+    }
+
+    /**
+     * Unique slugs for the events: {v4 slug without a trailing -N}-{start date}, -{id} added when
+     * that still repeats (v4 reuses slugs such as emmen-1 for every date in a town).
+     *
+     * @param  Collection<int, object>  $events
+     * @return array<int, string>
+     */
+    private function eventSlugs(Collection $events): array
+    {
+        $slugs = $events->mapWithKeys(function (object $o): array {
+            $base = preg_replace('/-\d+$/', '', Str::slug((string) $o->object_slug)) ?: Str::slug((string) $o->object_title) ?: 'event';
+            $date = V4Source::date($o->startdate ?? null);
+
+            return [(int) $o->id => $date === null ? $base : $base.'-'.substr($date, 0, 10)];
+        });
+
+        $repeated = $slugs->countBy()->filter(fn (int $n): bool => $n > 1);
+        $slugs = $slugs->map(fn (string $slug, int $id): string => $repeated->has($slug) ? "{$slug}-{$id}" : $slug);
+        $changed = $events->filter(fn (object $o): bool => $slugs[(int) $o->id] !== (string) $o->object_slug)->count();
+
+        $this->add('info', 'events', "{$changed} event slug(s) made unique as {slug}-{start date} (v4 reuses slugs; events have no v4 page, so no redirects).");
+
+        return $slugs->all();
+    }
+
+    /**
+     * The text with a player for every v4 attachment of the record to an audio file (news →
+     * a track), after the body as v4 shows them. The file is where the media import puts the
+     * tracks of its record: {resource slug}/file/{v4 file} on the type's file disk.
+     */
+    private function withPlayers(string $module, object $o, ?string $body): ?string
+    {
+        $moduleId = $this->source->moduleId($module);
+        $players = [];
+
+        foreach ($this->source->attachments()->where('module_id', $moduleId)->where('object_id', $o->id) as $attachment) {
+            $target = $this->source->moduleName((int) $attachment->att_module_id);
+            $entity = $target === null ? null : $this->targets->entity($target);
+            $media = $attachment->att_media_id === null ? null
+                : $this->source->media((string) $target)->firstWhere('media_id', (int) $attachment->att_media_id);
+
+            if ($entity === null || $media === null || $media->filetype !== 'doc') {
+                $this->add('warning', $module, "v4 record {$o->id}: attachment {$attachment->att_id} (".($target ?? "module {$attachment->att_module_id}").') has no file v10 imports; left out.');
+
+                continue;
+            }
+
+            $title = e(V4Source::isEmpty($media->caption) ? pathinfo((string) $media->image, PATHINFO_FILENAME) : trim((string) $media->caption));
+            $players[] = '<p><strong>'.$title.'</strong><br><audio controls preload="none" src="/storage/'.$entity->resource_slug.'/file/'.e((string) $media->image).'"></audio></p>';
+        }
+
+        if ($players === []) {
+            return $body;
+        }
+
+        $this->add('info', $module, "v4 record {$o->id}: ".count($players).' attached track(s) played in the text.');
+
+        return trim(($body ?? '')."\n".implode("\n", $players));
+    }
+
+    private function text(mixed $value): ?string
+    {
+        return V4Source::isEmpty($value) ? null : trim((string) $value);
     }
 
     /**

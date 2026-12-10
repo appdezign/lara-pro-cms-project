@@ -62,7 +62,7 @@ class V4ImportTest extends TestCase
         $this->useV4Fixture(static::V4_FIXTURE);
 
         // the demo definition of the kept types, read from the test database (a demo install)
-        $captured = static::$built ? null : DemoStandardTypes::capture(['gallery', 'video', 'contactform']);
+        $captured = static::$built ? null : DemoStandardTypes::capture($this->keptTypes());
 
         try {
             DB::statement('CREATE DATABASE IF NOT EXISTS `'.self::TARGET.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
@@ -94,6 +94,21 @@ class V4ImportTest extends TestCase
     }
 
     /**
+     * The demo types the throwaway target keeps (lara:v4:prepare-target keeps those the fixture uses).
+     *
+     * @return list<string>
+     */
+    protected function keptTypes(): array
+    {
+        return ['gallery', 'video', 'contactform'];
+    }
+
+    /**
+     * The site's own changes to the target after the kept types are restored (none here).
+     */
+    protected function afterRestore(): void {}
+
+    /**
      * @param  array<string, mixed>  $captured
      */
     private function build(array $captured): void
@@ -101,6 +116,7 @@ class V4ImportTest extends TestCase
         Artisan::call('migrate:fresh', ['--force' => true, '--path' => 'laracms/core/src/common/Database/Migrations']);
         Artisan::call('db:seed', ['--force' => true, '--class' => '\\Lara\\Common\\Database\\Seeders\\DatabaseCommonSeeder']);
         DemoStandardTypes::restore($captured, base_path('laracms/app/Database/Migrations'));
+        $this->afterRestore();
 
         $site = static::$site = new V4Site([
             'skip' => ['pages' => [51], 'categories' => [606]],
