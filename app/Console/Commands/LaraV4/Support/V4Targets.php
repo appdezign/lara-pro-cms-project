@@ -93,4 +93,13 @@ class V4Targets
 
         return $this->fallbackOwner = (int) $id;
     }
+
+    /**
+     * The end of a v10 detail URL: .html for a type with tags (routes/web.php tells a record
+     * from a tag by it), nothing otherwise.
+     */
+    public static function detailSuffix(?object $entity): string
+    {
+        return $entity !== null && (int) ($entity->objrel_has_terms ?? 0) === 1 ? '.html' : '';
+    }
 }

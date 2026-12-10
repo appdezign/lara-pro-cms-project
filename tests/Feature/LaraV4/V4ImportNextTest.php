@@ -20,6 +20,8 @@ class V4ImportNextTest extends V4ImportTest
 {
     protected const V4_FIXTURE = 'v4_fixture_next';
 
+    protected const EXTRA_MENU_ITEMS = [6270];
+
     protected static bool $built = false;
 
     protected static array $first = [];
@@ -156,6 +158,15 @@ class V4ImportNextTest extends V4ImportTest
         $this->assertSame('error', $report->firstWhere('entity', 'file lists')['level']);
         $this->assertStringContainsString('audio 1: 3 file(s), v4 3 (order)', $report->firstWhere('entity', 'file lists')['message']);
         $this->assertContains('upcoming (from '.now()->toDateString().'): v4 shows 2, the v10 front 1.', $report->pluck('message')->all());
+    }
+
+    public function test_records_of_a_type_without_tags_redirect_to_a_url_without_html(): void
+    {
+        $redirects = DB::table('seo_redirects')->pluck('to_path', 'from_path')->all();
+
+        $this->assertSame('/nl/audio', $redirects['/nl/audio.html']);
+        $this->assertSame('/nl/audio/band-album', $redirects['/nl/audio/band---album.html'], 'a changed slug, no .html');
+        $this->assertArrayNotHasKey('/nl/audio/radio-interview.html', $redirects, 'unpublished: no detail page');
     }
 
     public function test_attached_tracks_play_in_the_news_text(): void

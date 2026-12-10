@@ -37,6 +37,9 @@ class V4ImportTest extends TestCase
     /** The v4 fixture (UsesV4Fixture); a subclass runs the same tests on another schema. */
     protected const V4_FIXTURE = 'v4_fixture';
 
+    /** Main menu items a subclass's fixture adds. */
+    protected const EXTRA_MENU_ITEMS = [];
+
     use UsesV4Fixture;
 
     private const TARGET = 'lara_v4_build_test';
@@ -252,7 +255,7 @@ class V4ImportTest extends TestCase
     {
         $items = DB::table('lara_menu_menu_items')->orderBy('lft')->get()->keyBy('id');
 
-        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 990001], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
+        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 990001, ...static::EXTRA_MENU_ITEMS], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
         $this->assertSame(1, (int) $items[6046]->is_home);
         $this->assertSame('entity', $items[6250]->type);
         $this->assertSame('form', $items[6238]->type);

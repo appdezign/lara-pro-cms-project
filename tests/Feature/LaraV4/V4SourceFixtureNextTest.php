@@ -17,6 +17,15 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
         $this->assertCount(0, $this->source->objects('contactform'));
     }
 
+    public function test_menu_items_are_ordered_by_group_parent_and_position(): void
+    {
+        $this->assertSame(
+            [6046, 6250, 6238, 6252, 6260, 6270, 6242, 6254, 5873, 5872],
+            $this->source->menuItems()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+            'plus the audio item 6270',
+        );
+    }
+
     public function test_used_modules_have_records_or_a_menu_item(): void
     {
         $used = $this->source->usedModules();

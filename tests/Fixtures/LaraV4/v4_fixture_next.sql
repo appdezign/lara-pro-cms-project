@@ -745,3 +745,8 @@ INSERT INTO `next_nl_news_meta` (`meta_id`, `object_id`, `location`, `news_sourc
 
 INSERT INTO `next_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_module_id`, `att_object_id`, `att_media_id`) VALUES
 (1, 3, 57, 28, 3, 9305);
+
+-- A published audio item: releases have no tags, so v10 detail URLs have no .html (a redirect
+-- for every record).
+INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6270, 0, '', 'Audio', '', 'audio', '/nl/audio.html', 'module', 0, 28, 141, 0, 7, 1, 1);
