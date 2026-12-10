@@ -632,6 +632,24 @@ class FrontFormTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    /**
+     * The form route allows 10 posts per visitor a day, failed ones included. It used to say
+     * `throttle:10,86400`, which Laravel reads as minutes: a visitor waited 60 days.
+     */
+    public function test_a_visitor_can_post_ten_times_a_day_and_then_waits_at_most_a_day(): void
+    {
+        Mail::fake();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/nl/'.self::FORM_ROUTE, ['name' => 'Jan Jansen'])->assertUnprocessable();
+        }
+
+        $response = $this->postJson('/nl/'.self::FORM_ROUTE, ['name' => 'Jan Jansen']);
+
+        $response->assertTooManyRequests();
+        $this->assertLessThanOrEqual(86400, (int) $response->headers->get('Retry-After'));
+    }
+
     public function test_a_comment_with_links_and_email_addresses_is_stored_as_spam_without_mail(): void
     {
         Mail::fake();

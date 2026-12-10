@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Log;
 use Lara\Admin\Http\Middleware\FilamentAuthenticate;
 use Lara\Common\Models\Entity;
@@ -353,7 +354,7 @@ if (! $laraNeedsSetup) {
             if ($processAction !== null) {
                 $processRoute = Route::post($menuForm->route, $processAction)
                     ->name(MenuRouteName::make('form', $formResourceSlug, $menuForm->route, 'process'))
-                    ->middleware([ProtectAgainstSpam::class, 'throttle:10,86400']); // patch 6.2.23
+                    ->middleware([ProtectAgainstSpam::class, ThrottleRequests::with(10, 1440, 'form')]); // 10 posts per visitor a day, a counter of its own
 
                 (new FrontRouteContext($menuForm->id, 'form', $formResourceSlug, 'process'))->attachTo($processRoute);
             }
@@ -385,7 +386,7 @@ if (! $laraNeedsSetup) {
                 if ($processAction !== null) {
                     Route::post($menuForm->entity->resource_slug, $processAction)
                         ->name('ajax.'.$menuForm->entity->resource_slug.'.process')
-                        ->middleware([ProtectAgainstSpam::class, 'throttle:10,86400']); // patch 6.2.23
+                        ->middleware([ProtectAgainstSpam::class, ThrottleRequests::with(10, 1440, 'form')]); // 10 posts per visitor a day, a counter of its own
                 }
 
             }
