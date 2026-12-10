@@ -81,7 +81,7 @@ class V4SourceFixtureTest extends TestCase
     public function test_menu_items_are_ordered_by_group_parent_and_position(): void
     {
         $this->assertSame(
-            [6046, 6250, 6238, 6252, 6242, 6254, 5873, 5872],
+            [6046, 6250, 6238, 6252, 6260, 6242, 6254, 5873, 5872],
             $this->source->menuItems()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
         );
     }

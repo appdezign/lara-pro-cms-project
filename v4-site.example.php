@@ -28,6 +28,10 @@ return [
     // v4 user names that get a v10 account (webmaster role; admins get superadmin)
     'users' => ['webmaster'],
 
+    // unpublished v4 menu items that stay reachable at their own URL (out of the navigation),
+    // e.g. a page linked from the footer; other unpublished items redirect to their parent
+    'hidden' => [6197],
+
     // extra redirects (old path => new path), next to those the menu import derives
     'redirects' => [
         '/nl/portfolio/old-page.html' => '/nl/portfolio',

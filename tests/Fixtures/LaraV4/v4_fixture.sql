@@ -623,7 +623,8 @@ CREATE TABLE `lara_system_users` (
 -- an unpublished album with a zero date and a missing file, an empty category, a stale
 -- category link to another module, a page linking another page and its own image, an
 -- empty page, lorem widget, an unpublished menu item, a system menu, SEO rows (one for
--- an object that does not exist), settings (mapped, dropped, unknown, unpublished).
+-- an object that does not exist), settings (mapped, dropped, unknown, unpublished), a
+-- published page behind an unpublished menu item (reachable in v4, linked from the footer).
 
 INSERT INTO `lara_system_modules` (`id`, `module_name`, `friendly_name`, `module_type`, `licence`) VALUES
 (1, 'pages', 'Pagina', 'content', 1),(2, 'menu_editor', 'Menu', 'system', 1),(3, 'news', 'Nieuws', 'content', 1),(4, 'newsletter', 'Nieuwsbrieven', 'system', 1),(5, 'links', 'Links', 'content', 1),(6, 'portfolio', 'Portfolio', 'content', 1),(7, 'docs', 'Documenten', 'content', 1),(8, 'faq', 'Faq', 'content', 1),(9, 'video', 'Video', 'content', 1),(11, 'seo', 'SEO', 'system', 1),(12, 'users', 'Gebruikers', 'system', 1),(13, 'maps', 'Maps', 'system', 1),(14, 'contactform', 'Contactformulier', 'content', 1),(15, 'sitemap', 'Sitemap', 'system', 1),(17, 'team', 'Team', 'content', 1),(18, 'gallery', 'Foto-album', 'content', 1),(19, 'events', 'Agenda', 'content', 1),(20, 'sliders', 'Sliders', 'system', 1),(21, 'widgets', 'Blokken', 'system', 1),(22, 'settings', 'Instellingen', 'system', 1),(25, 'search', 'Zoeken', 'content', 1),(26, '404', '404', 'content', 1),(27, 'mailchimp', 'Nieuwsbrieven', 'content', 1),(28, 'audio', 'Audio', 'content', 1),(40, 'facebook', 'facebook', 'system', 1),(41, 'product', 'Product', 'content', 1),(42, 'places', 'places', 'content', 1),(43, 'language', 'language', 'system', 1);
@@ -659,7 +660,8 @@ INSERT INTO `lara_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`,
 (4, 1, 'welkom-bij-fixture', 'Welkom', '', '<p>Welkom. Zie <a href="/nl/contact.html">contact</a> en <a href="https://www.example-site.test/nl/portfolio/album-nieuwste-eerst.html">een album</a>.</p><p><img src="/cms/media/pages/nl/9101_kantoor.jpg" alt="Kantoor"></p>', '2017-01-01 10:00:00', '2017-09-19 11:53:27', 0, 0, 0, 1, 0, ''),
 (43, 1, 'contactgegevens', 'Contactgegevens', '', '<p>Teststraat 1</p>', '2017-01-01 10:00:00', '2017-09-25 08:40:29', 0, 0, 0, 1, 0, ''),
 (51, 1, 'album-nieuwste-eerst', 'Album nieuwste eerst', '', '', '2017-12-03 17:22:27', '2017-12-03 17:22:27', 0, 0, 0, 1, 0, ''),
-(60, 1, 'concept', 'Concept', '', '<p>Nog niet klaar</p>', '2018-01-01 10:00:00', '2018-01-01 10:00:00', 0, 0, 0, 0, 0, '');
+(60, 1, 'concept', 'Concept', '', '<p>Nog niet klaar</p>', '2018-01-01 10:00:00', '2018-01-01 10:00:00', 0, 0, 0, 0, 0, ''),
+(61, 1, 'colofon', 'Colofon', '', '<p>Ontwerp en bouw.</p>', '2018-02-01 10:00:00', '2018-02-01 10:00:00', 0, 0, 0, 1, 0, '');
 
 INSERT INTO `lara_nl_gallery` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
 (101, 1, 'album-nieuwste-eerst', 'Album nieuwste eerst', '', '', '2025-03-01 10:00:00', '2025-03-01 10:05:00', 0, 0, 0, 1, 0, ''),
@@ -718,7 +720,8 @@ INSERT INTO `lara_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `u
 (6242, 6238, '', 'Contactgegevens', '', 'contactgegevens', '/nl/contact/contactgegevens.html', 'pagina', 0, 1, 101, 43, 1, 1, 0),
 (6250, 0, '', 'Portfolio', '', 'portfolio', '/nl/portfolio.html', 'module', 0, 18, 133, 0, 2, 1, 1),
 (6252, 0, '', 'Video', '', 'video', '/nl/video.html', 'module', 0, 9, 141, 0, 5, 1, 0),
-(6254, 6250, '', 'Album nieuwste eerst', '', 'album-nieuwste-eerst', '/nl/portfolio/album-nieuwste-eerst.html', 'pagina', 0, 1, 101, 51, 1, 1, 0);
+(6254, 6250, '', 'Album nieuwste eerst', '', 'album-nieuwste-eerst', '/nl/portfolio/album-nieuwste-eerst.html', 'pagina', 0, 1, 101, 51, 1, 1, 0),
+(6260, 0, '', 'Colofon', '', 'colofon', '/nl/colofon.html', 'pagina', 0, 1, 101, 61, 6, 1, 0);
 
 INSERT INTO `lara_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
 (1, 6250, 'Portfolio', 'Albums van Fixture Fotografie', 'albums, foto');

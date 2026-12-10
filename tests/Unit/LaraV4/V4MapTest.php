@@ -83,7 +83,7 @@ class V4MapTest extends TestCase
         $this->assertSame(['audio', V4Map::KIND_SITE, 'audio'], [V4Map::resource('audio'), V4Map::kind('audio'), V4Map::entityKey('audio')]);
         $this->assertSame(['blogs', 'videos'], [V4Map::resource('news'), V4Map::resource('video')]);
         $this->assertNull(V4Map::resource('metro'));
-        $this->assertArrayHasKey('metro', V4Map::THEME_MODULES);
+        $this->assertArrayHasKey('metro', V4Map::UNUSED_MODULES);
         $this->assertSame('metro', V4Map::objectTable('metro'));
     }
 

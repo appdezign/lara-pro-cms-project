@@ -62,11 +62,11 @@ final class V4Map
     ];
 
     /**
-     * v4 content modules whose records are not imported because the client theme shows
-     * them (with the reason, reported instead of a missing-type warning).
+     * v4 content modules whose records are not imported because the site does not use them
+     * (with the reason, reported as info instead of a missing-type warning).
      */
-    public const THEME_MODULES = [
-        'metro' => 'home tiles: rebuilt in the client theme\'s home view',
+    public const UNUSED_MODULES = [
+        'metro' => 'home tiles with placeholder text, not shown by the template',
     ];
 
     /**

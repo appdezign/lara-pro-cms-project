@@ -38,6 +38,16 @@ class V4SiteTest extends TestCase
         $this->assertSame([], $site->users());
         $this->assertSame([], $site->redirects());
         $this->assertSame([], $site->menuItems());
+        $this->assertFalse($site->hides(6197));
+    }
+
+    public function test_hidden_menu_items(): void
+    {
+        $site = new V4Site(['hidden' => [6197, '6195']]);
+
+        $this->assertTrue($site->hides(6197));
+        $this->assertTrue($site->hides(6195), 'ids as strings');
+        $this->assertFalse($site->hides(6194));
     }
 
     public function test_the_example_file_is_valid(): void

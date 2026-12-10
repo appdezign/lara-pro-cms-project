@@ -99,8 +99,8 @@ class V4Inventory
 
             if ($kind === 'unknown') {
                 $this->findings[] = "Module '{$name}' is not in V4Map (neither content nor system).";
-            } elseif (isset(V4Map::THEME_MODULES[$name]) && $objects->isNotEmpty()) {
-                $this->findings[] = "Module '{$name}' has {$objects->count()} record(s) ({$published} published), not imported: ".V4Map::THEME_MODULES[$name].'.';
+            } elseif (isset(V4Map::UNUSED_MODULES[$name]) && $objects->isNotEmpty()) {
+                $this->findings[] = "Module '{$name}' has {$objects->count()} record(s) ({$published} published), not imported: ".V4Map::UNUSED_MODULES[$name].'.';
             } elseif (V4Map::kind($name) === V4Map::KIND_SITE && $objects->isNotEmpty()) {
                 $this->findings[] = "Module '{$name}' has {$objects->count()} record(s) ({$published} published) for the site type '{$resource}': build it in the site before the import.";
             } elseif ($kind === 'content' && $resource === null && $objects->isNotEmpty()) {

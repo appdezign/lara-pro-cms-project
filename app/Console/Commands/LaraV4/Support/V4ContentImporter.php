@@ -70,8 +70,8 @@ class V4ContentImporter
                 continue;
             }
 
-            if (isset(V4Map::THEME_MODULES[$module])) {
-                $this->add('info', $module, "{$objects->count()} v4 record(s) not imported: ".V4Map::THEME_MODULES[$module].'.');
+            if (isset(V4Map::UNUSED_MODULES[$module])) {
+                $this->add('info', $module, "{$objects->count()} v4 record(s) not imported: ".V4Map::UNUSED_MODULES[$module].'.');
 
                 continue;
             }

@@ -107,6 +107,7 @@ class V4ImportTest extends TestCase
             'unpublish' => ['gallery' => [102]],
             'users' => ['webmaster', 'redactie'],
             'redirects' => ['/nl/oud.html' => '/nl'],
+            'hidden' => [6260],
             'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
         ]);
 
@@ -152,7 +153,7 @@ class V4ImportTest extends TestCase
 
     public function test_pages_keep_their_id_and_skipped_pages_are_left_out(): void
     {
-        $this->assertEqualsCanonicalizing([4, 43, 60], DB::table('lara_content_pages')->where('cgroup', 'page')->pluck('id')->all(), 'page 51 skipped; the seed pages removed (fresh)');
+        $this->assertEqualsCanonicalizing([4, 43, 60, 61], DB::table('lara_content_pages')->where('cgroup', 'page')->pluck('id')->all(), 'page 51 skipped; the seed pages removed (fresh)');
 
         $home = DB::table('lara_content_pages')->find(4);
         $this->assertSame('welkom-bij-fixture', $home->slug);
@@ -235,7 +236,7 @@ class V4ImportTest extends TestCase
     {
         $items = DB::table('lara_menu_menu_items')->orderBy('lft')->get()->keyBy('id');
 
-        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 990001], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
+        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 990001], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
         $this->assertSame(1, (int) $items[6046]->is_home);
         $this->assertSame('entity', $items[6250]->type);
         $this->assertSame('form', $items[6238]->type);
@@ -255,6 +256,12 @@ class V4ImportTest extends TestCase
         $this->assertSame('/nl/contact', $redirects['/nl/contact/contactgegevens.html'], 'unpublished: to its parent');
         $this->assertSame('/nl', $redirects['/nl/video.html'], 'unpublished at the top: home');
         $this->assertSame('/nl', $redirects['/nl/oud.html'], 'from v4-site.php');
+
+        // hidden by v4-site.php: unpublished (out of the navigation), its own route kept, its page published
+        $this->assertSame(0, (int) $items[6260]->publish);
+        $this->assertSame('colofon', $items[6260]->route);
+        $this->assertSame('/nl/colofon', $redirects['/nl/colofon.html'], 'hidden: to its own route, not to home');
+        $this->assertSame(1, (int) DB::table('lara_content_pages')->where('id', 61)->value('publish'));
         $this->assertArrayNotHasKey('/nl/portfolio/album-nieuwste-eerst.html', $redirects, 'an unchanged album URL needs no redirect');
     }
 

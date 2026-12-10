@@ -24,6 +24,7 @@ final class V4Site
             'redirects' => (array) ($settings['redirects'] ?? []),
             'order' => (array) ($settings['order'] ?? []),
             'menu_items' => array_values((array) ($settings['menu_items'] ?? [])),
+            'hidden' => array_values(array_map('intval', (array) ($settings['hidden'] ?? []))),
         ];
     }
 
@@ -79,6 +80,17 @@ final class V4Site
     public function users(): array
     {
         return array_map('strval', $this->settings['users']);
+    }
+
+    /**
+     * Whether a v4 menu item that is unpublished stays reachable at its own URL, as v4 serves
+     * it (out of the navigation only; e.g. a page linked from the footer or from a text). v10
+     * routes every menu item, published or not, and shows only published ones in its menus;
+     * without this, an unpublished item redirects to its nearest published parent.
+     */
+    public function hides(int $menuId): bool
+    {
+        return in_array($menuId, $this->settings['hidden'], true);
     }
 
     /**

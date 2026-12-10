@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * - Redirects (301): every imported item's v4 URL (full_url, /nl/….html) → its v10 URL; the
  *   v4 URLs of the published records below a module item ({item}/{v4 slug}.html) → their v10
  *   detail URL ({route}/{slug}.html), when it differs (a changed slug or item URL); plus the redirects of v4-site.php. An unpublished item redirects to its
- *   nearest published parent (v4 served it, v10 does not), or the home page.
+ *   nearest published parent (v4 served it, v10 does not), or the home page; an item
+ *   v4-site.php hides keeps its own route (reachable, out of the navigation).
  *
  * - The site's own items (v4-site.php menu_items, e.g. an unpublished item that gives a v10
  *   form its routes) are added as the last children of the item with their parent route.
@@ -337,12 +338,12 @@ class V4MenuImporter
     }
 
     /**
-     * The route of an item, or of its nearest published parent when it is unpublished
-     * (null: the home page).
+     * The route of an item, or of its nearest published parent when it is unpublished and
+     * not hidden by v4-site.php (null: the home page).
      */
     private function visibleRoute(int $id): ?string
     {
-        while (isset($this->imported[$id]) && ! $this->imported[$id]['publish']) {
+        while (isset($this->imported[$id]) && ! $this->imported[$id]['publish'] && ! $this->site->hides($id)) {
             $id = (int) $this->imported[$id]['parent'];
         }
 

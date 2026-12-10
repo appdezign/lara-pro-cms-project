@@ -612,7 +612,8 @@ INSERT INTO `next_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`,
 (4, 1, 'welkom-bij-fixture', 'Welkom', '', '<p>Welkom. Zie <a href="/nl/contact.html">contact</a> en <a href="https://www.example-site.test/nl/portfolio/album-nieuwste-eerst.html">een album</a>.</p><p><img src="/cms/media/pages/nl/9101_kantoor.jpg" alt="Kantoor"></p>', '2017-01-01 10:00:00', '2017-09-19 11:53:27', 0, 1, ''),
 (43, 1, 'contactgegevens', 'Contactgegevens', '', '<p>Teststraat 1</p>', '2017-01-01 10:00:00', '2017-09-25 08:40:29', 0, 1, ''),
 (51, 1, 'album-nieuwste-eerst', 'Album nieuwste eerst', '', '', '2017-12-03 17:22:27', '2017-12-03 17:22:27', 0, 1, ''),
-(60, 1, 'concept', 'Concept', '', '<p>Nog niet klaar</p>', '2018-01-01 10:00:00', '2018-01-01 10:00:00', 0, 0, '');
+(60, 1, 'concept', 'Concept', '', '<p>Nog niet klaar</p>', '2018-01-01 10:00:00', '2018-01-01 10:00:00', 0, 0, ''),
+(61, 1, 'colofon', 'Colofon', '', '<p>Ontwerp en bouw.</p>', '2018-02-01 10:00:00', '2018-02-01 10:00:00', 0, 1, '');
 
 -- dropped (not in this schema): widget, app, slug_lock
 INSERT INTO `next_nl_gallery` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
@@ -687,7 +688,8 @@ INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `u
 (6242, 6238, '', 'Contactgegevens', '', 'contactgegevens', '/nl/contact/contactgegevens.html', 'pagina', 0, 1, 101, 43, 1, 1, 0),
 (6250, 0, '', 'Portfolio', '', 'portfolio', '/nl/portfolio.html', 'module', 0, 18, 133, 0, 2, 1, 1),
 (6252, 0, '', 'Video', '', 'video', '/nl/video.html', 'module', 0, 9, 141, 0, 5, 1, 0),
-(6254, 6250, '', 'Album nieuwste eerst', '', 'album-nieuwste-eerst', '/nl/portfolio/album-nieuwste-eerst.html', 'pagina', 0, 1, 101, 51, 1, 1, 0);
+(6254, 6250, '', 'Album nieuwste eerst', '', 'album-nieuwste-eerst', '/nl/portfolio/album-nieuwste-eerst.html', 'pagina', 0, 1, 101, 51, 1, 1, 0),
+(6260, 0, '', 'Colofon', '', 'colofon', '/nl/colofon.html', 'pagina', 0, 1, 101, 61, 6, 1, 0);
 
 INSERT INTO `next_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
 (1, 6250, 'Portfolio', 'Albums van Fixture Fotografie', 'albums, foto');
