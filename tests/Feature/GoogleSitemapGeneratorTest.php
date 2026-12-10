@@ -87,6 +87,23 @@ class GoogleSitemapGeneratorTest extends TestCase
      * A menu item without a date (corpot's contact form page: the import wrote no updated_at)
      * gets no <lastmod>: an empty one is an invalid date for Search Console.
      */
+    /**
+     * A module listed without detail pages (erwinnyhoff.nl: the tour lists the events, v4 had no
+     * event pages) unpublishes its show view: the module page is listed, its objects are not.
+     */
+    public function test_the_objects_of_a_module_whose_show_view_is_unpublished_are_not_listed(): void
+    {
+        [$item, $entity] = $this->moduleItem();
+        $object = $this->visibleObject($entity);
+        $suffix = $entity->objrel_has_terms ? '.html' : '';
+        DB::table('lara_resource_entity_views')->where('entity_id', $entity->id)->where('method', 'show')->update(['publish' => 0]);
+
+        $urls = array_keys($this->generate());
+
+        $this->assertContains(url('/').'/'.$this->locale().'/'.$item->route, $urls, 'The module page itself.');
+        $this->assertNotContains(url('/').'/'.$this->locale().'/'.$item->route.'/'.$object->slug.$suffix, $urls);
+    }
+
     public function test_an_item_without_a_date_has_no_empty_lastmod(): void
     {
         // a page item with neither date (a form item falls back to its own updated_at the same way)

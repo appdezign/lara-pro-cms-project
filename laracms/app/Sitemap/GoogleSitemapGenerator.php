@@ -71,8 +71,9 @@ class GoogleSitemapGenerator
 
                     $xml .= $this->url($baseUrl.'/'.$language.'/'.$menuItem->route, $lastModified, $eol);
 
-                    // the detail pages of a module (only when the entity has a show view)
-                    if ($entity !== null && $entity->views()->where('method', 'show')->exists()) {
+                    // the detail pages of a module, only when the entity has a published show view: a site
+                    // that lists a module without detail pages unpublishes it (erwinnyhoff.nl: the tour)
+                    if ($entity !== null && $entity->views()->where('method', 'show')->where('publish', 1)->exists()) {
                         // with terms the detail route is {route}/{slug}.html (laracms/app/Routes/web.php)
                         $suffix = $entity->objrel_has_terms ? '.html' : '';
 
