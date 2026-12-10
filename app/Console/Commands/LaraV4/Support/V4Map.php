@@ -25,6 +25,12 @@ final class V4Map
     /** A v10 demo content type (video): kept from the demo by lara:v4:prepare-target when the v4 site uses the module. */
     public const KIND_DEMO = 'demo';
 
+    /**
+     * A content type built in the site itself (audio on erwinnyhoff.nl): not in the demo,
+     * so prepare-target does not keep it; the import fills it once the site has it.
+     */
+    public const KIND_SITE = 'site';
+
     /** The v10 standard content types every site keeps (as V8Map::STANDARD_ENTITIES), by entity key. */
     public const STANDARD_KEYS = ['blog', 'doc', 'gallery'];
 
@@ -41,8 +47,10 @@ final class V4Map
         'news' => ['table' => 'news', 'resource' => 'blogs', 'kind' => self::KIND_STANDARD],
         'docs' => ['table' => 'docs', 'resource' => 'docs', 'kind' => self::KIND_STANDARD],
         'contactform' => ['table' => null, 'resource' => 'contactforms', 'kind' => self::KIND_FORM],
-        'audio' => ['table' => 'audio', 'resource' => null, 'kind' => null],
-        'events' => ['table' => 'events', 'resource' => null, 'kind' => null],
+        'audio' => ['table' => 'audio', 'resource' => 'audio', 'kind' => self::KIND_SITE],
+        'events' => ['table' => 'events', 'resource' => 'events', 'kind' => self::KIND_DEMO],
+        'faces' => ['table' => 'faces', 'resource' => null, 'kind' => null],
+        'metro' => ['table' => 'metro', 'resource' => null, 'kind' => null],
         'faq' => ['table' => 'faq', 'resource' => null, 'kind' => null],
         'links' => ['table' => 'links', 'resource' => null, 'kind' => null],
         'places' => ['table' => 'places', 'resource' => null, 'kind' => null],
@@ -54,6 +62,14 @@ final class V4Map
     ];
 
     /**
+     * v4 content modules whose records are not imported because the client theme shows
+     * them (with the reason, reported instead of a missing-type warning).
+     */
+    public const THEME_MODULES = [
+        'metro' => 'home tiles: rebuilt in the client theme\'s home view',
+    ];
+
+    /**
      * v4 modules that are screens or page functions without content of their own; v10 has
      * its own (menu, SEO, users, settings, search, sitemap) or drops them (Facebook,
      * Mailchimp sign-up, maps as a module).
@@ -61,6 +77,8 @@ final class V4Map
     public const SYSTEM_MODULES = [
         'menu_editor', 'seo', 'users', 'maps', 'sitemap', 'settings', 'search', '404',
         'mailchimp', 'facebook', 'language',
+        // older schema (erwinnyhoff.nl): banner screen without a table, theme colour editor
+        'banners', 'styles',
     ];
 
     /**

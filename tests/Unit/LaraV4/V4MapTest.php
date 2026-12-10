@@ -14,6 +14,9 @@ class V4MapTest extends TestCase
         'settings', 'search', '404', 'mailchimp', 'audio', 'facebook', 'product', 'places', 'language',
     ];
 
+    /** The extra modules of the older v4 schema (erwinnyhoff.nl). */
+    private const OLDER_MODULES = ['banners', 'styles', 'faces', 'metro'];
+
     public function test_every_v49_module_is_either_a_content_or_a_system_module(): void
     {
         foreach (self::V49_MODULES as $module) {
@@ -72,5 +75,27 @@ class V4MapTest extends TestCase
         $this->assertSame('company_latitude', V4Map::setting('company_lat'));
         $this->assertSame('company_email', V4Map::setting('standard_email'));
         $this->assertNull(V4Map::setting('google_analytics_code'));
+    }
+
+    public function test_the_nyhoff_modules_map_to_their_v10_types(): void
+    {
+        $this->assertSame(['events', V4Map::KIND_DEMO, 'event'], [V4Map::resource('events'), V4Map::kind('events'), V4Map::entityKey('events')]);
+        $this->assertSame(['audio', V4Map::KIND_SITE, 'audio'], [V4Map::resource('audio'), V4Map::kind('audio'), V4Map::entityKey('audio')]);
+        $this->assertSame(['blogs', 'videos'], [V4Map::resource('news'), V4Map::resource('video')]);
+        $this->assertNull(V4Map::resource('metro'));
+        $this->assertArrayHasKey('metro', V4Map::THEME_MODULES);
+        $this->assertSame('metro', V4Map::objectTable('metro'));
+    }
+
+    public function test_events_keep_their_demo_type_and_a_site_type_is_not_kept_from_the_demo(): void
+    {
+        $this->assertSame(['event', 'video', 'contactform'], V4Map::keptDemoKeys(['pages', 'events', 'audio', 'video', 'contactform', 'metro']));
+    }
+
+    public function test_every_module_of_the_older_schema_is_known(): void
+    {
+        foreach (self::OLDER_MODULES as $module) {
+            $this->assertTrue(V4Map::isContentModule($module) xor V4Map::isSystemModule($module), $module);
+        }
     }
 }

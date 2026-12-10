@@ -70,6 +70,12 @@ class V4ContentImporter
                 continue;
             }
 
+            if (isset(V4Map::THEME_MODULES[$module])) {
+                $this->add('info', $module, "{$objects->count()} v4 record(s) not imported: ".V4Map::THEME_MODULES[$module].'.');
+
+                continue;
+            }
+
             if ($this->targets->table($module) === null) {
                 $this->add('warning', $module, "{$objects->count()} v4 record(s) not imported: no v10 content type (".(V4Map::resource($module) ?? 'no mapping').').');
 

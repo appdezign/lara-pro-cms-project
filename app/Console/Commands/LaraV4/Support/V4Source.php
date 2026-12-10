@@ -30,6 +30,7 @@ class V4Source
         'objects' => ['widget', 'app', 'slug_lock'],
         'categories' => ['cat_text'],
         'media' => ['image_alt', 'image_title'],
+        'attachments' => ['att_media_id'],
     ];
 
     /** @var array<string, list<string>> */
@@ -186,6 +187,21 @@ class V4Source
             ->orderBy('object_id')->orderBy('media_id')
             ->get()
             ->map(fn (object $row): object => $this->withColumns($row, 'media'));
+    }
+
+    /**
+     * The attachments of one module's records to another module's record (news → audio on
+     * erwinnyhoff.nl): module_id, object_id, att_module_id, att_object_id and, in the older
+     * schema, att_media_id (one file of that record; null in the v4.9 schema).
+     *
+     * @return Collection<int, object>
+     */
+    public function attachments(): Collection
+    {
+        $table = $this->contentTable('attachments');
+
+        return ! $this->hasTable($table) ? collect() : $this->connection()->table($table)->orderBy('att_id')->get()
+            ->map(fn (object $row): object => $this->withColumns($row, 'attachments'));
     }
 
     /**
