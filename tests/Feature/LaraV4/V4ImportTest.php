@@ -295,6 +295,13 @@ class V4ImportTest extends TestCase
         $this->assertStringContainsString("'company_fax'", collect(static::$first['settings'])->pluck('message')->implode("\n"));
     }
 
+    public function test_a_page_with_one_photo_gets_it_as_featured_image_without_a_gallery(): void
+    {
+        $types = DB::table('lara_object_images')->where('mediable_id', 4)->where('mediable_type', 'like', '%Page')->pluck('type')->all();
+
+        $this->assertSame(['featured'], $types, 'v4 feat_img.php shows a gallery outside albums only from two photos on');
+    }
+
     public function test_urls_in_the_text_are_rewritten(): void
     {
         $body = (string) DB::table('lara_content_pages')->where('id', 4)->value('body');

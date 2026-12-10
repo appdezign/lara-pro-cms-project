@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Storage;
  *   featured image; the gallery is every photo of the record, the featured one included, in
  *   v4 order: albums on media_date in the album's direction (sortalbum), other modules
  *   media_date desc, equal dates by media id. An album with photos but no featured photo
- *   gets its first photo as featured image (the v10 overview requires an image; reported).
+ *   gets its first photo as featured image (the v10 overview requires an image; reported). A
+ *   record of another module with a single photo has no gallery (v4 shows none).
  *   Sliders have a featured image only.
  * - Alt and title from v4; the caption only when an editor typed one (V4Source::isRealCaption()).
  * - Files (filetype doc, e.g. the mp3 tracks of an audio record on erwinnyhoff.nl): copied to
@@ -200,7 +201,9 @@ class V4MediaImporter
 
         $types = $featured === [] ? [] : ['featured' => [$featured[0]]];
 
-        if (in_array($module, self::GALLERY_MODULES, true)) {
+        // feat_img.php: an album always shows its gallery, another record only from two photos on
+        // (a single photo is its featured image only)
+        if (in_array($module, self::GALLERY_MODULES, true) && ($module === 'gallery' || count($paths) > 1)) {
             $types['gallery'] = $paths;
         }
 
