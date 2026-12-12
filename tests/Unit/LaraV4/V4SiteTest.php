@@ -20,6 +20,16 @@ class V4SiteTest extends TestCase
         $this->assertTrue($site->skips('categories', 519));
     }
 
+    public function test_a_user_can_get_another_email_address(): void
+    {
+        $site = new V4Site(['users' => ['redactie', 'webmaster' => 'info@client.test']]);
+
+        $this->assertSame(['redactie', 'webmaster'], $site->users());
+        $this->assertSame('info@client.test', $site->userEmail('webmaster'));
+        $this->assertNull($site->userEmail('redactie'));
+        $this->assertNull($site->userEmail('oud'));
+    }
+
     public function test_unpublish_users_and_redirects(): void
     {
         $site = new V4Site(['unpublish' => ['video' => [1]], 'users' => ['webmaster'], 'redirects' => ['/nl/a.html' => '/nl']]);

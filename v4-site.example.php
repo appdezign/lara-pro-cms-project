@@ -25,8 +25,10 @@ return [
         'categories' => [516, 518, 504],
     ],
 
-    // v4 user names that get a v10 account (webmaster role; admins get superadmin)
+    // v4 user names that get a v10 account (webmaster role; admins get superadmin); name =>
+    // e-mail gives the account another address than its v4 one (also used to match owners)
     'users' => ['webmaster'],
+    // 'users' => ['webmaster' => 'info@client.nl'],
 
     // unpublished v4 menu items that stay reachable at their own URL (out of the navigation),
     // e.g. a page linked from the footer; other unpublished items redirect to their parent

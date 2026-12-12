@@ -16,6 +16,8 @@ use Lara\Common\Models\User;
  * other v4 users are not imported (reported).
  *
  * Rerunnable: an existing account (same email) keeps its password; only differences are written.
+ * v4-site.php may give a user another address ('users' => ['webmaster' => 'info@…']): that
+ * address is the account's, and the match.
  */
 class V4UserImporter
 {
@@ -38,6 +40,8 @@ class V4UserImporter
 
                 continue;
             }
+
+            $v4->email = $this->site->userEmail((string) $v4->username) ?? $v4->email;
 
             if (V4Source::isEmpty($v4->email)) {
                 $this->add('warning', 'users', "v4 user {$v4->id} '{$v4->username}' has no email; not imported.");

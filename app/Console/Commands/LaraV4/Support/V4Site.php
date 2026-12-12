@@ -20,7 +20,7 @@ final class V4Site
         $this->settings = [
             'skip' => (array) ($settings['skip'] ?? []),
             'unpublish' => (array) ($settings['unpublish'] ?? []),
-            'users' => array_values((array) ($settings['users'] ?? [])),
+            'users' => (array) ($settings['users'] ?? []),
             'redirects' => (array) ($settings['redirects'] ?? []),
             'order' => (array) ($settings['order'] ?? []),
             'menu_items' => array_values((array) ($settings['menu_items'] ?? [])),
@@ -75,13 +75,29 @@ final class V4Site
     }
 
     /**
-     * The v4 user names that get a v10 account.
+     * The v4 user names that get a v10 account: a list of names, or name => e-mail for an
+     * account that gets another address than its v4 one (hagelbestendigdak.com: webmaster →
+     * the client's address).
      *
      * @return list<string>
      */
     public function users(): array
     {
-        return array_map('strval', $this->settings['users']);
+        return array_map(
+            fn (int|string $key, mixed $value): string => is_int($key) ? (string) $value : $key,
+            array_keys($this->settings['users']),
+            array_values($this->settings['users']),
+        );
+    }
+
+    /**
+     * The e-mail address v4-site.php gives a v4 user instead of its v4 one, or null.
+     */
+    public function userEmail(string $name): ?string
+    {
+        $email = $this->settings['users'][$name] ?? null;
+
+        return is_string($email) && trim($email) !== '' ? trim($email) : null;
     }
 
     /**

@@ -18,7 +18,7 @@ class V4Targets
     /** @var array<string, int>|null lower-case email => v10 user id */
     private ?array $usersByEmail = null;
 
-    public function __construct(private readonly V4Source $source) {}
+    public function __construct(private readonly V4Source $source, private readonly V4Site $site) {}
 
     /**
      * The v10 entity row of a v4 module, or null when v10 has none (no mapping or not built).
@@ -60,15 +60,16 @@ class V4Targets
     }
 
     /**
-     * The v10 owner of a v4 record: the v10 user with the email of the v4 owner, or else the
-     * first superadmin (v10 requires an owner).
+     * The v10 owner of a v4 record: the v10 user with the email of the v4 owner (or the address
+     * v4-site.php gives that user), or else the first superadmin (v10 requires an owner).
      */
     public function owner(int $v4UserId): int
     {
         $this->usersByEmail ??= DB::table('lara_auth_users')->whereNull('deleted_at')->pluck('id', 'email')
             ->mapWithKeys(fn ($id, $email): array => [mb_strtolower((string) $email) => (int) $id])->all();
 
-        $email = mb_strtolower((string) $this->source->connection()->table($this->source->systemTable('users'))->where('id', $v4UserId)->value('email'));
+        $v4 = $this->source->connection()->table($this->source->systemTable('users'))->where('id', $v4UserId)->first(['username', 'email']);
+        $email = mb_strtolower((string) ($v4 === null ? '' : ($this->site->userEmail((string) $v4->username) ?? $v4->email)));
 
         return $this->usersByEmail[$email] ?? $this->fallbackOwner();
     }

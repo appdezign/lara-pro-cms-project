@@ -148,7 +148,7 @@ class V4ImportTest extends TestCase
         $site = static::$site = new V4Site([
             'skip' => ['pages' => [51], 'categories' => [606]],
             'unpublish' => ['gallery' => [102]],
-            'users' => ['webmaster', 'redactie'],
+            'users' => ['webmaster', 'redactie' => 'redactie@client.test'],
             'redirects' => ['/nl/oud.html' => '/nl'],
             'hidden' => [6260, 6264],
             'as_page' => [6262],
@@ -158,7 +158,7 @@ class V4ImportTest extends TestCase
         foreach (self::STEPS as $step) {
             foreach (['first', 'second'] as $run) {
                 $source = new V4Source;
-                $targets = new V4Targets($source);
+                $targets = new V4Targets($source, $site);
                 $importer = match ($step) {
                     'users' => new V4UserImporter($source, $site),
                     'content' => new V4ContentImporter($source, $targets, $site),
@@ -192,7 +192,8 @@ class V4ImportTest extends TestCase
         $webmaster = User::where('email', 'webmaster@example.test')->firstOrFail();
 
         $this->assertTrue($webmaster->hasRole('superadmin'), 'v4 isadmin → superadmin');
-        $this->assertTrue(User::where('email', 'redactie@example.test')->firstOrFail()->hasRole('webmaster'));
+        $this->assertTrue(User::where('email', 'redactie@client.test')->firstOrFail()->hasRole('webmaster'), 'the address v4-site.php gives');
+        $this->assertFalse(User::where('email', 'redactie@example.test')->exists());
         $this->assertFalse(User::where('name', 'oud')->exists(), 'a user v4-site.php does not name is not imported');
     }
 
@@ -415,7 +416,7 @@ class V4ImportTest extends TestCase
         DB::table('lara_content_pages')->insert([...$page, 'id' => 999901, 'cgroup' => 'email', 'slug' => 'contactforms-email-nl', 'title' => 'Contactforms Email Title']);
 
         $source = new V4Source;
-        $report = (new V4ContentImporter($source, new V4Targets($source), static::$site))->run(fresh: true);
+        $report = (new V4ContentImporter($source, new V4Targets($source, static::$site), static::$site))->run(fresh: true);
 
         $this->assertTrue(DB::table('lara_content_pages')->where('id', 999901)->exists());
         $this->assertSame([], array_values(array_filter($report, fn (array $line): bool => str_contains($line['message'], 'does not have'))));
@@ -427,7 +428,7 @@ class V4ImportTest extends TestCase
     {
         $source = new V4Source;
 
-        return new V4Verifier($source, new V4Targets($source), static::$site);
+        return new V4Verifier($source, new V4Targets($source, static::$site), static::$site);
     }
 
     public function test_verify_finds_nothing_after_the_import(): void
