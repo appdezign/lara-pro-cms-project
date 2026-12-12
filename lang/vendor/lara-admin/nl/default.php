@@ -11,6 +11,9 @@ return [
     'character-counter' => [
         'character_label' => '_character_label',
     ],
+    'colorswatches' => [
+        'none' => '_none',
+    ],
     'column' => [
         'body' => 'tekst',
         'body2' => 'tekst 2',
@@ -61,6 +64,7 @@ return [
         'related_entities' => 'gerelateerde modules',
         'related_entity_objects' => 'gerelateerde items',
         'related_page_objects' => 'gerelateerde pagina\'s',
+        'related_urls' => 'gerelateerde links',
     ],
     'fileupload' => [
         'caption' => 'onderschrift',
@@ -89,6 +93,7 @@ return [
         'related_entities' => 'modules',
         'related_entity_objects' => 'module items',
         'related_page_objects' => 'pagina\'s',
+        'related_urls' => 'links',
         'videofiles' => 'video bestanden',
         'videos' => 'video\'s',
     ],
@@ -102,6 +107,8 @@ return [
         'object_id' => 'item',
         'page' => 'pagina',
         'resource_slug' => 'module',
+        'title' => 'titel',
+        'url' => 'url',
         'video_title' => 'video titel',
         'vidfile_date' => 'videobestand datum',
         'vidfile_original' => 'videobestand origineel',
