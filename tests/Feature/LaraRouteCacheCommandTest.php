@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Lara\Common\Console\LaraRouteCacheCommand;
 use Lara\Front\Services\WidgetCache;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Tests\TestCase;
@@ -73,6 +75,41 @@ class LaraRouteCacheCommandTest extends TestCase
         foreach ($this->routeCacheFiles() as $path) {
             $this->assertFileExists($path);
         }
+    }
+
+    /**
+     * Cloudways disables putenv for PHP-FPM, and the admin's cache action runs this command in a
+     * web request: without putenv the cache must still be built where $_SERVER points, even when
+     * getenv holds another path (as one set by the shell).
+     */
+    public function test_builds_the_route_cache_without_putenv(): void
+    {
+        $command = new class($this->app->make(Filesystem::class)) extends LaraRouteCacheCommand
+        {
+            public static int $putenvChecks = 0;
+
+            protected function canPutenv(): bool
+            {
+                self::$putenvChecks++;
+
+                return false;
+            }
+        };
+        $this->app->instance(LaraRouteCacheCommand::class, $command);
+
+        $elsewhere = $this->cacheDirectory.'/elsewhere/routes-v7.php';
+        putenv('APP_ROUTES_CACHE='.$elsewhere);
+
+        $this->artisan('lara:route:cache')
+            ->expectsOutputToContain('Routes cached successfully for all locales!')
+            ->assertSuccessful();
+
+        $this->assertGreaterThan(0, $command::$putenvChecks, 'the command without putenv ran');
+        $this->assertSame($elsewhere, getenv('APP_ROUTES_CACHE'), 'getenv untouched');
+        foreach ($this->routeCacheFiles() as $path) {
+            $this->assertFileExists($path);
+        }
+        $this->assertDirectoryDoesNotExist($this->cacheDirectory.'/elsewhere');
     }
 
     public function test_flushes_the_widget_caches(): void
