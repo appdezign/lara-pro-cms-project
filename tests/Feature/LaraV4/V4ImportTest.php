@@ -358,6 +358,15 @@ class V4ImportTest extends TestCase
         $this->assertSame(static::WIDGET_LINKS ? 'Lees meer' : null, $widgets[20]->linktext);
     }
 
+    public function test_widgets_get_the_hook_and_type_the_admin_requires(): void
+    {
+        $widgets = DB::table('lara_blocks_widgets')->get()->keyBy('id');
+
+        $this->assertSame('home1', $widgets[19]->hook, 'the v4 area');
+        $this->assertSame('home2', $widgets[20]->hook);
+        $this->assertSame('text', $widgets[19]->type);
+    }
+
     public function test_attachments_become_related_items(): void
     {
         $related = fn (int $page): ?object => DB::table('lara_object_related')->where('entity_type', 'like', '%Page')->where('entity_id', $page)->first();

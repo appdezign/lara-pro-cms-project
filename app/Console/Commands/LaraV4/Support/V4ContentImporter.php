@@ -167,6 +167,9 @@ class V4ContentImporter
                 // (hagelbestendigdak.com: url empty, url_title '0')
                 'linkurl' => $this->widgetLink($o),
                 'linktext' => $this->widgetLink($o) === null ? null : $this->text($o->url_title ?? null),
+                // the admin requires both: the v4 area (home1, footer2, ...) is a v10 hook; v4 widgets are text blocks
+                'hook' => $this->widgetHook($o),
+                'type' => 'text',
             ],
             'events' => [...$row,
                 'slug' => $this->eventSlugs[(int) $o->id] ?? $row['slug'],
@@ -417,6 +420,30 @@ class V4ContentImporter
     private function text(mixed $value): ?string
     {
         return V4Source::isEmpty($value) ? null : trim((string) $value);
+    }
+
+    /** @var list<string>|null */
+    private ?array $widgetHooks = null;
+
+    /**
+     * The v10 hook of a widget: its v4 area when the admin offers it (the widgets type's hook options),
+     * else content_bottom (the admin cannot save a widget without a hook).
+     */
+    private function widgetHook(object $o): string
+    {
+        $area = trim((string) ($o->area ?? ''));
+        $this->widgetHooks ??= json_decode((string) DB::table('lara_resource_entity_custom_fields as f')
+            ->join('lara_resource_entities as e', 'e.id', '=', 'f.entity_id')
+            ->where('e.resource_slug', 'widgets')->where('f.field_name', 'hook')
+            ->value('f.field_options'), true) ?: [];
+
+        if ($area !== '' && ($this->widgetHooks === [] || in_array($area, $this->widgetHooks, true))) {
+            return $area;
+        }
+
+        $this->add('warning', 'widgets', "v4 widget {$o->id} '{$o->object_title}': area '{$area}' is no v10 hook; set to content_bottom.");
+
+        return 'content_bottom';
     }
 
     /** The URL of a widget's link, or null ('#' is no link). */
