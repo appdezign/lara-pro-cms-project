@@ -6,6 +6,7 @@ return [
         'mycheckboxlist' => 'mycheckboxlist',
         'mycolor' => 'mycolor',
         'mycolorpicker' => 'mycolorpicker',
+        'mycolorswatch' => '_mycolorswatch',
         'mydate' => 'mydate',
         'mydatetime' => 'mydatetime',
         'mydecimal' => 'mydecimal',
