@@ -353,6 +353,7 @@ class V4ImportTest extends TestCase
         $widgets = DB::table('lara_blocks_widgets')->get()->keyBy('id');
 
         $this->assertNull($widgets[19]->linkurl, "a link '#' is no link");
+        $this->assertNull($widgets[19]->linktext, "no link, no text (v4 url_title '0')");
         $this->assertSame(static::WIDGET_LINKS ? '/nl/contact' : null, $widgets[20]->linkurl, 'the v4 URL of an unpublished page: its redirect');
         $this->assertSame(static::WIDGET_LINKS ? 'Lees meer' : null, $widgets[20]->linktext);
     }

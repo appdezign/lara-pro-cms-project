@@ -163,9 +163,10 @@ class V4ContentImporter
             'widgets' => [...$row,
                 'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
-                // the "Lees meer" link below the block (widgets_meta url, url_title)
-                'linkurl' => $this->text($o->url ?? null) === '#' ? null : $this->text($o->url ?? null),
-                'linktext' => $this->text($o->url_title ?? null),
+                // the "Lees meer" link below the block (widgets_meta url, url_title); no link, no text
+                // (hagelbestendigdak.com: url empty, url_title '0')
+                'linkurl' => $this->widgetLink($o),
+                'linktext' => $this->widgetLink($o) === null ? null : $this->text($o->url_title ?? null),
             ],
             'events' => [...$row,
                 'slug' => $this->eventSlugs[(int) $o->id] ?? $row['slug'],
@@ -416,6 +417,14 @@ class V4ContentImporter
     private function text(mixed $value): ?string
     {
         return V4Source::isEmpty($value) ? null : trim((string) $value);
+    }
+
+    /** The URL of a widget's link, or null ('#' is no link). */
+    private function widgetLink(object $o): ?string
+    {
+        $url = $this->text($o->url ?? null);
+
+        return $url === '#' ? null : $url;
     }
 
     /**

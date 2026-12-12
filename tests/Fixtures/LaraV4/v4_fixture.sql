@@ -682,7 +682,7 @@ INSERT INTO `lara_nl_widgets` (`id`, `object_user`, `object_slug`, `object_title
 (19, 1, 'lorem-ipsum-dolor-1', 'Lorem ipsum dolor 1', '', '<p>Lorem ipsum dolor sit amet.</p>', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 0, 0, 1, 1, 0, '');
 
 INSERT INTO `lara_nl_widgets_meta` (`meta_id`, `object_id`, `area`, `url`, `url_title`) VALUES
-(19, 19, 'home1', '#', '');
+(19, 19, 'home1', '#', '0');
 
 INSERT INTO `lara_nl_categories` (`cat_id`, `module_id`, `parent_id`, `cat_name`, `cat_slug`, `cat_text`, `sort`, `publish`) VALUES
 (463, 20, 0, 'home', 'home', '', 1, 1),
