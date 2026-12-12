@@ -78,6 +78,56 @@ class FrontRelatedPagesTest extends TestCase
         $this->assertSame([], app(FrontObjectRepository::class)->getFrontRelated($this->pagesEntity(), $source->id));
     }
 
+    public function test_related_urls_follow_the_internal_items_and_open_in_a_new_tab(): void
+    {
+        [$source, $inMenu] = $this->pages();
+
+        ObjectRelated::create([
+            'entity_type' => Page::class,
+            'entity_id' => $source->id,
+            'related_page_objects' => [['page_object_id' => $inMenu->id]],
+            'related_entity_objects' => [],
+            'related_entities' => [],
+            'related_urls' => [
+                ['title' => 'Lara CMS', 'url' => 'https://www.laracms.nl'],
+                ['title' => 'Laravel', 'url' => 'https://laravel.com/docs'],
+            ],
+        ]);
+
+        $related = app(FrontObjectRepository::class)->getFrontRelated($this->pagesEntity(), $source->id);
+
+        $this->assertSame([$inMenu->title, 'Lara CMS', 'Laravel'], array_column($related, 'title'));
+
+        $this->assertSame('_self', $related[0]->target);
+        foreach ([1 => 'https://www.laracms.nl', 2 => 'https://laravel.com/docs'] as $index => $url) {
+            $this->assertSame($url, $related[$index]->url);
+            $this->assertNull($related[$index]->route);
+            $this->assertNull($related[$index]->params);
+            $this->assertSame('_blank', $related[$index]->target);
+        }
+    }
+
+    public function test_a_row_with_only_related_urls_works(): void
+    {
+        [$source] = $this->pages();
+
+        // as an import writes it: the other related columns stay null
+        ObjectRelated::create([
+            'entity_type' => Page::class,
+            'entity_id' => $source->id,
+            'related_urls' => [
+                ['title' => 'Lara CMS', 'url' => 'https://www.laracms.nl'],
+                ['title' => 'Script', 'url' => 'javascript:alert(1)'],
+                ['title' => '', 'url' => 'http://example.com/no-title'],
+            ],
+        ]);
+
+        $related = app(FrontObjectRepository::class)->getFrontRelated($this->pagesEntity(), $source->id);
+
+        $this->assertSame(['Lara CMS', 'http://example.com/no-title'], array_column($related, 'title'), 'Only web links; a link without a title shows its url.');
+        $this->assertSame(['https://www.laracms.nl', 'http://example.com/no-title'], array_column($related, 'url'));
+    }
+
     public function test_the_page_menu_url_is_the_redirect_target(): void
     {
         [, $inMenu, $notInMenu] = $this->pages();
