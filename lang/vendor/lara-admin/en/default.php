@@ -11,6 +11,9 @@ return [
     'character-counter' => [
         'character_label' => '_character_label',
     ],
+    'colorswatches' => [
+        'none' => '_none',
+    ],
     'column' => [
         'body' => 'body',
         'body2' => 'body2',
@@ -61,6 +64,7 @@ return [
         'related_entities' => 'related entities',
         'related_entity_objects' => 'related items',
         'related_page_objects' => 'related pages',
+        'related_urls' => 'related links',
     ],
     'fileupload' => [
         'caption' => 'caption',
@@ -89,6 +93,7 @@ return [
         'related_entities' => 'related modules',
         'related_entity_objects' => 'related items',
         'related_page_objects' => 'related pages',
+        'related_urls' => 'related links',
         'videofiles' => 'video files',
         'videos' => 'videos',
     ],
@@ -102,6 +107,8 @@ return [
         'object_id' => 'item',
         'page' => 'page',
         'resource_slug' => 'module',
+        'title' => 'title',
+        'url' => 'url',
         'video_title' => 'video title',
         'vidfile_date' => 'vidfile date',
         'vidfile_original' => 'vidfile original',
