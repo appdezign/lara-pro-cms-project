@@ -205,6 +205,15 @@ class V4Source
     }
 
     /**
+     * Whether an attachment is one file of the attached record (att_media_id; 0 or null: the
+     * record itself, a related item).
+     */
+    public static function hasAttachedFile(object $attachment): bool
+    {
+        return (int) ($attachment->att_media_id ?? 0) > 0;
+    }
+
+    /**
      * The layout rows (module_id, object_id, layout_key, layout_value). v4.9 schema:
      * object2layout as is; older schema: obj2layout with a layout id, named by
      * system_layouts (layout_key "layout").

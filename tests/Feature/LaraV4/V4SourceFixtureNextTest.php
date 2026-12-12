@@ -20,9 +20,9 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
     public function test_menu_items_are_ordered_by_group_parent_and_position(): void
     {
         $this->assertSame(
-            [6046, 6250, 6238, 6252, 6260, 6270, 6242, 6254, 5873, 5872],
+            [6046, 6250, 6238, 6252, 6260, 6270, 6262, 6242, 6254, 5873, 5872],
             $this->source->menuItems()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
-            'plus the audio item 6270',
+            'plus the audio item 6270 and the occasions item 6262',
         );
     }
 
@@ -31,13 +31,13 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
         $used = $this->source->usedModules();
         sort($used);
 
-        // this fixture also has the erwinnyhoff.nl modules (audio, events, news)
-        $this->assertSame(['audio', 'contactform', 'events', 'gallery', 'news', 'pages', 'search', 'sliders', 'video', 'widgets'], $used);
+        // this fixture also has the erwinnyhoff.nl modules (audio, events, news) and autobedrijfvandermeulen.nl's (links, product)
+        $this->assertSame(['audio', 'contactform', 'events', 'gallery', 'links', 'news', 'pages', 'product', 'search', 'sliders', 'video', 'widgets'], $used);
     }
 
     public function test_attachments_and_meta_columns_of_the_site_modules(): void
     {
-        $this->assertSame([[3, 57, 28, 9305]], $this->source->attachments()->map(fn (object $a): array => [(int) $a->module_id, (int) $a->object_id, (int) $a->att_module_id, (int) $a->att_media_id])->values()->all());
+        $this->assertSame([[3, 57, 28, 9305], [1, 4, 5, 0], [1, 4, 1, 0], [1, 61, 1, 0], [1, 4, 18, 0], [1, 51, 5, 0]], $this->source->attachments()->map(fn (object $a): array => [(int) $a->module_id, (int) $a->object_id, (int) $a->att_module_id, (int) $a->att_media_id])->values()->all());
         $this->assertSame('https://tickets.example.test/3', $this->source->objects('events')->firstWhere('id', 203)->url);
         $this->assertSame('2012-02-01', $this->source->objects('audio')->firstWhere('id', 1)->release_date);
     }

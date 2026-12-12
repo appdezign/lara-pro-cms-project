@@ -22,6 +22,8 @@ class V4ImportNextTest extends V4ImportTest
 
     protected const EXTRA_MENU_ITEMS = [6270];
 
+    protected const WIDGET_LINKS = false;
+
     protected static bool $built = false;
 
     protected static array $first = [];

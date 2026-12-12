@@ -61,7 +61,7 @@ class V4UrlRewriter
                 continue;
             }
 
-            $columns = array_values(array_intersect(['lead', 'body', 'caption'], DB::getSchemaBuilder()->getColumnListing($table)));
+            $columns = array_values(array_intersect(['lead', 'body', 'caption', 'linkurl'], DB::getSchemaBuilder()->getColumnListing($table)));
             $changed = 0;
 
             foreach (DB::table($table)->orderBy('id')->get(['id', ...$columns]) as $row) {
@@ -74,7 +74,9 @@ class V4UrlRewriter
                         continue;
                     }
 
-                    $new = $this->rewrite($html, "{$table} {$row->id} {$column}", $dryRun);
+                    $new = $column === 'linkurl'
+                        ? $this->rewriteUrl($html, "{$table} {$row->id} {$column}", $dryRun)
+                        : $this->rewrite($html, "{$table} {$row->id} {$column}", $dryRun);
 
                     if ($new !== $html) {
                         $set[$column] = $new;
@@ -191,6 +193,17 @@ class V4UrlRewriter
 
         // other absolute URLs to the site itself
         return preg_replace('#(\b(?:src|href)\s*=\s*["\'])https?://'.$self.'(/[^"\']*)?(?=["\'])#i', '$1$2', $html) ?? $html;
+    }
+
+    /**
+     * A single URL (a widget's link) as rewrite() treats the same URL in a link.
+     */
+    public function rewriteUrl(string $url, string $where, bool $dryRun, bool $settled = false): string
+    {
+        $html = '<a href="'.str_replace('"', '%22', $url).'">';
+        $new = $this->rewrite($html, $where, $dryRun, $settled);
+
+        return $new === $html ? $url : (string) preg_replace('#^<a href="(.*)">$#s', '$1', $new);
     }
 
     /**

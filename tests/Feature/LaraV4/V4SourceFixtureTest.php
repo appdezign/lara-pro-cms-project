@@ -81,7 +81,7 @@ class V4SourceFixtureTest extends TestCase
     public function test_menu_items_are_ordered_by_group_parent_and_position(): void
     {
         $this->assertSame(
-            [6046, 6250, 6238, 6252, 6260, 6242, 6254, 5873, 5872],
+            [6046, 6250, 6238, 6252, 6260, 6262, 6242, 6254, 5873, 5872],
             $this->source->menuItems()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
         );
     }
@@ -91,7 +91,7 @@ class V4SourceFixtureTest extends TestCase
         $used = $this->source->usedModules();
         sort($used);
 
-        $this->assertSame(['contactform', 'gallery', 'pages', 'search', 'sliders', 'video', 'widgets'], $used);
+        $this->assertSame(['contactform', 'gallery', 'links', 'pages', 'product', 'search', 'sliders', 'video', 'widgets'], $used);
     }
 
     public function test_only_published_settings_are_read(): void

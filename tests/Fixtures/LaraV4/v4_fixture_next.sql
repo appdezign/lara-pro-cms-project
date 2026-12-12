@@ -756,3 +756,30 @@ UPDATE `next_nl_categories` SET `cat_slug` = '' WHERE `cat_id` = 463;
 
 -- A slider photo that is not flagged featured (erwinnyhoff.nl slider 42): v4's slider shows it anyway.
 UPDATE `next_nl_media` SET `featured` = '0' WHERE `media_id` = 9202;
+
+-- autobedrijfvandermeulen.nl (as v4_fixture.sql): an as_page module item, a widget (this schema
+-- has no widget link), a link record and attachments without a file.
+INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6262, 0, '', 'Occasions', '', 'occasions', '/nl/occasions.html', 'module', 0, 41, 154, 0, 8, 1, 1);
+
+INSERT INTO `next_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
+(2, 6262, 'Occasion aanschaffen', 'Occasions van Fixture', 'occasion');
+
+INSERT INTO `next_nl_widgets` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(20, 1, 'openingstijden', 'Openingstijden', '', '<p>Maandag tot vrijdag.</p>', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 2, 1, '');
+
+INSERT INTO `next_nl_widgets_meta` (`meta_id`, `object_id`, `area`) VALUES
+(20, 20, 'home2');
+
+INSERT INTO `next_nl_links` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(1, 1, 'rijksdienst-voor-het-wegverkeer', 'Rijksdienst voor het wegverkeer', '', '', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 1, 1, '');
+
+INSERT INTO `next_nl_links_meta` (`meta_id`, `object_id`, `url`) VALUES
+(1, 1, 'https://www.rdw.nl/');
+
+INSERT INTO `next_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_module_id`, `att_object_id`, `att_media_id`) VALUES
+(11, 1, 4, 5, 1, NULL),
+(12, 1, 4, 1, 43, NULL),
+(13, 1, 61, 1, 4, NULL),
+(14, 1, 4, 18, 101, NULL),
+(15, 1, 51, 5, 1, NULL);

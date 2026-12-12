@@ -26,6 +26,7 @@ final class V4Site
             'menu_items' => array_values((array) ($settings['menu_items'] ?? [])),
             'hidden' => array_values(array_map('intval', (array) ($settings['hidden'] ?? []))),
             'list_only' => array_values(array_map('strval', (array) ($settings['list_only'] ?? []))),
+            'as_page' => array_values(array_map('intval', (array) ($settings['as_page'] ?? []))),
         ];
     }
 
@@ -100,6 +101,17 @@ final class V4Site
     public function listsOnly(string $module): bool
     {
         return in_array($module, $this->settings['list_only'], true);
+    }
+
+    /**
+     * Whether a v4 menu item that links a module without a v10 type is imported as a page: a
+     * page of its own (id V4ContentImporter::MODULE_PAGE_ID + the menu item id) with the item's
+     * title and slug and an empty text, which the theme fills (autobedrijfvandermeulen.nl: the
+     * Occasions item of the product module, whose page embeds a stock plugin).
+     */
+    public function asPage(int $menuId): bool
+    {
+        return in_array($menuId, $this->settings['as_page'], true);
     }
 
     /**

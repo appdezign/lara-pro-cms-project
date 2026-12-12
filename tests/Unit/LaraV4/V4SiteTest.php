@@ -40,6 +40,16 @@ class V4SiteTest extends TestCase
         $this->assertSame([], $site->menuItems());
         $this->assertFalse($site->hides(6197));
         $this->assertFalse($site->listsOnly('events'));
+        $this->assertFalse($site->asPage(6212));
+    }
+
+    public function test_module_items_imported_as_a_page(): void
+    {
+        $site = new V4Site(['as_page' => [6212, '6213']]);
+
+        $this->assertTrue($site->asPage(6212));
+        $this->assertTrue($site->asPage(6213), 'ids as strings');
+        $this->assertFalse($site->asPage(6214));
     }
 
     public function test_list_only_modules(): void

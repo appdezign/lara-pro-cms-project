@@ -36,6 +36,11 @@ return [
     // (erwinnyhoff.nl: the tour lists the events and links each to its ticket URL)
     'list_only' => ['events'],
 
+    // menu items of a module without a v10 type, imported as a page of their own (id 900000 +
+    // the item id, the item's title and slug, an empty text the theme fills)
+    // (autobedrijfvandermeulen.nl: Occasions, a product module page with a stock plugin)
+    'as_page' => [6212],
+
     // extra redirects (old path => new path), next to those the menu import derives
     'redirects' => [
         '/nl/portfolio/old-page.html' => '/nl/portfolio',

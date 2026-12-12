@@ -16,7 +16,7 @@ class ImportCommandTest extends TestCase
 
     public function test_the_steps_run_in_dependency_order(): void
     {
-        $this->assertSame(['users', 'content', 'media', 'objects', 'menus', 'settings', 'urls'], array_keys(ImportCommand::STEPS));
+        $this->assertSame(['users', 'content', 'media', 'objects', 'menus', 'related', 'settings', 'urls'], array_keys(ImportCommand::STEPS));
     }
 
     public function test_verify_refuses_an_unknown_check(): void

@@ -159,6 +159,13 @@ class V4ContentImporter
                 'menuroute' => null,
             ],
             'sliders' => [...$row, ...$this->slider($o)],
+            'widgets' => [...$row,
+                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
+                // the "Lees meer" link below the block (widgets_meta url, url_title)
+                'linkurl' => $this->text($o->url ?? null) === '#' ? null : $this->text($o->url ?? null),
+                'linktext' => $this->text($o->url_title ?? null),
+            ],
             'events' => [...$row,
                 'slug' => $this->eventSlugs[(int) $o->id] ?? $row['slug'],
                 'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
@@ -210,6 +217,32 @@ class V4ContentImporter
         foreach ($this->source->menuItems()->where('class', 'module') as $item) {
             $module = $this->source->moduleName((int) $item->module_id);
             $resource = $module === null ? null : V4Map::resource($module);
+
+            // a module item the site imports as a page of its own (v4-site.php 'as_page')
+            if ($this->site->asPage((int) $item->id)) {
+                $rows[] = [
+                    'id' => self::MODULE_PAGE_ID + (int) $item->id,
+                    'user_id' => $this->targets->fallbackOwner(),
+                    'language' => $this->source->language(),
+                    'title' => (string) $item->title,
+                    // v4 keeps the menu item's slug in url (slug is empty)
+                    'slug' => (string) (V4Source::isEmpty($item->url ?? null) ? $item->slug : $item->url),
+                    'slug_lock' => 0,
+                    'cgroup' => 'page',
+                    'body' => '',
+                    'template' => 'standard',
+                    'ishome' => 0,
+                    'position' => 0,
+                    'menuroute' => null,
+                    'publish' => (int) $item->publish,
+                    'publish_from' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+                $this->add('info', 'pages', "v4 menu item {$item->id} '{$item->title}' (module ".($module ?? $item->module_id).') imported as page '.(self::MODULE_PAGE_ID + (int) $item->id).' (v4-site.php as_page); the theme fills its text.');
+
+                continue;
+            }
 
             if ($resource === null || $module === 'pages' || $this->targets->entity($module) === null) {
                 continue;
@@ -263,6 +296,10 @@ class V4ContentImporter
                 // what the urls step settled; no file is copied, nothing is reported
                 $row[$column] = $this->rewriter->rewrite($row[$column], '', true, settled: true);
             }
+        }
+
+        if (isset($row['linkurl']) && is_string($row['linkurl']) && $row['linkurl'] !== '') {
+            $row['linkurl'] = $this->rewriter->rewriteUrl($row['linkurl'], '', true, settled: true);
         }
 
         return $row;
@@ -350,11 +387,11 @@ class V4ContentImporter
         $moduleId = $this->source->moduleId($module);
         $players = [];
 
-        foreach ($this->source->attachments()->where('module_id', $moduleId)->where('object_id', $o->id) as $attachment) {
+        // attachments of a whole record are related items (V4RelatedImporter), not players
+        foreach ($this->source->attachments()->where('module_id', $moduleId)->where('object_id', $o->id)->filter(fn (object $a): bool => V4Source::hasAttachedFile($a)) as $attachment) {
             $target = $this->source->moduleName((int) $attachment->att_module_id);
             $entity = $target === null ? null : $this->targets->entity($target);
-            $media = $attachment->att_media_id === null ? null
-                : $this->source->media((string) $target)->firstWhere('media_id', (int) $attachment->att_media_id);
+            $media = $this->source->media((string) $target)->firstWhere('media_id', (int) $attachment->att_media_id);
 
             if ($entity === null || $media === null || $media->filetype !== 'doc') {
                 $this->add('warning', $module, "v4 record {$o->id}: attachment {$attachment->att_id} (".($target ?? "module {$attachment->att_module_id}").') has no file v10 imports; left out.');

@@ -733,3 +733,32 @@ INSERT INTO `lara_nl_object_titles` (`id`, `module_id`, `object_id`, `title_tag`
 
 INSERT INTO `lara_nl_object2layout` (`id`, `module_id`, `object_id`, `layout_key`, `layout_value`) VALUES
 (1, 1, 4, 'header', 'header_fixed.tpl'),(2, 1, 4, 'hero', 'hidden'),(3, 1, 4, 'pagetitle', 'page_title_parallax.tpl'),(4, 1, 4, 'content', 'content_full_width.tpl'),(5, 1, 4, 'footer', 'footer.tpl');
+
+-- autobedrijfvandermeulen.nl: a module item without a v10 type that the site imports as a page
+-- (v4-site.php as_page: Occasions, module product), a widget with a "Lees meer" link, a link
+-- record, and attachments ("Gerelateerde …" below a record) to a link, an unpublished page that
+-- redirects to the contact form, the published home page and an album; one from a skipped page.
+INSERT INTO `lara_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6262, 0, '', 'Occasions', '', 'occasions', '/nl/occasions.html', 'module', 0, 41, 154, 0, 7, 1, 1);
+
+INSERT INTO `lara_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
+(2, 6262, 'Occasion aanschaffen', 'Occasions van Fixture', 'occasion');
+
+INSERT INTO `lara_nl_widgets` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
+(20, 1, 'openingstijden', 'Openingstijden', '', '<p>Maandag tot vrijdag.</p>', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 0, 0, 2, 1, 0, '');
+
+INSERT INTO `lara_nl_widgets_meta` (`meta_id`, `object_id`, `area`, `url`, `url_title`) VALUES
+(20, 20, 'home2', 'https://www.example-site.test/nl/contact/contactgegevens.html', 'Lees meer');
+
+INSERT INTO `lara_nl_links` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
+(1, 1, 'rijksdienst-voor-het-wegverkeer', 'Rijksdienst voor het wegverkeer', '', '', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 0, 0, 1, 1, 0, '');
+
+INSERT INTO `lara_nl_links_meta` (`meta_id`, `object_id`, `url`) VALUES
+(1, 1, 'https://www.rdw.nl/');
+
+INSERT INTO `lara_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_module_id`, `att_object_id`) VALUES
+(11, 1, 4, 5, 1),
+(12, 1, 4, 1, 43),
+(13, 1, 61, 1, 4),
+(14, 1, 4, 18, 101),
+(15, 1, 51, 5, 1);

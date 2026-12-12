@@ -6,6 +6,7 @@ use App\Console\Commands\LaraV4\Support\V4ContentImporter;
 use App\Console\Commands\LaraV4\Support\V4MediaImporter;
 use App\Console\Commands\LaraV4\Support\V4MenuImporter;
 use App\Console\Commands\LaraV4\Support\V4ObjectImporter;
+use App\Console\Commands\LaraV4\Support\V4RelatedImporter;
 use App\Console\Commands\LaraV4\Support\V4Site;
 use App\Console\Commands\LaraV4\Support\V4Source;
 use App\Console\Commands\LaraV4\Support\V4SystemImporter;
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Lara\Common\Models\User;
 use Tests\Feature\LaraV4\Concerns\UsesV4Fixture;
@@ -40,11 +42,14 @@ class V4ImportTest extends TestCase
     /** Main menu items a subclass's fixture adds. */
     protected const EXTRA_MENU_ITEMS = [];
 
+    /** Whether the fixture's widgets have a link (widgets_meta url, url_title). */
+    protected const WIDGET_LINKS = true;
+
     use UsesV4Fixture;
 
     private const TARGET = 'lara_v4_build_test';
 
-    private const STEPS = ['users', 'content', 'media', 'objects', 'menus', 'settings', 'urls'];
+    private const STEPS = ['users', 'content', 'media', 'objects', 'menus', 'related', 'settings', 'urls'];
 
     protected static bool $built = false;
 
@@ -127,6 +132,7 @@ class V4ImportTest extends TestCase
             'users' => ['webmaster', 'redactie'],
             'redirects' => ['/nl/oud.html' => '/nl'],
             'hidden' => [6260],
+            'as_page' => [6262],
             'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
         ]);
 
@@ -140,6 +146,7 @@ class V4ImportTest extends TestCase
                     'media' => new V4MediaImporter($source, $targets, $site),
                     'objects' => new V4ObjectImporter($source, $targets, $site),
                     'menus' => new V4MenuImporter($source, $targets, $site),
+                    'related' => new V4RelatedImporter($source, $targets, $site),
                     'settings' => new V4SystemImporter($source),
                     'urls' => new V4UrlRewriter($source, $targets),
                 };
@@ -172,7 +179,7 @@ class V4ImportTest extends TestCase
 
     public function test_pages_keep_their_id_and_skipped_pages_are_left_out(): void
     {
-        $this->assertEqualsCanonicalizing([4, 43, 60, 61], DB::table('lara_content_pages')->where('cgroup', 'page')->pluck('id')->all(), 'page 51 skipped; the seed pages removed (fresh)');
+        $this->assertEqualsCanonicalizing([4, 43, 60, 61, V4ContentImporter::MODULE_PAGE_ID + 6262], DB::table('lara_content_pages')->where('cgroup', 'page')->pluck('id')->all(), 'page 51 skipped; the seed pages removed (fresh); the as_page item added');
 
         $home = DB::table('lara_content_pages')->find(4);
         $this->assertSame('welkom-bij-fixture', $home->slug);
@@ -255,7 +262,7 @@ class V4ImportTest extends TestCase
     {
         $items = DB::table('lara_menu_menu_items')->orderBy('lft')->get()->keyBy('id');
 
-        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 990001, ...static::EXTRA_MENU_ITEMS], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
+        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 6262, 990001, ...static::EXTRA_MENU_ITEMS], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
         $this->assertSame(1, (int) $items[6046]->is_home);
         $this->assertSame('entity', $items[6250]->type);
         $this->assertSame('form', $items[6238]->type);
@@ -282,6 +289,59 @@ class V4ImportTest extends TestCase
         $this->assertSame('/nl/colofon', $redirects['/nl/colofon.html'], 'hidden: to its own route, not to home');
         $this->assertSame(1, (int) DB::table('lara_content_pages')->where('id', 61)->value('publish'));
         $this->assertArrayNotHasKey('/nl/portfolio/album-nieuwste-eerst.html', $redirects, 'an unchanged album URL needs no redirect');
+    }
+
+    public function test_a_module_item_without_a_type_can_be_imported_as_a_page(): void
+    {
+        $id = V4ContentImporter::MODULE_PAGE_ID + 6262;
+        $page = DB::table('lara_content_pages')->find($id);
+
+        $this->assertSame('Occasions', $page->title);
+        $this->assertSame('occasions', $page->slug);
+        $this->assertSame('page', $page->cgroup);
+        $this->assertSame(1, (int) $page->publish);
+        $this->assertSame('/occasions', $page->menuroute);
+
+        $item = DB::table('lara_menu_menu_items')->find(6262);
+        $this->assertSame('page', $item->type);
+        $this->assertSame($id, (int) $item->object_id);
+        $this->assertSame('occasions', $item->route);
+
+        $this->assertSame('/nl/occasions', DB::table('seo_redirects')->where('from_path', '/nl/occasions.html')->value('to_path'));
+        $this->assertSame('Occasion aanschaffen', DB::table('lara_object_seo')->where('model_id', $id)->value('title'), 'the menu item SEO');
+    }
+
+    public function test_widgets_keep_their_link(): void
+    {
+        $widgets = DB::table('lara_blocks_widgets')->get()->keyBy('id');
+
+        $this->assertNull($widgets[19]->linkurl, "a link '#' is no link");
+        $this->assertSame(static::WIDGET_LINKS ? '/nl/contact' : null, $widgets[20]->linkurl, 'the v4 URL of an unpublished page: its redirect');
+        $this->assertSame(static::WIDGET_LINKS ? 'Lees meer' : null, $widgets[20]->linktext);
+    }
+
+    public function test_attachments_become_related_items(): void
+    {
+        $related = fn (int $page): ?object => DB::table('lara_object_related')->where('entity_type', 'like', '%Page')->where('entity_id', $page)->first();
+        $json = fn (?string $value): array => json_decode((string) $value, true) ?? [];
+
+        $home = $related(4);
+        $this->assertNotNull($home, collect(static::$first['related'])->pluck('message')->implode("\n"));
+        $this->assertSame([], $json($home->related_page_objects));
+        $this->assertSame([['object_id' => 101, 'resource_slug' => 'galleries']], array_map(fn (array $item): array => collect($item)->sortKeys()->all(), $json($home->related_entity_objects)));
+        $this->assertSame([['module_page_menu_id' => 6238]], $json($home->related_entities), 'page 43 redirects to the contact form');
+
+        if (Schema::hasColumn('lara_object_related', 'related_urls')) {
+            $this->assertSame([['title' => 'Rijksdienst voor het wegverkeer', 'url' => 'https://www.rdw.nl/']], array_map(fn (array $item): array => collect($item)->sortKeys()->all(), $json($home->related_urls)));
+        } else {
+            $this->assertStringContainsString("link 'Rijksdienst voor het wegverkeer' (https://www.rdw.nl/) needs related URLs", collect(static::$first['related'])->pluck('message')->implode("\n"));
+        }
+
+        $this->assertSame([['page_object_id' => 4]], $json($related(61)->related_page_objects));
+        $this->assertNull($related(51), 'a skipped page has no related items');
+
+        $this->assertSame(1, (int) DB::table('lara_resource_entities')->where('resource_slug', 'pages')->value('objrel_has_related'));
+        $this->assertSame(1, (int) DB::table('lara_resource_entities')->where('resource_slug', 'galleries')->value('objrel_is_relatable'));
     }
 
     public function test_settings_and_languages(): void

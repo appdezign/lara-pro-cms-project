@@ -211,6 +211,16 @@ class V4MenuImporter
             return ['type' => 'page', 'entity_id' => (int) $this->targets->entity('pages')->id, 'entity_view_id' => $this->targets->viewId('pages', 'show'), 'object_id' => (int) $item->object_id];
         }
 
+        if ($item->class === 'module' && $this->site->asPage((int) $item->id)) {
+            $pageId = V4ContentImporter::MODULE_PAGE_ID + (int) $item->id;
+
+            if (! DB::table('lara_content_pages')->where('id', $pageId)->exists()) {
+                return $skip("its page {$pageId} (v4-site.php as_page) is not imported");
+            }
+
+            return ['type' => 'page', 'entity_id' => (int) $this->targets->entity('pages')->id, 'entity_view_id' => $this->targets->viewId('pages', 'show'), 'object_id' => $pageId];
+        }
+
         if ($item->class === 'module') {
             $module = $this->source->moduleName((int) $item->module_id);
             $entity = $module === null ? null : $this->targets->entity($module);
@@ -257,8 +267,14 @@ class V4MenuImporter
         $targets = $pages->mapWithKeys(fn (object $p): array => [(int) $p->id => ['ishome' => 0, 'position' => 0, 'menuroute' => null]])->all();
 
         foreach ($this->imported as $id => $item) {
-            if ($item['item']->class === 'pagina' && isset($targets[(int) $item['item']->object_id])) {
-                $targets[(int) $item['item']->object_id] = [
+            $pageId = match (true) {
+                $item['item']->class === 'pagina' => (int) $item['item']->object_id,
+                $item['item']->class === 'module' && $this->site->asPage((int) $id) => V4ContentImporter::MODULE_PAGE_ID + (int) $id,
+                default => null,
+            };
+
+            if ($pageId !== null && isset($targets[$pageId])) {
+                $targets[$pageId] = [
                     'ishome' => (int) ($item['route'] === null),
                     'position' => 1000 + array_search($id, array_keys($this->imported), true) + 1,
                     'menuroute' => '/'.($item['route'] ?? ''),
@@ -317,7 +333,8 @@ class V4MenuImporter
             $suffix = V4Targets::detailSuffix($this->targets->entity($item['module']));
 
             foreach ($this->source->objects($item['module']) as $object) {
-                if (! isset($slugs[$object->id]) || ! $item['publish']) {
+                // below an unpublished item only when the site keeps that item reachable (hidden)
+                if (! isset($slugs[$object->id]) || (! $item['publish'] && ! $this->site->hides((int) $id))) {
                     continue;
                 }
 

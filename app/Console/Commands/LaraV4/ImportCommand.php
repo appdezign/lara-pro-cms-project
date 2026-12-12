@@ -6,6 +6,7 @@ use App\Console\Commands\LaraV4\Support\V4ContentImporter;
 use App\Console\Commands\LaraV4\Support\V4MediaImporter;
 use App\Console\Commands\LaraV4\Support\V4MenuImporter;
 use App\Console\Commands\LaraV4\Support\V4ObjectImporter;
+use App\Console\Commands\LaraV4\Support\V4RelatedImporter;
 use App\Console\Commands\LaraV4\Support\V4SystemImporter;
 use App\Console\Commands\LaraV4\Support\V4UrlRewriter;
 use App\Console\Commands\LaraV4\Support\V4UserImporter;
@@ -16,6 +17,7 @@ use Throwable;
 /**
  * Imports a CMS v4.9 site into the prepared v10 site (lara:v4:prepare-target), step by
  * step in this order: users, content, media, objects (tags, SEO), menus (with redirects),
+ * related (the v4 attachments as related items),
  * settings (and languages), urls (links and images in the text). Name steps to run only
  * those. Every step is rerunnable: it only writes what differs from v4.
  */
@@ -28,12 +30,13 @@ class ImportCommand extends Command
         'media' => V4MediaImporter::class,
         'objects' => V4ObjectImporter::class,
         'menus' => V4MenuImporter::class,
+        'related' => V4RelatedImporter::class,
         'settings' => V4SystemImporter::class,
         'urls' => V4UrlRewriter::class,
     ];
 
     protected $signature = 'lara:v4:import
-        {steps?* : Only these steps (users, content, media, objects, menus, settings, urls)}
+        {steps?* : Only these steps (users, content, media, objects, menus, related, settings, urls)}
         {--dry-run : Report what would change, change nothing}
         {--fresh : Also remove v10 rows that v4 does not have}
         {--no-routes : Do not rebuild the menu route names and the route cache after the menus}';
