@@ -229,7 +229,7 @@ class V4MenuImporter
                 return $skip("module '".($module ?? $item->module_id)."' has no v10 content type");
             }
 
-            $form = V4Map::kind($module) === V4Map::KIND_FORM;
+            $form = V4Map::isForm($module);
 
             return ['type' => $form ? 'form' : 'entity', 'entity_id' => (int) $entity->id, 'entity_view_id' => $this->targets->viewId($module, $form ? 'form' : 'index'), 'object_id' => null];
         }
@@ -323,7 +323,7 @@ class V4MenuImporter
             $to = $url($this->visibleRoute($id));
             $rows->push(['from_path' => (string) $item['item']->full_url, 'to_path' => $to]);
 
-            if ($item['module'] === null || V4Map::kind($item['module']) === V4Map::KIND_FORM || $this->site->listsOnly($item['module']) || ($table = $this->targets->table($item['module'])) === null) {
+            if ($item['module'] === null || V4Map::isForm($item['module']) || $this->site->listsOnly($item['module']) || ($table = $this->targets->table($item['module'])) === null) {
                 continue;
             }
 

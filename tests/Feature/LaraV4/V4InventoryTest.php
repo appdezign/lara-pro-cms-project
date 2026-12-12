@@ -58,6 +58,7 @@ class V4InventoryTest extends TestCase
         $this->assertStringContainsString('SEO rows (object_titles) for pages records that do not exist: object id(s) 99', $findings);
         $this->assertStringContainsString("Setting 'company_fax' (Bedrijf fax) has a value but no v10 mapping.", $findings);
         $this->assertStringContainsString('3 v4 user(s)', $findings);
+        $this->assertStringContainsString("Module 'quoteform' has 1 menu item(s) for the site form 'quoteforms': build it in the site before the import.", $findings);
 
         $this->assertStringNotContainsString('company_city', $findings, 'an unpublished setting is not a finding');
         $this->assertStringNotContainsString("'Video'", $findings, 'an unpublished menu item to a module without v10 type is not a finding');

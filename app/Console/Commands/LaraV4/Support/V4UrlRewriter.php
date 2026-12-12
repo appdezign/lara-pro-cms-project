@@ -132,7 +132,7 @@ class V4UrlRewriter
             $table = $this->targets->table($module);
 
             // a type without tags has detail URLs without .html: its records have redirects
-            if ($entity === null || $table === null || V4Map::kind($module) === V4Map::KIND_FORM || V4Targets::detailSuffix($entity) === '') {
+            if ($entity === null || $table === null || V4Map::isForm($module) || V4Targets::detailSuffix($entity) === '') {
                 continue;
             }
 

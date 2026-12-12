@@ -69,6 +69,16 @@ class V4MapTest extends TestCase
         $this->assertSame([], V4Map::keptDemoKeys(['pages', 'gallery', 'news']), 'standard types are kept anyway, not as demo types');
     }
 
+    public function test_the_quote_form_is_a_site_form_not_kept_from_the_demo(): void
+    {
+        $this->assertSame(['quoteforms', V4Map::KIND_SITE_FORM], [V4Map::resource('quoteform'), V4Map::kind('quoteform')]);
+        $this->assertNull(V4Map::objectTable('quoteform'));
+        $this->assertTrue(V4Map::isForm('quoteform'));
+        $this->assertTrue(V4Map::isForm('contactform'));
+        $this->assertFalse(V4Map::isForm('gallery'));
+        $this->assertSame(['contactform'], V4Map::keptDemoKeys(['pages', 'contactform', 'quoteform']), 'the site builds quoteforms itself');
+    }
+
     public function test_a_setting_is_either_mapped_or_dropped(): void
     {
         $this->assertSame([], array_intersect(array_keys(V4Map::SETTINGS), array_keys(V4Map::DROPPED_SETTINGS)));

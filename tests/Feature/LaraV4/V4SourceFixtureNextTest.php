@@ -20,9 +20,9 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
     public function test_menu_items_are_ordered_by_group_parent_and_position(): void
     {
         $this->assertSame(
-            [6046, 6250, 6238, 6252, 6260, 6270, 6262, 6242, 6254, 5873, 5872],
+            [6046, 6250, 6238, 6252, 6260, 6270, 6262, 6264, 6242, 6254, 5873, 5872],
             $this->source->menuItems()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
-            'plus the audio item 6270 and the occasions item 6262',
+            'plus the audio item 6270, the occasions item 6262 and the quote form item 6264',
         );
     }
 
@@ -31,8 +31,8 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
         $used = $this->source->usedModules();
         sort($used);
 
-        // this fixture also has the erwinnyhoff.nl modules (audio, events, news) and autobedrijfvandermeulen.nl's (links, product)
-        $this->assertSame(['audio', 'contactform', 'events', 'gallery', 'links', 'news', 'pages', 'product', 'search', 'sliders', 'video', 'widgets'], $used);
+        // this fixture also has the erwinnyhoff.nl modules (audio, events, news) autobedrijfvandermeulen.nl's (links, product) and hagelbestendigdak.com's (quoteform)
+        $this->assertSame(['audio', 'contactform', 'events', 'gallery', 'links', 'news', 'pages', 'product', 'quoteform', 'search', 'sliders', 'video', 'widgets'], $used);
     }
 
     public function test_attachments_and_meta_columns_of_the_site_modules(): void

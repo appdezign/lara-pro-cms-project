@@ -571,7 +571,7 @@ INSERT INTO `next_system_modules` (`id`, `module_name`, `friendly_name`, `module
 (40, 'facebook', 'facebook', 'system', 1),
 (41, 'product', 'Product', 'content', 1),
 (42, 'places', 'places', 'content', 1),
-(43, 'language', 'language', 'system', 1);
+(43, 'language', 'language', 'system', 1),(44, 'quoteform', 'Offerteformulier', 'content', 1);
 
 INSERT INTO `next_system_templates` (`id`, `template_filename`, `friendly_name`, `module_id`, `module_default_template`, `use_full_width`, `isdefault`, `publish`) VALUES
 (101, 'pages.tpl', 'pages', 1, 1, 0, 1, 1),
@@ -764,6 +764,14 @@ INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `u
 
 INSERT INTO `next_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
 (2, 6262, 'Occasion aanschaffen', 'Occasions van Fixture', 'occasion');
+
+-- hagelbestendigdak.com: an unpublished module item of the quote form (a form type the site
+-- builds, V4Map kind site-form), linked from the hero; v4-site.php keeps it hidden
+INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6264, 0, '', 'Offerte', '', 'offerte', '/nl/offerte.html', 'module', 0, 44, 152, 0, 9, 1, 0);
+
+INSERT INTO `next_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
+(3, 6264, 'Offerte', 'Vraag een offerte aan bij Fixture', 'offerte');
 
 INSERT INTO `next_nl_widgets` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
 (20, 1, 'openingstijden', 'Openingstijden', '', '<p>Maandag tot vrijdag.</p>', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 2, 1, '');

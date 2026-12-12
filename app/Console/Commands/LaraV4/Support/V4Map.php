@@ -31,6 +31,12 @@ final class V4Map
      */
     public const KIND_SITE = 'site';
 
+    /**
+     * A form type built in the site itself (quoteforms, from macgyver; hagelbestendigdak.com's
+     * Offerte): imported as a form, as KIND_FORM, but not kept from the demo by prepare-target.
+     */
+    public const KIND_SITE_FORM = 'site-form';
+
     /** The v10 standard content types every site keeps (as V8Map::STANDARD_ENTITIES), by entity key. */
     public const STANDARD_KEYS = ['blog', 'doc', 'gallery'];
 
@@ -47,6 +53,7 @@ final class V4Map
         'news' => ['table' => 'news', 'resource' => 'blogs', 'kind' => self::KIND_STANDARD],
         'docs' => ['table' => 'docs', 'resource' => 'docs', 'kind' => self::KIND_STANDARD],
         'contactform' => ['table' => null, 'resource' => 'contactforms', 'kind' => self::KIND_FORM],
+        'quoteform' => ['table' => null, 'resource' => 'quoteforms', 'kind' => self::KIND_SITE_FORM],
         'audio' => ['table' => 'audio', 'resource' => 'releases', 'kind' => self::KIND_SITE],
         'events' => ['table' => 'events', 'resource' => 'events', 'kind' => self::KIND_DEMO],
         'faces' => ['table' => 'faces', 'resource' => null, 'kind' => null],
@@ -142,6 +149,15 @@ final class V4Map
     public static function kind(string $module): ?string
     {
         return self::CONTENT_MODULES[$module]['kind'] ?? null;
+    }
+
+    /**
+     * Whether a module is a form (a demo form or a form type the site builds): its menu item is a
+     * v10 form item, without index view or detail pages.
+     */
+    public static function isForm(string $module): bool
+    {
+        return in_array(self::kind($module), [self::KIND_FORM, self::KIND_SITE_FORM], true);
     }
 
     /**

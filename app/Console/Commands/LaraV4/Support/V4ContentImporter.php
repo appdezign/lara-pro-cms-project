@@ -249,7 +249,7 @@ class V4ContentImporter
                 continue;
             }
 
-            $method = V4Map::kind($module) === V4Map::KIND_FORM ? 'form' : 'index';
+            $method = V4Map::isForm($module) ? 'form' : 'index';
             $slug = "{$resource}-{$method}-module-{$this->source->language()}";
 
             if (isset($seen[$slug])) {

@@ -330,7 +330,7 @@ class V4Verifier
             $module = $item->class === 'module' ? $this->source->moduleName((int) $item->module_id) : null;
             $table = $module === null ? null : $this->targets->table($module);
 
-            if ($table === null || ! $item->publish || V4Map::kind($module) === V4Map::KIND_FORM || $this->site->listsOnly($module)) {
+            if ($table === null || ! $item->publish || V4Map::isForm($module) || $this->site->listsOnly($module)) {
                 continue;
             }
 

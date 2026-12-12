@@ -627,7 +627,7 @@ CREATE TABLE `lara_system_users` (
 -- published page behind an unpublished menu item (reachable in v4, linked from the footer).
 
 INSERT INTO `lara_system_modules` (`id`, `module_name`, `friendly_name`, `module_type`, `licence`) VALUES
-(1, 'pages', 'Pagina', 'content', 1),(2, 'menu_editor', 'Menu', 'system', 1),(3, 'news', 'Nieuws', 'content', 1),(4, 'newsletter', 'Nieuwsbrieven', 'system', 1),(5, 'links', 'Links', 'content', 1),(6, 'portfolio', 'Portfolio', 'content', 1),(7, 'docs', 'Documenten', 'content', 1),(8, 'faq', 'Faq', 'content', 1),(9, 'video', 'Video', 'content', 1),(11, 'seo', 'SEO', 'system', 1),(12, 'users', 'Gebruikers', 'system', 1),(13, 'maps', 'Maps', 'system', 1),(14, 'contactform', 'Contactformulier', 'content', 1),(15, 'sitemap', 'Sitemap', 'system', 1),(17, 'team', 'Team', 'content', 1),(18, 'gallery', 'Foto-album', 'content', 1),(19, 'events', 'Agenda', 'content', 1),(20, 'sliders', 'Sliders', 'system', 1),(21, 'widgets', 'Blokken', 'system', 1),(22, 'settings', 'Instellingen', 'system', 1),(25, 'search', 'Zoeken', 'content', 1),(26, '404', '404', 'content', 1),(27, 'mailchimp', 'Nieuwsbrieven', 'content', 1),(28, 'audio', 'Audio', 'content', 1),(40, 'facebook', 'facebook', 'system', 1),(41, 'product', 'Product', 'content', 1),(42, 'places', 'places', 'content', 1),(43, 'language', 'language', 'system', 1);
+(1, 'pages', 'Pagina', 'content', 1),(2, 'menu_editor', 'Menu', 'system', 1),(3, 'news', 'Nieuws', 'content', 1),(4, 'newsletter', 'Nieuwsbrieven', 'system', 1),(5, 'links', 'Links', 'content', 1),(6, 'portfolio', 'Portfolio', 'content', 1),(7, 'docs', 'Documenten', 'content', 1),(8, 'faq', 'Faq', 'content', 1),(9, 'video', 'Video', 'content', 1),(11, 'seo', 'SEO', 'system', 1),(12, 'users', 'Gebruikers', 'system', 1),(13, 'maps', 'Maps', 'system', 1),(14, 'contactform', 'Contactformulier', 'content', 1),(15, 'sitemap', 'Sitemap', 'system', 1),(17, 'team', 'Team', 'content', 1),(18, 'gallery', 'Foto-album', 'content', 1),(19, 'events', 'Agenda', 'content', 1),(20, 'sliders', 'Sliders', 'system', 1),(21, 'widgets', 'Blokken', 'system', 1),(22, 'settings', 'Instellingen', 'system', 1),(25, 'search', 'Zoeken', 'content', 1),(26, '404', '404', 'content', 1),(27, 'mailchimp', 'Nieuwsbrieven', 'content', 1),(28, 'audio', 'Audio', 'content', 1),(40, 'facebook', 'facebook', 'system', 1),(41, 'product', 'Product', 'content', 1),(42, 'places', 'places', 'content', 1),(43, 'language', 'language', 'system', 1),(44, 'quoteform', 'Offerteformulier', 'content', 1);
 
 INSERT INTO `lara_system_templates` (`id`, `template_filename`, `friendly_name`, `module_id`, `module_default_template`, `use_full_width`, `isdefault`, `publish`) VALUES
 (101, 'pages.tpl', 'pages', 1, 1, 0, 1, 1),(110, 'sitemap.tpl', 'sitemap', 15, 0, 0, 0, 0),(133, 'gallery.tpl', 'gallery', 18, 1, 1, 0, 1),(137, 'contactform.tpl', 'contactform', 14, 1, 1, 0, 1),(141, 'video.tpl', 'video', 9, 1, 0, 0, 1),(147, 'search.tpl', 'search', 25, 1, 0, 0, 0);
@@ -743,6 +743,14 @@ INSERT INTO `lara_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `u
 
 INSERT INTO `lara_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
 (2, 6262, 'Occasion aanschaffen', 'Occasions van Fixture', 'occasion');
+
+-- hagelbestendigdak.com: an unpublished module item of the quote form (a form type the site
+-- builds, V4Map kind site-form), linked from the hero; v4-site.php keeps it hidden
+INSERT INTO `lara_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6264, 0, '', 'Offerte', '', 'offerte', '/nl/offerte.html', 'module', 0, 44, 152, 0, 9, 1, 0);
+
+INSERT INTO `lara_nl_menu_titles` (`id`, `menu_id`, `title_tag`, `meta_description`, `meta_keywords`) VALUES
+(3, 6264, 'Offerte', 'Vraag een offerte aan bij Fixture', 'offerte');
 
 INSERT INTO `lara_nl_widgets` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
 (20, 1, 'openingstijden', 'Openingstijden', '', '<p>Maandag tot vrijdag.</p>', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 0, 0, 2, 1, 0, '');

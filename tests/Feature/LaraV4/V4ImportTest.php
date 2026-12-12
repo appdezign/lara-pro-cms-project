@@ -117,6 +117,24 @@ class V4ImportTest extends TestCase
     protected function afterRestore(): void {}
 
     /**
+     * The site's quote form (hagelbestendigdak.com builds quoteforms in scripts/site-types.php): a
+     * copy of the contact form's entity and views, enough for the menu import.
+     */
+    private function quoteFormType(): void
+    {
+        $contact = DB::table('lara_resource_entities')->where('resource_slug', 'contactforms')->first();
+        $entity = array_merge((array) $contact, ['title' => 'Quoteforms', 'resource_slug' => 'quoteforms', 'label_single' => 'quoteform']);
+        unset($entity['id']);
+        $id = DB::table('lara_resource_entities')->insertGetId($entity);
+
+        foreach (DB::table('lara_resource_entity_views')->where('entity_id', $contact->id)->get() as $view) {
+            $row = array_merge((array) $view, ['entity_id' => $id]);
+            unset($row['id']);
+            DB::table('lara_resource_entity_views')->insert($row);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $captured
      */
     private function build(array $captured): void
@@ -124,6 +142,7 @@ class V4ImportTest extends TestCase
         Artisan::call('migrate:fresh', ['--force' => true, '--path' => 'laracms/core/src/common/Database/Migrations']);
         Artisan::call('db:seed', ['--force' => true, '--class' => '\\Lara\\Common\\Database\\Seeders\\DatabaseCommonSeeder']);
         DemoStandardTypes::restore($captured, base_path('laracms/app/Database/Migrations'));
+        $this->quoteFormType();
         $this->afterRestore();
 
         $site = static::$site = new V4Site([
@@ -131,7 +150,7 @@ class V4ImportTest extends TestCase
             'unpublish' => ['gallery' => [102]],
             'users' => ['webmaster', 'redactie'],
             'redirects' => ['/nl/oud.html' => '/nl'],
-            'hidden' => [6260],
+            'hidden' => [6260, 6264],
             'as_page' => [6262],
             'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
         ]);
@@ -262,7 +281,7 @@ class V4ImportTest extends TestCase
     {
         $items = DB::table('lara_menu_menu_items')->orderBy('lft')->get()->keyBy('id');
 
-        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 6262, 990001, ...static::EXTRA_MENU_ITEMS], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
+        $this->assertEqualsCanonicalizing([6046, 6238, 6242, 6250, 6252, 6260, 6262, 6264, 990001, ...static::EXTRA_MENU_ITEMS], $items->keys()->all(), 'other groups, page 51 and the seed items left out; the site item added');
         $this->assertSame(1, (int) $items[6046]->is_home);
         $this->assertSame('entity', $items[6250]->type);
         $this->assertSame('form', $items[6238]->type);
@@ -289,6 +308,23 @@ class V4ImportTest extends TestCase
         $this->assertSame('/nl/colofon', $redirects['/nl/colofon.html'], 'hidden: to its own route, not to home');
         $this->assertSame(1, (int) DB::table('lara_content_pages')->where('id', 61)->value('publish'));
         $this->assertArrayNotHasKey('/nl/portfolio/album-nieuwste-eerst.html', $redirects, 'an unchanged album URL needs no redirect');
+    }
+
+    public function test_a_quote_form_item_is_a_form_of_the_site_type(): void
+    {
+        $item = DB::table('lara_menu_menu_items')->find(6264);
+        $entity = DB::table('lara_resource_entities')->where('resource_slug', 'quoteforms')->first();
+
+        $this->assertSame('form', $item->type);
+        $this->assertSame((int) $entity->id, (int) $item->entity_id);
+        $this->assertSame((int) DB::table('lara_resource_entity_views')->where('entity_id', $entity->id)->where('method', 'form')->orderBy('id')->value('id'), (int) $item->entity_view_id);
+        $this->assertSame('offerte', $item->route);
+        $this->assertSame(0, (int) $item->publish, 'hidden: out of the navigation');
+        $this->assertSame('/nl/offerte', DB::table('seo_redirects')->where('from_path', '/nl/offerte.html')->value('to_path'));
+
+        $page = DB::table('lara_content_pages')->where('slug', 'quoteforms-form-module-nl')->first();
+        $this->assertNotNull($page, 'the form gets its module page');
+        $this->assertSame('Offerte', DB::table('lara_object_seo')->where('model_id', $page->id)->value('title'));
     }
 
     public function test_a_module_item_without_a_type_can_be_imported_as_a_page(): void

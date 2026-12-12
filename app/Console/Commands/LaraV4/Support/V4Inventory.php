@@ -103,6 +103,8 @@ class V4Inventory
                 $this->findings[] = "Module '{$name}' has {$objects->count()} record(s) ({$published} published), not imported: ".V4Map::UNUSED_MODULES[$name].'.';
             } elseif (V4Map::kind($name) === V4Map::KIND_SITE && $objects->isNotEmpty()) {
                 $this->findings[] = "Module '{$name}' has {$objects->count()} record(s) ({$published} published) for the site type '{$resource}': build it in the site before the import.";
+            } elseif (V4Map::kind($name) === V4Map::KIND_SITE_FORM && (int) ($menu[$module->id] ?? 0) > 0) {
+                $this->findings[] = "Module '{$name}' has ".(int) $menu[$module->id]." menu item(s) for the site form '{$resource}': build it in the site before the import.";
             } elseif ($kind === 'content' && $resource === null && $objects->isNotEmpty()) {
                 $this->findings[] = "Module '{$name}' has {$objects->count()} record(s) ({$published} published) but no v10 content type in V4Map.";
             }
