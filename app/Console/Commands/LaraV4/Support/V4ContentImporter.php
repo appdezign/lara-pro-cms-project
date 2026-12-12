@@ -3,6 +3,7 @@
 namespace App\Console\Commands\LaraV4\Support;
 
 use App\Console\Commands\LaraV4\Support\Concerns\ReportsLines;
+use App\Console\Commands\LaraV8\Support\ColumnShortcodes;
 use App\Console\Commands\LaraV8\Support\Concerns\SyncsRows;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -418,26 +419,14 @@ class V4ContentImporter
     }
 
     /**
-     * The v4 column shortcodes ([kolom_1van2] … [/kolom_2van2], 2 to 4 columns), replaced as v4's
-     * replace_shortcodes() does, with grid classes the base theme lists in its @source inline.
+     * The v4 column shortcodes ([kolom_1van2] … [/kolom_2van2], 2 to 4 columns, as v8's) become the
+     * grid of the Filament rich editor (grid-layout, breakpoint md; ColumnShortcodes, as the v8 import),
+     * so the columns survive a save in the admin (a Tailwind grid div is unwrapped by the editor; found
+     * on autobedrijfvandermeulen.nl staging). The client theme needs the grid-layout CSS (v8 runbook step 14).
      */
     public static function columns(string $html): string
     {
-        for ($cols = 2; $cols <= 4; $cols++) {
-            if (! str_contains($html, "van{$cols}]")) {
-                continue;
-            }
-            for ($i = 1; $i <= $cols; $i++) {
-                foreach (["[kolom_{$i}van{$cols}]", "[/kolom_{$i}van{$cols}]"] as $code) {
-                    $html = preg_replace('#<p>\s*'.preg_quote($code, '#').'\s*</p>#', $code, $html);
-                }
-                $open = $i === 1 ? '<div class="grid gap-8 md:grid-cols-'.$cols.'"><div>' : '<div>';
-                $close = $i === $cols ? '</div></div>' : '</div>';
-                $html = str_replace(["[kolom_{$i}van{$cols}]", "[/kolom_{$i}van{$cols}]"], [$open, $close], $html);
-            }
-        }
-
-        return $html;
+        return ColumnShortcodes::convert($html)[0];
     }
 
     /**
