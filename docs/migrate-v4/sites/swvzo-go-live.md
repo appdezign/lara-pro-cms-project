@@ -15,9 +15,9 @@ Mail: **Microsoft 365** (MX `swvzofriesland-nl.mail.protection.outlook.com`, `au
 
 ## Open before staging
 
-- [ ] **Staging database** (user): the database name and user of the Cloudways app behind `v10.swvzofriesland.nl` (for `staging.env`).
-- [ ] **`mail.swvzofriesland.nl`** (user): a CNAME to the root, so it would follow the root to Cloudways. The MX and autodiscover are at Microsoft and `https://mail.…` gives a certificate error, so it looks unused. **Proposal:** give it its own A record `217.180.14.64` together with `intranet`, so nothing changes for it; it can be removed later.
-- [ ] **Google Maps key referrers** (user): the map (boards list "kaart", board pages, contact) uses the Maps key of the v4 config. Its HTTP referrers in the Google Cloud console must allow `v10.swvzofriesland.nl` and `www.swvzofriesland.nl`; checked on staging (the map shows its markers, 39 as live).
+- [x] **Staging database** (user, 2026-12-13): `etmhjjzhzm` (Cloudways: the user has the same name; the password from the app's Access Details, filled in on the server).
+- [x] **`mail.swvzofriesland.nl`** (user, 2026-12-13): **its own A record `217.180.14.64`**, together with `intranet`, before the root moves (it is a CNAME to the root; the MX and autodiscover are at Microsoft, so it looks unused; it can be removed later).
+- [x] **Google Maps key referrers** (user, 2026-12-13): the key of the v4 config allows `v10.swvzofriesland.nl` and `www.swvzofriesland.nl`; checked on staging (the map shows its markers, 39 as live).
 - [ ] **GA service-account file** (user, manual server step): it needs read access to GA4 property 361307900.
 - [x] **GA4** (user, 2026-12-13): `CONSENT_GA4_ID=G-KTM8WDR500`, `ANALYTICS_PROPERTY_ID=361307900`; the setting `ga4_id` set by `scripts/site-types.php` (the import writes it only from `CONSENT_GA4_ID`, blank locally). v4 loads a dead Universal Analytics tag; v10 does not.
 - [x] **Google keys**: reCAPTCHA v2 (checkbox) and Maps with the keys of the v4 config: **the same Firmaq keys as the other v4 sites** (compared 2026-12-13). reCAPTCHA covers subdomains and is checked only with `APP_ENV=production`, so the hint text is tested right after the switch. The local `.env` has no Google keys (the map is empty locally).
@@ -52,7 +52,7 @@ mysqldump -h127.0.0.1 -uroot --single-transaction --routines --skip-tz-utc v10_s
 python3 -c 'import tarfile; t = tarfile.open("../swvzo-deploy/swvzo10753-media.tgz", "w:gz"); [t.add("storage/app/public/" + p, arcname="public/" + p) for p in (l.rstrip("\n") for l in open("../swvzo-deploy/media-files.txt")) if p]; t.close()'
 ```
 
-The deploy files live in **`__migrate/swvzo-deploy/`**: `swvzo10753.sql` (0.8 MB; after the admin-save check and its cleanup, no form submissions, no edit locks), `swvzo10753-media.tgz` (219 MB, 180 files, no `._*`), `media-files.txt`, `staging.env` (the database and dev-mailer values as `{...}` placeholders, filled in on the server), `production.env-changes.txt` (the lines for the switch, with the AuthSMTP credentials). The dump holds user password hashes: never in a repo or the home folder.
+The deploy files live in **`__migrate/swvzo-deploy/`**: `swvzo10753.sql` (0.8 MB; after the admin-save check and its cleanup, no form submissions, no edit locks), `swvzo10753-media.tgz` (219 MB, 180 files, no `._*`), `media-files.txt`, `staging.env` (the database `etmhjjzhzm`; its password and the dev-mailer values as `{...}` placeholders, filled in on the server), `production.env-changes.txt` (the lines for the switch, with the AuthSMTP credentials). The dump holds user password hashes: never in a repo or the home folder.
 
 On the server, guided one step at a time (runbook step 18 and its Deploy lessons; hagel's order):
 
@@ -72,7 +72,7 @@ On the server, guided one step at a time (runbook step 18 and its Deploy lessons
 ## Switch
 
 1. **Final sync** (plan task 20) if the v4 admin changed since the dump of 2026-12-12: content freeze on the v4 admin; a fresh production dump into `swvzo490/.lara/production_switch/dbdump/` and the production media into `swvzo490/.lara/production_switch/media` (user); locally `v4_swvzo` reloaded, `lara:v4:import --dry-run`, then `lara:v4:import --fresh`, **`scripts/site-types.php` again** (the fresh import removes the 404 page; the site script sets the module page titles, the editor-safe markup, the telephone and GA4 settings), `lara:route:cache`, `lara:v4:verify`; new files added to the media archive; a new dump for the server (backup of the staging database first in `swvzo-deploy/backups/`). Test rows from staging (form submits) removed with a `.sql` file in `swvzo-deploy/`.
-2. **DNS at mijn.host, first** (user): **`intranet` an A record `217.180.14.64`** instead of the CNAME (and `mail` as decided); check that `https://intranet.swvzofriesland.nl/` still answers from the old host before going on.
+2. **DNS at mijn.host, first** (user): **`intranet` and `mail` A records `217.180.14.64`** instead of the CNAMEs; check that `https://intranet.swvzofriesland.nl/` still answers from the old host before going on.
 3. **Cloudways**: add `www.swvzofriesland.nl` (primary) and `swvzofriesland.nl` (alias) to the v10 app; `.env`: the lines of `swvzo-deploy/production.env-changes.txt`; `php artisan optimize:clear` first (Deploy lessons), then caches and `lara:route:cache`.
 4. **DNS at mijn.host** (user): the root A record to **`95.179.176.155`**; `www` stays a CNAME to the root and follows it. **MX, SPF, DMARC and `autodiscover` stay as they are.** TTL 900 s.
 5. **Let's Encrypt** in the v10 app for `www` and the root (and `v10.` until cleanup) once DNS points to Cloudways (check: `openssl s_client -servername www.swvzofriesland.nl -connect 95.179.176.155:443 | openssl x509 -noout -dates -ext subjectAltName`).
