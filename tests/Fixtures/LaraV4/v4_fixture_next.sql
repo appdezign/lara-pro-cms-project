@@ -879,3 +879,9 @@ UPDATE `next_nl_events_meta` SET `event_type` = 'vacation' WHERE `object_id` = 2
 -- swvzofriesland.nl (as v4_fixture.sql): the intro of a list.
 INSERT INTO `next_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
 (63, 1, 'intro-albums', 'Intro albums', '', '<p>Onze albums.</p>', '2019-01-01 10:00:00', '2019-01-02 10:00:00', 0, 1, '');
+
+-- swvzofriesland.nl: an unpublished folder of text pages the template includes; with its only
+-- page imported as a widget, the folder is left out.
+INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6290, 0, '', 'Tekstblokken', '', 'tekstblokken', '/nl/tekstblokken/', 'folder', 0, 0, 0, 0, 20, 1, 0),
+(6291, 6290, '', 'Intro vacatures', '', 'intro-vacatures', '/nl/tekstblokken/intro-vacatures.html', 'pagina', 0, 0, 0, 62, 1, 1, 0);

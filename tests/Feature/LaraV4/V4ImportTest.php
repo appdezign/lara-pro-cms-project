@@ -255,6 +255,8 @@ class V4ImportTest extends TestCase
         $this->assertSame('content_bottom', $widget->hook);
         $this->assertSame(0, (int) $widget->publish, 'as its v4 page');
         $this->assertFalse(DB::table('lara_content_pages')->where('id', 62)->exists(), 'not a page');
+        $this->assertFalse(DB::table('lara_menu_menu_items')->whereIn('id', [6290, 6291])->exists(), 'its menu item left out, and the folder with nothing else below it');
+        $this->assertContains("v4 folder 6290 'Tekstblokken' (/nl/tekstblokken/) not imported: nothing below it is.", collect(static::$first['menus'])->pluck('message')->all());
     }
 
     public function test_a_module_page_can_get_the_text_of_a_v4_page(): void

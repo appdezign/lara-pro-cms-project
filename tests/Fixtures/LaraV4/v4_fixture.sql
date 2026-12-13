@@ -779,3 +779,9 @@ INSERT INTO `lara_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`,
 -- swvzofriesland.nl: the intro v4 shows above a list by its page (v4-site.php module_text).
 INSERT INTO `lara_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
 (63, 1, 'intro-albums', 'Intro albums', '', '<p>Onze albums.</p>', '2019-01-01 10:00:00', '2019-01-02 10:00:00', 0, 0, 0, 1, 0, '');
+
+-- swvzofriesland.nl: an unpublished folder of text pages the template includes; with its only
+-- page imported as a widget, the folder is left out.
+INSERT INTO `lara_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6290, 0, '', 'Tekstblokken', '', 'tekstblokken', '/nl/tekstblokken/', 'folder', 0, 0, 0, 0, 20, 1, 0),
+(6291, 6290, '', 'Intro vacatures', '', 'intro-vacatures', '/nl/tekstblokken/intro-vacatures.html', 'pagina', 0, 0, 0, 62, 1, 1, 0);

@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - Items keep their v4 id. folder → parent; pagina → page (pages show view); module → the
  *   module's v10 type: entity (index view) or form (form view). An item of a page or module
- *   that is not imported is left out with the items below it (reported); so are the other
+ *   that is not imported is left out with the items below it (reported), and a folder with
+ *   no imported item below it (v4-site.php as_widget, module_text: Tekstblokken); so are the other
  *   menu groups (v4 "System": search, sitemap, newsletter pages; v10 has its own).
  * - The first top-level page item is the home page (is_home, no route). Slugs are the v4 url
  *   column; routes are the slugs of the item and its parents. Positions 1001… in tree order.
@@ -171,6 +172,17 @@ class V4MenuImporter
 
                 if ($route !== null) {
                     $site($route, (int) $item->id, $depth + 1);
+                }
+
+                // a folder with nothing imported below it: v10 would send it to a first child it does not have
+                if ($item->class === 'folder' && $rows->count() === $index + 1) {
+                    $rows->pop();
+                    unset($this->imported[(int) $item->id]);
+                    $counter = $lft - 1;
+                    $position--;
+                    $this->add('info', 'menu items', "v4 folder {$item->id} '{$item->title}' ({$item->full_url}) not imported: nothing below it is.");
+
+                    continue;
                 }
 
                 $rows[$index] = [...$rows[$index], 'rgt' => ++$counter];

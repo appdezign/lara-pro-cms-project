@@ -20,7 +20,7 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
     public function test_menu_items_are_ordered_by_group_parent_and_position(): void
     {
         $this->assertSame(
-            [6046, 6250, 6238, 6252, 6260, 6270, 6262, 6264, 6280, 6242, 6254, 5873, 5872],
+            [6046, 6250, 6238, 6252, 6260, 6270, 6262, 6264, 6280, 6290, 6242, 6254, 6291, 5873, 5872],
             $this->source->menuItems()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
             'plus the audio item 6270, the occasions item 6262, the quote form item 6264 and the school boards item 6280',
         );
