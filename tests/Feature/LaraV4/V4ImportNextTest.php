@@ -154,7 +154,8 @@ class V4ImportNextTest extends V4ImportTest
             $table->string('email')->nullable();
             $table->text('url')->nullable();
             $table->string('schooltype')->nullable();
-            $table->unsignedBigInteger('board_id')->nullable();
+            // as the admin's relation (HasRelations::checkForeignKeyColumn): required
+            $table->unsignedBigInteger('board_id');
         });
         $this->siteType('lara_content_jobs', Job::class, ['title' => 'Jobs', 'resource_slug' => 'jobs', 'label_single' => 'job', 'controller' => 'JobsController'], function (Blueprint $table) {
             $table->date('enddate')->nullable();
@@ -212,7 +213,7 @@ class V4ImportNextTest extends V4ImportTest
     {
         $locations = DB::table('lara_content_locations')->orderBy('id')->get()->keyBy('id');
 
-        $this->assertSame([7001, 7002, 7003, 7004], $locations->keys()->map(fn ($id): int => (int) $id)->all(), 'the demo locations removed (fresh)');
+        $this->assertSame([7001, 7002, 7003], $locations->keys()->map(fn ($id): int => (int) $id)->all(), 'the demo locations removed (fresh); 7004 without a board left out');
         $this->assertSame('terra-wolvega', $locations[7001]->slug);
         $this->assertSame('terra-wolvega-7002', $locations[7002]->slug, 'the same name: the id added');
         $this->assertSame('Paulus Potterstraat 33', $locations[7001]->geo_address);
@@ -226,8 +227,7 @@ class V4ImportNextTest extends V4ImportTest
         $this->assertSame('<p>Praktijk</p>', $locations[7002]->body);
         $this->assertSame(1, (int) $locations[7001]->publish);
         $this->assertSame(0, (int) $locations[7003]->publish, 'a location of an unpublished board');
-        $this->assertNull($locations[7004]->board_id, 'a board that does not exist');
-        $this->assertContains('School location 7004 \'Wees\': school board 999 does not exist; imported without a board.', collect(static::$first['content'])->pluck('message')->all());
+        $this->assertContains('School location 7004 \'Wees\' left out: its school board 999 does not exist (v4 shows it nowhere).', collect(static::$first['content'])->pluck('message')->all());
     }
 
     public function test_board_detail_urls_redirect_to_the_board(): void

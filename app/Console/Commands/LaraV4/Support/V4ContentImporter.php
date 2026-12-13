@@ -392,20 +392,28 @@ class V4ContentImporter
 
         foreach ($kept as $location) {
             $board = $boards->get($location->object_id);
-            $created = ($board === null ? null : (V4Source::date($board->date_created) ?? V4Source::date($board->date_modified))) ?? '2000-01-01 00:00:00';
+
+            // v4 shows a location only through its board (school.php); v10's relation needs one
+            if ($board === null || $this->site->skips('school', (int) $board->id)) {
+                $this->add('warning', 'schoolloc', "School location {$location->loc_id} '{$location->loc_name}' left out: its school board {$location->object_id} ".($board === null ? 'does not exist' : 'is left out by v4-site.php').' (v4 shows it nowhere).');
+
+                continue;
+            }
+
+            $created = V4Source::date($board->date_created) ?? V4Source::date($board->date_modified) ?? '2000-01-01 00:00:00';
             $slug = Str::slug((string) $location->loc_name) ?: 'locatie';
             $slug = isset($slugs[$slug]) ? "{$slug}-{$location->loc_id}" : $slug;
             $slugs[$slug] = true;
 
             $rows->push($this->rewritten([
                 'id' => (int) $location->loc_id,
-                'user_id' => $this->targets->owner((int) ($board->object_user ?? 0)),
+                'user_id' => $this->targets->owner((int) $board->object_user),
                 'language' => $this->source->language(),
                 'title' => trim((string) $location->loc_name),
                 'slug' => $slug,
                 'created_at' => $created,
-                'updated_at' => $board === null ? $created : (V4Source::date($board->date_modified) ?? $created),
-                'publish' => (int) ((int) $location->publish === 1 && ($board === null || (int) $board->publish === 1 || $this->site->publishes('school', (int) $board->id))),
+                'updated_at' => V4Source::date($board->date_modified) ?? $created,
+                'publish' => (int) ((int) $location->publish === 1 && ((int) $board->publish === 1 || $this->site->publishes('school', (int) $board->id))),
                 'publish_from' => $created,
                 'lead' => null,
                 'body' => V4Source::isEmpty($location->description) ? null : (string) $location->description,
@@ -420,12 +428,8 @@ class V4ContentImporter
                 'email' => $this->text($location->email),
                 'url' => $this->text($location->url),
                 'schooltype' => $this->text($location->schooltype),
-                'board_id' => $board === null ? null : (int) $board->id,
+                'board_id' => (int) $board->id,
             ]));
-
-            if ($board === null) {
-                $this->add('warning', 'schoolloc', "School location {$location->loc_id} '{$location->loc_name}': school board {$location->object_id} does not exist; imported without a board.");
-            }
         }
 
         if ($kept->count() < $locations->count()) {
