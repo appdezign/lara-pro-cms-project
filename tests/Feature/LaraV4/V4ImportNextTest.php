@@ -97,9 +97,13 @@ class V4ImportNextTest extends V4ImportTest
      */
     protected function afterRestore(): void
     {
-        Schema::table('lara_content_events', function (Blueprint $table) {
-            $table->dropColumn('location_id');
-        });
+        // a site whose own migrations drop it already (swvzofriesland.nl's
+        // 2026_12_13_120000_drop_location_id_*) restores a build database without it
+        if (Schema::hasColumn('lara_content_events', 'location_id')) {
+            Schema::table('lara_content_events', function (Blueprint $table) {
+                $table->dropColumn('location_id');
+            });
+        }
         Schema::table('lara_content_events', function (Blueprint $table) {
             $table->string('location')->nullable();
             $table->text('location_address')->nullable();
@@ -143,11 +147,15 @@ class V4ImportNextTest extends V4ImportTest
 
         // swvzofriesland.nl's scripts/site-types.php: the fields of the demo types and the site types
         // team members without the demo's link to a location (the site drops it, as erwinnyhoff.nl's events)
+        if (Schema::hasColumn('lara_content_teams', 'location_id')) {
+            Schema::table('lara_content_teams', function (Blueprint $table) {
+                $table->dropForeign('lara_content_teams_ibfk_1');
+            });
+            Schema::table('lara_content_teams', function (Blueprint $table) {
+                $table->dropColumn('location_id');
+            });
+        }
         Schema::table('lara_content_teams', function (Blueprint $table) {
-            $table->dropForeign('lara_content_teams_ibfk_1');
-        });
-        Schema::table('lara_content_teams', function (Blueprint $table) {
-            $table->dropColumn('location_id');
             $table->string('workdays')->nullable();
         });
         Schema::table('lara_content_locations', function (Blueprint $table) {
