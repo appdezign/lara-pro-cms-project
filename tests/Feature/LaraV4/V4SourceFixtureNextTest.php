@@ -38,7 +38,7 @@ class V4SourceFixtureNextTest extends V4SourceFixtureTest
 
     public function test_attachments_and_meta_columns_of_the_site_modules(): void
     {
-        $this->assertSame([[3, 57, 28, 9305], [1, 4, 5, 0], [1, 4, 1, 0], [1, 61, 1, 0], [1, 4, 18, 0], [1, 51, 5, 0]], $this->source->attachments()->map(fn (object $a): array => [(int) $a->module_id, (int) $a->object_id, (int) $a->att_module_id, (int) $a->att_media_id])->values()->all());
+        $this->assertSame([[3, 57, 28, 9305], [1, 4, 5, 0], [1, 4, 1, 0], [1, 61, 1, 0], [1, 4, 18, 0], [1, 51, 5, 0], [1, 61, 99, 0]], $this->source->attachments()->map(fn (object $a): array => [(int) $a->module_id, (int) $a->object_id, (int) $a->att_module_id, (int) $a->att_media_id])->values()->all());
         $this->assertSame('https://tickets.example.test/3', $this->source->objects('events')->firstWhere('id', 203)->url);
         $this->assertSame('2012-02-01', $this->source->objects('audio')->firstWhere('id', 1)->release_date);
     }

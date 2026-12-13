@@ -32,6 +32,9 @@ class V4RelatedImporter
     use ReportsLines;
     use SyncsRows;
 
+    /** v4's attachment module for a menu item (by its template), not a real module */
+    private const MENU_ITEM_MODULE = 99;
+
     public function __construct(
         private readonly V4Source $source,
         private readonly V4Targets $targets,
@@ -69,6 +72,7 @@ class V4RelatedImporter
 
             $target = $this->source->moduleName((int) $attachment->att_module_id);
             $item = match (true) {
+                (int) $attachment->att_module_id === self::MENU_ITEM_MODULE => $this->menuItem((int) $attachment->att_object_id, $label),
                 $target === 'pages' => $this->page((int) $attachment->att_object_id, $label),
                 $target === 'links' => $this->link((int) $attachment->att_object_id, $label, $hasUrls),
                 $target !== null => $this->record($target, (int) $attachment->att_object_id, $label),
@@ -117,6 +121,29 @@ class V4RelatedImporter
             ownRow: fn (object $row): bool => ! in_array($row->entity_type, $types, true));
 
         return $this->report;
+    }
+
+    /**
+     * The related menu item of a v4 attachment with module 99 (attachments.php): the menu item
+     * whose template is att_object_id, shown under the related pages (swvzofriesland.nl: the
+     * contact form). The v10 menu item keeps the v4 id; one that is not there is left out.
+     *
+     * @return array{0: string, 1: array<string, int>}|null
+     */
+    private function menuItem(int $templateId, string $label): ?array
+    {
+        $v4Item = $this->source->menuItems()->first(fn (object $i): bool => (int) $i->template_id === $templateId);
+        $item = $v4Item === null ? null : DB::table('lara_menu_menu_items')->find((int) $v4Item->id);
+
+        if ($item === null) {
+            $this->add('warning', 'related', "{$label}: the menu item of template {$templateId} is not in v10; left out.");
+
+            return null;
+        }
+
+        return $item->type === 'page'
+            ? ['related_page_objects', ['page_object_id' => (int) $item->object_id]]
+            : ['related_entities', ['module_page_menu_id' => (int) $item->id]];
     }
 
     /**

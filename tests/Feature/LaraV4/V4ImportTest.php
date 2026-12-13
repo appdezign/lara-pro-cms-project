@@ -417,6 +417,7 @@ class V4ImportTest extends TestCase
         }
 
         $this->assertSame([['page_object_id' => 4]], $json($related(61)->related_page_objects));
+        $this->assertSame([['module_page_menu_id' => 6238]], $json($related(61)->related_entities), 'v4 module 99: the menu item of template 137');
         $this->assertNull($related(51), 'a skipped page has no related items');
 
         $this->assertSame(1, (int) DB::table('lara_resource_entities')->where('resource_slug', 'pages')->value('objrel_has_related'));

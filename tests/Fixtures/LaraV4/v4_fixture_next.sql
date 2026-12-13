@@ -790,7 +790,9 @@ INSERT INTO `next_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_modu
 (12, 1, 4, 1, 43, NULL),
 (13, 1, 61, 1, 4, NULL),
 (14, 1, 4, 18, 101, NULL),
-(15, 1, 51, 5, 1, NULL);
+(15, 1, 51, 5, 1, NULL),
+-- swvzofriesland.nl: att_module_id 99 attaches a menu item by its template (137, the contact form)
+(16, 1, 61, 99, 137, NULL);
 
 -- swvzofriesland.nl (as v4_fixture.sql): an unpublished text page imported as a widget.
 INSERT INTO `next_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES

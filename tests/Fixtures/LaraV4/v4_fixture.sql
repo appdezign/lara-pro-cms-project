@@ -769,7 +769,9 @@ INSERT INTO `lara_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_modu
 (12, 1, 4, 1, 43),
 (13, 1, 61, 1, 4),
 (14, 1, 4, 18, 101),
-(15, 1, 51, 5, 1);
+(15, 1, 51, 5, 1),
+-- swvzofriesland.nl: att_module_id 99 attaches a menu item by its template (137, the contact form)
+(16, 1, 61, 99, 137);
 
 -- swvzofriesland.nl: an unpublished text page the template includes (v4-site.php as_widget imports
 -- it as a widget, not as a page).
