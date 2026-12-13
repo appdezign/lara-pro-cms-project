@@ -185,7 +185,7 @@ class V4ContentImporter
             ],
             'sliders' => [...$row, ...$this->slider($o)],
             'widgets' => [...$row,
-                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'lead' => $this->lead($o->object_lead),
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
                 // the "Lees meer" link below the block (widgets_meta url, url_title); no link, no text
                 // (hagelbestendigdak.com: url empty, url_title '0')
@@ -198,7 +198,7 @@ class V4ContentImporter
             'events' => [...$row,
                 ...$this->metaColumns($module, $o),
                 'slug' => $this->eventSlugs[(int) $o->id] ?? $row['slug'],
-                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'lead' => $this->lead($o->object_lead),
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
                 'startdate' => V4Source::date($o->startdate ?? null),
                 'starttime' => V4Source::isEmpty($o->starttime ?? null) ? null : (string) $o->starttime,
@@ -217,12 +217,12 @@ class V4ContentImporter
                 'position' => (int) $o->sort,
             ],
             'news' => [...$row,
-                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'lead' => $this->lead($o->object_lead),
                 'body' => $this->withPlayers($module, $o, V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body),
             ],
             default => [
                 ...$row,
-                'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
+                'lead' => $this->lead($o->object_lead),
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
                 ...$this->metaColumns($module, $o),
             ],
@@ -594,6 +594,28 @@ class V4ContentImporter
         }
 
         return $plain === '' ? Str::slug((string) $o->object_title) : $plain;
+    }
+
+    /**
+     * A v4 lead as HTML. v4 kept the lead as plain text (a textarea) and printed it as it is, so
+     * its line breaks showed as spaces; the v10 admin's rich editor drops them without a space on
+     * the first save (swvzofriesland.nl: "zetten.Via"). A plain-text lead becomes one paragraph
+     * with its whitespace collapsed; a lead with markup stays as it is.
+     */
+    private function lead(mixed $lead): ?string
+    {
+        if (V4Source::isEmpty($lead)) {
+            return null;
+        }
+
+        $lead = (string) $lead;
+        if (preg_match('~</?[a-z][^>]*>~i', $lead) === 1) {
+            return $lead;
+        }
+
+        $text = trim((string) preg_replace('/\s+/u', ' ', $lead));
+
+        return $text === '' ? null : '<p>'.$text.'</p>';
     }
 
     private function html(mixed ...$texts): ?string

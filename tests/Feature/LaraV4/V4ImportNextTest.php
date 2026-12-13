@@ -181,6 +181,14 @@ class V4ImportNextTest extends V4ImportTest
         });
     }
 
+    public function test_a_plain_text_lead_becomes_one_paragraph_and_a_lead_with_markup_stays(): void
+    {
+        // v4 printed the plain text as it is (line breaks as spaces); the admin's editor would join the lines
+        $this->assertSame('<p>Eerste regel. Tweede regel</p>', DB::table('lara_content_events')->where('id', 202)->value('lead'));
+        $this->assertNull(DB::table('lara_content_events')->where('id', 201)->value('lead'));
+        $this->assertSame('<p>Kort <em>nieuws</em></p>', DB::table('lara_content_blogs')->where('id', 57)->value('lead'));
+    }
+
     public function test_team_members_get_their_name_parts_role_and_workdays(): void
     {
         $team = DB::table('lara_content_teams')->orderBy('id')->get()->keyBy('id');

@@ -712,7 +712,7 @@ INSERT INTO `next_nl_obj2layout` (`o2l_id`, `module_id`, `object_id`, `layout_id
 
 INSERT INTO `next_nl_events` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
 (201, 1, 'emmen-1', 'Emmen', '', '', '2015-04-01 10:00:00', '2015-04-01 10:00:00', 0, 1, ''),
-(202, 1, 'emmen-1', 'Emmen', '', '', '2026-11-01 10:00:00', '2026-11-01 10:00:00', 0, 1, ''),
+(202, 1, 'emmen-1', 'Emmen', 'Eerste regel.\r\n\r\nTweede   regel', '', '2026-11-01 10:00:00', '2026-11-01 10:00:00', 0, 1, ''),
 (203, 1, 'emmen-1', 'Emmen', '', '', '2026-11-02 10:00:00', '2026-11-02 10:00:00', 0, 1, ''),
 (204, 1, 'zwolle', 'Zwolle', '', '', '2016-01-01 10:00:00', '2016-01-01 10:00:00', 0, 0, '');
 
@@ -738,7 +738,7 @@ INSERT INTO `next_nl_media` (`media_id`, `module_id`, `object_id`, `image`, `fil
 (9305, 28, 3, '9305_interview.mp3', 'doc', 'Interview live', 0, '2015-05-01 10:00:00');
 
 INSERT INTO `next_nl_news` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
-(57, 1, 'op-de-radio', 'Op de radio', '', '<p>Te horen op de radio. <a href="https://www.example-site.test/downloads/pers/kit.zip">Persmap</a></p>', '2015-05-02 10:00:00', '2015-05-02 10:00:00', 0, 1, '');
+(57, 1, 'op-de-radio', 'Op de radio', '<p>Kort <em>nieuws</em></p>', '<p>Te horen op de radio. <a href="https://www.example-site.test/downloads/pers/kit.zip">Persmap</a></p>', '2015-05-02 10:00:00', '2015-05-02 10:00:00', 0, 1, '');
 
 INSERT INTO `next_nl_news_meta` (`meta_id`, `object_id`, `location`, `news_source`) VALUES
 (57, 57, '', '');
