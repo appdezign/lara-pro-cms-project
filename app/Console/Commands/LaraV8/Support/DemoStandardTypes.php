@@ -140,19 +140,22 @@ final class DemoStandardTypes
     {
         $lines = [];
 
-        // every kept type's tables first, then their foreign keys: a key can point to another kept
-        // type's table (the demo teams → locations; captured in id order, teams first)
+        // every kept type's tables first, then the other migrations in date order: a foreign key
+        // can point to another kept type's table (the demo teams → locations; captured in id
+        // order, teams first), and a site migration that changes a table runs after its keys
         $migrations = [];
         $perType = [];
         foreach ($captured['entities'] as $entity) {
             $found = glob(rtrim($migrationsPath, '/').'/*_lara_{content,form}_'.$entity['resource_slug'].'_table.php', GLOB_BRACE) ?: [];
-            sort($found);
             array_push($migrations, ...$found);
             $perType[(string) $entity['resource_slug']] = count($found);
         }
-        $foreignKeys = array_filter($migrations, fn (string $migration): bool => str_contains(basename($migration), '_add_foreign_keys_'));
+        $creates = array_values(array_filter($migrations, fn (string $migration): bool => str_contains(basename($migration), '_create_')));
+        $others = array_values(array_diff($migrations, $creates));
+        usort($creates, fn (string $a, string $b): int => strcmp(basename($a), basename($b)));
+        usort($others, fn (string $a, string $b): int => strcmp(basename($a), basename($b)));
 
-        foreach ([...array_diff($migrations, $foreignKeys), ...$foreignKeys] as $migration) {
+        foreach ([...$creates, ...$others] as $migration) {
             Artisan::call('migrate', ['--force' => true, '--realpath' => true, '--path' => $migration]);
         }
 
