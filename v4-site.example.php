@@ -53,6 +53,10 @@ return [
     // the page id) instead of pages; the page and its menu item are left out
     'as_widget' => [24 => 'content_top'],
 
+    // the intro v4 shows above a list by its page (module menu item id => page id): the text of
+    // the list's module page; the page itself is left out (swvzofriesland.nl: the pilots)
+    'module_text' => [6263 => 53],
+
     // tags made from a v4 meta value (fixed tag id => module, column, value, title)
     // (swvzofriesland.nl: the school holidays among the events)
     'meta_tags' => [

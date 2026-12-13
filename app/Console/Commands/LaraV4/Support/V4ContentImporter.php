@@ -43,7 +43,8 @@ use Illuminate\Support\Str;
  * - School locations (swvzofriesland.nl, school_location → the demo locations): one record per
  *   location with its address and coordinates (geo_location manual), board_id = the school board.
  * - v4-site.php 'publish': unpublished v4 records a published menu item shows, imported
- *   published; 'as_widget': text pages imported as widgets (id MODULE_PAGE_ID + page id).
+ *   published; 'as_widget': text pages imported as widgets (id MODULE_PAGE_ID + page id,
+ *   published as the page); 'module_text': a page whose text is the intro of a module page.
  * - Columns the v10 table does not have are left out of the row; a value lost that way is
  *   reported (the site has to add the field).
  *
@@ -347,7 +348,8 @@ class V4ContentImporter
                 'slug' => Str::slug((string) $page->object_title),
                 'created_at' => $created,
                 'updated_at' => V4Source::date($page->date_modified) ?? $created,
-                'publish' => 1,
+                // as its v4 page (a text block the template shows can be published by v4-site.php publish)
+                'publish' => (int) ((int) $page->publish === 1 || $this->site->publishes('pages', (int) $pageId)),
                 'publish_from' => $created,
                 'lead' => null,
                 'body' => $this->html($page->object_lead, $page->object_body),
@@ -492,6 +494,15 @@ class V4ContentImporter
             }
 
             $seen[$slug] = true;
+            $textPage = $this->site->moduleText((int) $item->id);
+            $text = $textPage === null ? null : $this->source->objects('pages')->firstWhere('id', $textPage);
+
+            if ($textPage !== null) {
+                $this->add($text === null ? 'warning' : 'info', 'pages', $text === null
+                    ? "v4-site.php module_text: page {$textPage} does not exist."
+                    : "v4 page {$textPage} '{$text->object_title}' is the text of module page ".(self::MODULE_PAGE_ID + (int) $item->id).' (v4-site.php module_text).');
+            }
+
             $rows[] = [
                 'id' => self::MODULE_PAGE_ID + (int) $item->id,
                 'user_id' => $this->targets->fallbackOwner(),
@@ -500,7 +511,7 @@ class V4ContentImporter
                 'slug' => $slug,
                 'slug_lock' => 1,
                 'cgroup' => 'module',
-                'body' => $method === 'form' ? ($this->formText() ?? '') : '',
+                'body' => $method === 'form' ? ($this->formText() ?? '') : ($text === null ? '' : ($this->html($text->object_lead, $text->object_body) ?? '')),
                 'template' => 'standard',
                 'ishome' => 0,
                 'position' => 0,

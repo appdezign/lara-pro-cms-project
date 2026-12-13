@@ -150,6 +150,7 @@ class V4ImportTest extends TestCase
             'hidden' => [6260, 6264],
             'as_page' => [6262],
             'as_widget' => [62 => 'content_bottom'],
+            'module_text' => [6250 => 63],
             'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
         ];
     }
@@ -252,8 +253,13 @@ class V4ImportTest extends TestCase
         $this->assertSame('Intro vacatures', $widget->title);
         $this->assertSame('<p>Werken bij Fixture.</p>', $widget->body);
         $this->assertSame('content_bottom', $widget->hook);
-        $this->assertSame(1, (int) $widget->publish, 'the text block is shown, although its v4 page is unpublished');
+        $this->assertSame(0, (int) $widget->publish, 'as its v4 page');
         $this->assertFalse(DB::table('lara_content_pages')->where('id', 62)->exists(), 'not a page');
+    }
+
+    public function test_a_module_page_can_get_the_text_of_a_v4_page(): void
+    {
+        $this->assertSame('<p>Onze albums.</p>', DB::table('lara_content_pages')->where('id', V4ContentImporter::MODULE_PAGE_ID + 6250)->value('body'), 'page 63 is the intro of the albums');
     }
 
     public function test_sliders_follow_the_v4_hero(): void

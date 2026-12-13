@@ -30,6 +30,7 @@ final class V4Site
             'publish' => (array) ($settings['publish'] ?? []),
             'as_widget' => array_map('strval', (array) ($settings['as_widget'] ?? [])),
             'meta_tags' => (array) ($settings['meta_tags'] ?? []),
+            'module_text' => array_map('intval', (array) ($settings['module_text'] ?? [])),
         ];
     }
 
@@ -66,8 +67,8 @@ final class V4Site
     {
         $skip = $this->settings['skip'][$module] ?? [];
 
-        // a page imported as a widget is not imported as a page
-        if ($module === 'pages' && isset($this->settings['as_widget'][$id])) {
+        // a page imported as a widget or as the text of a module page is not imported as a page
+        if ($module === 'pages' && (isset($this->settings['as_widget'][$id]) || in_array($id, $this->settings['module_text'], true))) {
             return true;
         }
 
@@ -129,6 +130,16 @@ final class V4Site
     public function asWidget(): array
     {
         return $this->settings['as_widget'];
+    }
+
+    /**
+     * The v4 page whose text a module item's module page gets (menu item id => page id), or null:
+     * the intro v4 shows above a list by its page (swvzofriesland.nl: the pilots, page 53). The
+     * page itself is not imported.
+     */
+    public function moduleText(int $menuId): ?int
+    {
+        return $this->settings['module_text'][$menuId] ?? null;
     }
 
     /**

@@ -113,6 +113,15 @@ class V4SiteTest extends TestCase
         $this->assertFalse($site->skips('news', 24));
     }
 
+    public function test_a_module_page_can_take_the_text_of_a_page(): void
+    {
+        $site = new V4Site(['module_text' => [6263 => '53']]);
+
+        $this->assertSame(53, $site->moduleText(6263));
+        $this->assertNull($site->moduleText(6264));
+        $this->assertTrue($site->skips('pages', 53), 'the page itself is not imported');
+    }
+
     public function test_meta_tags_have_a_fixed_id(): void
     {
         $site = new V4Site(['meta_tags' => ['990001' => ['module' => 'events', 'column' => 'event_type', 'value' => 'vacation', 'title' => 'Vakanties']]]);

@@ -775,3 +775,7 @@ INSERT INTO `lara_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_modu
 -- it as a widget, not as a page).
 INSERT INTO `lara_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
 (62, 1, 'intro-vacatures', 'Intro vacatures', '', '<p>Werken bij Fixture.</p>', '2019-01-01 10:00:00', '2019-01-02 10:00:00', 0, 0, 0, 0, 0, '');
+
+-- swvzofriesland.nl: the intro v4 shows above a list by its page (v4-site.php module_text).
+INSERT INTO `lara_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `widget`, `app`, `sort`, `publish`, `slug_lock`, `user_lock`) VALUES
+(63, 1, 'intro-albums', 'Intro albums', '', '<p>Onze albums.</p>', '2019-01-01 10:00:00', '2019-01-02 10:00:00', 0, 0, 0, 1, 0, '');
