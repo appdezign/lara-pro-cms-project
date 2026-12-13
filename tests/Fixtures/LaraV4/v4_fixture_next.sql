@@ -791,3 +791,87 @@ INSERT INTO `next_nl_attachments` (`att_id`, `module_id`, `object_id`, `att_modu
 (13, 1, 61, 1, 4, NULL),
 (14, 1, 4, 18, 101, NULL),
 (15, 1, 51, 5, 1, NULL);
+
+-- swvzofriesland.nl (as v4_fixture.sql): an unpublished text page imported as a widget.
+INSERT INTO `next_nl_pages` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(62, 1, 'intro-vacatures', 'Intro vacatures', '', '<p>Werken bij Fixture.</p>', '2019-01-01 10:00:00', '2019-01-02 10:00:00', 0, 0, '');
+
+-- swvzofriesland.nl, made up: team members (demo teams: first name, infix, role from the lead,
+-- workdays), a vacancy, a pilot with a PDF, school boards with a logo and their locations (two with
+-- the same name, one of an unpublished board, one of a board that does not exist), and the school
+-- holidays as an event type (v4-site.php meta_tags).
+INSERT INTO `next_system_modules` (`id`, `module_name`, `friendly_name`, `module_type`, `licence`) VALUES
+(31, 'jobs', 'Jobs', 'content', 1),
+(33, 'school', 'School', 'content', 1),
+(34, 'schoolloc', 'schoolloc', 'content', 1),
+(36, 'innov', 'Innovatie', 'content', 1);
+
+CREATE TABLE `next_nl_team` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT, `object_user` bigint(20) NOT NULL DEFAULT '0', `object_slug` varchar(255) NOT NULL,
+  `object_title` text NOT NULL, `object_lead` longtext NOT NULL, `object_body` longtext NOT NULL,
+  `date_created` datetime NOT NULL DEFAULT '0000-00-00 00:00:00', `date_modified` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `sort` bigint(20) NOT NULL DEFAULT '0', `publish` tinyint(1) NOT NULL DEFAULT '0', `user_lock` varchar(255) NOT NULL, PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+CREATE TABLE `next_nl_team_meta` (
+  `meta_id` bigint(20) NOT NULL AUTO_INCREMENT, `object_id` bigint(20) NOT NULL DEFAULT '0', `voornaam` text NOT NULL,
+  `tussenvoegsel` text NOT NULL, `email` text NOT NULL, `workdays_mo` tinyint(1) NOT NULL DEFAULT '0', `workdays_tu` tinyint(1) NOT NULL DEFAULT '0',
+  `workdays_we` tinyint(1) NOT NULL DEFAULT '0', `workdays_th` tinyint(1) NOT NULL DEFAULT '0', `workdays_fr` tinyint(1) NOT NULL DEFAULT '0', PRIMARY KEY (`meta_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+INSERT INTO `next_nl_team` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(301, 1, 'boven-', 'Boven', 'Directeur', '', '2016-01-01 10:00:00', '2016-01-01 10:00:00', 2, 1, ''),
+(302, 1, 'molen', 'Molen', 'Beleidsmedewerker\nKwaliteit', '', '2017-01-01 10:00:00', '2017-01-01 10:00:00', 1, 1, '');
+INSERT INTO `next_nl_team_meta` (`meta_id`, `object_id`, `voornaam`, `tussenvoegsel`, `email`, `workdays_mo`, `workdays_tu`, `workdays_we`, `workdays_th`, `workdays_fr`) VALUES
+(301, 301, 'Jan', '', 'jan@example.test', 1, 1, 0, 1, 0),
+(302, 302, 'Joëlle', 'van der', 'joelle@example.test', 0, 0, 0, 0, 0);
+
+CREATE TABLE `next_nl_jobs` LIKE `next_nl_team`;
+CREATE TABLE `next_nl_jobs_meta` (
+  `meta_id` bigint(20) NOT NULL AUTO_INCREMENT, `object_id` bigint(20) NOT NULL DEFAULT '0', `enddate` date NOT NULL,
+  `job_fte` text NOT NULL, `job_location` text NOT NULL, `contact_email` text NOT NULL, `contact_name` text NOT NULL, PRIMARY KEY (`meta_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+INSERT INTO `next_nl_jobs` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(401, 1, 'docent', 'Docent', '', '<p>Een vacature.</p>', '2025-12-01 10:00:00', '2025-12-01 10:00:00', 0, 0, '');
+INSERT INTO `next_nl_jobs_meta` (`meta_id`, `object_id`, `enddate`, `job_fte`, `job_location`, `contact_email`, `contact_name`) VALUES
+(401, 401, '2026-01-07', '0,4 FTE', 'Drachten', 'p@example.test', 'P. de Vries');
+
+CREATE TABLE `next_nl_innov` LIKE `next_nl_team`;
+CREATE TABLE `next_nl_innov_meta` (
+  `meta_id` bigint(20) NOT NULL AUTO_INCREMENT, `object_id` bigint(20) NOT NULL DEFAULT '0', `school` text NOT NULL, PRIMARY KEY (`meta_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+INSERT INTO `next_nl_innov` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(501, 1, 'check-in-check-out', 'Check in check out', '', '', '2020-03-19 16:05:11', '2020-03-19 16:05:11', 3, 1, '');
+INSERT INTO `next_nl_innov_meta` (`meta_id`, `object_id`, `school`) VALUES
+(501, 501, 'Fixture College');
+
+CREATE TABLE `next_nl_school` LIKE `next_nl_team`;
+CREATE TABLE `next_nl_school_meta` (
+  `meta_id` bigint(20) NOT NULL AUTO_INCREMENT, `object_id` bigint(20) NOT NULL DEFAULT '0', `email` text NOT NULL, `url` text NOT NULL, PRIMARY KEY (`meta_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+INSERT INTO `next_nl_school` (`id`, `object_user`, `object_slug`, `object_title`, `object_lead`, `object_body`, `date_created`, `date_modified`, `sort`, `publish`, `user_lock`) VALUES
+(601, 1, 'terra', 'Terra', '', '', '2018-01-01 10:00:00', '2021-08-31 10:07:18', 0, 1, ''),
+(602, 1, 'oud-bestuur', 'Oud bestuur', '', '', '2018-01-01 10:00:00', '2018-01-01 10:00:00', 1, 0, '');
+INSERT INTO `next_nl_school_meta` (`meta_id`, `object_id`, `email`, `url`) VALUES
+(601, 601, '', 'https://www.terra.test/'),
+(602, 602, '', '');
+
+CREATE TABLE `next_nl_school_location` (
+  `loc_id` bigint(20) NOT NULL AUTO_INCREMENT, `object_id` bigint(20) NOT NULL DEFAULT '0', `loc_name` text NOT NULL, `address` text NOT NULL,
+  `pcode` text NOT NULL, `city` text NOT NULL, `country` text NOT NULL, `latitude` text NOT NULL, `longitude` text NOT NULL,
+  `lat_long_type` tinyint(1) NOT NULL DEFAULT '0', `email` text NOT NULL, `url` text NOT NULL, `description` text NOT NULL,
+  `schooltype` text NOT NULL, `publish` tinyint(1) NOT NULL DEFAULT '0', PRIMARY KEY (`loc_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+INSERT INTO `next_nl_school_location` (`loc_id`, `object_id`, `loc_name`, `address`, `pcode`, `city`, `country`, `latitude`, `longitude`, `lat_long_type`, `email`, `url`, `description`, `schooltype`, `publish`) VALUES
+(7001, 601, 'Terra Wolvega', 'Paulus Potterstraat 33', '8471VM', 'Wolvega', 'Nederland', '52.8700611', '5.9879222', 2, '', '', '', 'VO', 1),
+(7002, 601, 'Terra Wolvega', 'Stationsweg 1', '8471AA', 'Wolvega', 'Nederland', '52.87', '5.98', 2, 'info@terra.test', 'https://wolvega.terra.test/', '<p>Praktijk</p>', 'VSO', 1),
+(7003, 602, 'Oude school', 'Dorpsstraat 1', '9200AA', 'Drachten', 'Nederland', '53.1', '6.1', 2, '', '', '', '', 1),
+(7004, 999, 'Wees', 'Weg 1', '9200AB', 'Drachten', 'Nederland', '', '', 2, '', '', '', 'Bestuur', 0);
+
+INSERT INTO `next_nl_media` (`media_id`, `module_id`, `object_id`, `image`, `filetype`, `caption`, `featured`, `media_date`) VALUES
+(9401, 36, 501, '9401_check-in.pdf', 'doc', 'Check in check out', 0, '2020-03-19 16:06:00'),
+(9402, 33, 601, '9402_terra.png', 'img', 'terra', 1, '2021-08-31 10:07:00');
+
+INSERT INTO `next_nl_menu` (`id`, `parent_id`, `itemid_old`, `title`, `slug`, `url`, `full_url`, `class`, `mega`, `module_id`, `template_id`, `object_id`, `position`, `group_id`, `publish`) VALUES
+(6280, 0, '', 'Scholen & besturen', '', 'scholen-besturen', '/nl/scholen-besturen.html', 'module', 0, 33, 0, 0, 10, 1, 1);
+
+ALTER TABLE `next_nl_events_meta` ADD `event_type` varchar(64) NOT NULL DEFAULT 'event';
+UPDATE `next_nl_events_meta` SET `event_type` = 'vacation' WHERE `object_id` = 204;

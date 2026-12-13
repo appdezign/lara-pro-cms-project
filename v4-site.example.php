@@ -43,6 +43,22 @@ return [
     // (autobedrijfvandermeulen.nl: Occasions, a product module page with a stock plugin)
     'as_page' => [6212],
 
+    // records unpublished in v4 that a published menu item shows there: imported published
+    // (swvzofriesland.nl: the Home and Het scholenoverleg pages)
+    'publish' => [
+        'pages' => [12, 35],
+    ],
+
+    // text pages the v4 template includes, imported as widgets (page id => v10 hook; id 900000 +
+    // the page id) instead of pages; the page and its menu item are left out
+    'as_widget' => [24 => 'content_top'],
+
+    // tags made from a v4 meta value (fixed tag id => module, column, value, title)
+    // (swvzofriesland.nl: the school holidays among the events)
+    'meta_tags' => [
+        990001 => ['module' => 'events', 'column' => 'event_type', 'value' => 'vacation', 'title' => 'Vakanties'],
+    ],
+
     // extra redirects (old path => new path), next to those the menu import derives
     'redirects' => [
         '/nl/portfolio/old-page.html' => '/nl/portfolio',

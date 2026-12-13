@@ -27,6 +27,9 @@ final class V4Site
             'hidden' => array_values(array_map('intval', (array) ($settings['hidden'] ?? []))),
             'list_only' => array_values(array_map('strval', (array) ($settings['list_only'] ?? []))),
             'as_page' => array_values(array_map('intval', (array) ($settings['as_page'] ?? []))),
+            'publish' => (array) ($settings['publish'] ?? []),
+            'as_widget' => array_map('strval', (array) ($settings['as_widget'] ?? [])),
+            'meta_tags' => (array) ($settings['meta_tags'] ?? []),
         ];
     }
 
@@ -63,6 +66,11 @@ final class V4Site
     {
         $skip = $this->settings['skip'][$module] ?? [];
 
+        // a page imported as a widget is not imported as a page
+        if ($module === 'pages' && isset($this->settings['as_widget'][$id])) {
+            return true;
+        }
+
         return $skip === '*' || (is_array($skip) && in_array($id, array_map('intval', $skip), true));
     }
 
@@ -98,6 +106,47 @@ final class V4Site
         $email = $this->settings['users'][$name] ?? null;
 
         return is_string($email) && trim($email) !== '' ? trim($email) : null;
+    }
+
+    /**
+     * Whether a record is imported published although it is unpublished in v4: v4 shows a page
+     * by its published menu item whatever the page's own flag (swvzofriesland.nl: Home and
+     * Het scholenoverleg), v10 does not.
+     */
+    public function publishes(string $module, int $id): bool
+    {
+        return in_array($id, array_map('intval', (array) ($this->settings['publish'][$module] ?? [])), true);
+    }
+
+    /**
+     * The v4 pages imported as a widget instead of a page (page id => v10 hook): a text block the
+     * v4 template includes by its page (swvzofriesland.nl: the intros of the vacancies and the
+     * pilots, below an unpublished folder "Tekstblokken"). The widget gets id
+     * V4ContentImporter::MODULE_PAGE_ID + the page id; the page and its menu item are left out.
+     *
+     * @return array<int, string>
+     */
+    public function asWidget(): array
+    {
+        return $this->settings['as_widget'];
+    }
+
+    /**
+     * Tags made from a v4 meta value (tag id => ['module' => 'events', 'column' => 'event_type',
+     * 'value' => 'vacation', 'title' => 'Vakanties']): every record with that value gets the tag.
+     * The id is fixed (keep it apart from the v4 category ids), so a rerun finds the row.
+     *
+     * @return array<int, array{module: string, column: string, value: string, title: string}>
+     */
+    public function metaTags(): array
+    {
+        $tags = [];
+
+        foreach ($this->settings['meta_tags'] as $id => $tag) {
+            $tags[(int) $id] = ['module' => (string) $tag['module'], 'column' => (string) $tag['column'], 'value' => (string) $tag['value'], 'title' => (string) $tag['title']];
+        }
+
+        return $tags;
     }
 
     /**

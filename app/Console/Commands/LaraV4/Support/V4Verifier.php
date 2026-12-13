@@ -15,7 +15,7 @@ use Throwable;
  * Checks a finished v4 import; changes nothing.
  *
  * - counts: records and published records per module, v4 (minus what v4-site.php leaves out
- *   or unpublishes) against v10. For dated records (events): the upcoming ones v4 shows
+ *   or unpublishes, plus what it publishes) against v10. For dated records (events): the upcoming ones v4 shows
  *   (published, start date from today) against those the v10 front shows (also publish_from).
  * - sync: every import step as a dry run; anything it would change means v10 differs from v4.
  * - albums: per album the photos (v4 rows with a file) against the v10 gallery, in the order
@@ -88,7 +88,7 @@ class V4Verifier
             }
 
             $kept = $objects->reject(fn (object $o): bool => $this->site->skips($module, (int) $o->id));
-            $published = $kept->filter(fn (object $o): bool => (int) $o->publish === 1 && ! $this->site->unpublishes($module, (int) $o->id))->count();
+            $published = $kept->filter(fn (object $o): bool => ((int) $o->publish === 1 || $this->site->publishes($module, (int) $o->id)) && ! $this->site->unpublishes($module, (int) $o->id))->count();
             $query = fn () => DB::table($table)->whereIn('id', $kept->pluck('id')->map(fn ($id): int => (int) $id)->all());
             $v10 = $query()->count();
             $v10Published = $query()->where('publish', 1)->count();
@@ -110,7 +110,7 @@ class V4Verifier
     private function upcoming(string $module, Collection $kept, \Closure $query): void
     {
         $today = now()->toDateString();
-        $v4 = $kept->filter(fn (object $o): bool => (int) $o->publish === 1 && ! $this->site->unpublishes($module, (int) $o->id)
+        $v4 = $kept->filter(fn (object $o): bool => ((int) $o->publish === 1 || $this->site->publishes($module, (int) $o->id)) && ! $this->site->unpublishes($module, (int) $o->id)
             && ! V4Source::isEmpty($o->startdate ?? null) && substr((string) $o->startdate, 0, 10) >= $today)->count();
         $v10 = $query()->where('publish', 1)->where('startdate', '>=', $today)
             ->where(fn ($q) => $q->whereNull('publish_from')->orWhere('publish_from', '<=', now()))->count();

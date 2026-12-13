@@ -205,6 +205,20 @@ class V4Source
     }
 
     /**
+     * The school locations (swvzofriesland.nl, school_location: loc_id, object_id = the school
+     * board, loc_name, address, pcode, city, country, latitude, longitude, email, url, description,
+     * schooltype, publish), ordered by board and loc_id. Empty without the table.
+     *
+     * @return Collection<int, object>
+     */
+    public function schoolLocations(): Collection
+    {
+        $table = $this->contentTable(V4Map::CHILD_TABLES['schoolloc']);
+
+        return ! $this->hasTable($table) ? collect() : $this->connection()->table($table)->orderBy('object_id')->orderBy('loc_id')->get();
+    }
+
+    /**
      * Whether an attachment is one file of the attached record (att_media_id; 0 or null: the
      * record itself, a related item).
      */
@@ -289,7 +303,11 @@ class V4Source
         $withRecords = array_filter(V4Map::objectModules(), fn (string $module): bool => $this->objectTable($module) !== null
             && $this->connection()->table($this->objectTable($module))->exists());
 
-        return array_values(array_unique([...$withRecords, ...$linked]));
+        // child rows without an object table (school_location): their module is used when they exist
+        $withRows = array_keys(array_filter(V4Map::CHILD_TABLES, fn (string $table): bool => $this->hasTable($this->contentTable($table))
+            && $this->connection()->table($this->contentTable($table))->exists()));
+
+        return array_values(array_unique([...$withRecords, ...$linked, ...$withRows]));
     }
 
     /**

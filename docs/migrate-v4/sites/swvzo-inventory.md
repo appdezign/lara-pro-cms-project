@@ -8,7 +8,7 @@
 | news | Nieuws | content | blogs (standard) | 88 | 3 | 26 | 1 |
 | newsletter | Nieuwsbrieven | content | - | 0 | 0 | 0 | 0 |
 | links | Links | content | - | 11 | 11 | 0 | 0 |
-| portfolio | Portfolio | content | - | 5 | 5 | 0 | 0 |
+| portfolio | Portfolio | content | portfolios (demo) | 5 | 5 | 0 | 0 |
 | docs | Documenten | content | docs (standard) | 114 | 67 | 109 | 2 |
 | faq | Faq | content | - | 0 | 0 | 0 | 0 |
 | video | Video | content | videos (demo) | 2 | 0 | 0 | 1 |
@@ -18,7 +18,7 @@
 | maps | Maps | system | - | 0 | 0 | 0 | 0 |
 | contactform | Contactformulier | content | contactforms (form) | 0 | 0 | 0 | 1 |
 | sitemap | Sitemap | system | - | 0 | 0 | 0 | 1 |
-| team | Team | content | - | 15 | 15 | 0 | 1 |
+| team | Team | content | teams (demo) | 15 | 15 | 0 | 1 |
 | gallery | Foto-album | content | galleries (standard) | 1 | 0 | 0 | 0 |
 | events | Agenda | content | events (demo) | 440 | 438 | 0 | 1 |
 | sliders | Sliders | content | sliders (core) | 4 | 4 | 4 | 0 |
@@ -30,13 +30,13 @@
 | 404 | 404 | system | - | 0 | 0 | 0 | 1 |
 | mailchimp | Nieuwsbrieven | system | - | 0 | 0 | 0 | 0 |
 | audio | Audio | content | releases (site) | 0 | 0 | 0 | 0 |
-| schools | schools | unknown | - | 0 | 0 | 47 | 0 |
-| jobs | Jobs | unknown | - | 0 | 0 | 0 | 1 |
+| schools | schools | content | - | 55 | 55 | 47 | 0 |
+| jobs | Jobs | content | jobs (site) | 17 | 1 | 0 | 1 |
 | places | Places | content | - | 1 | 1 | 0 | 0 |
-| school | School | unknown | - | 0 | 0 | 18 | 2 |
-| schoolloc | schoolloc | unknown | - | 0 | 0 | 0 | 0 |
-| eventz | Agenda OPR | unknown | - | 0 | 0 | 0 | 0 |
-| innov | Innovatie | unknown | - | 0 | 0 | 14 | 1 |
+| school | School | content | boards (site) | 26 | 25 | 18 | 2 |
+| schoolloc | schoolloc | content | locations (demo) | 0 | 0 | 0 | 0 |
+| eventz | Agenda OPR | content | - | 4 | 4 | 0 | 0 |
+| innov | Innovatie | content | pilots (site) | 14 | 12 | 14 | 1 |
 
 ### Records (modules with at most 30)
 
@@ -83,6 +83,67 @@
 | team | 41 | kloos | Kloos | yes | 27 | 0 | voornaam=Josien, email=josien.kloos@swvzofr..., workdays_mo=... |
 | team | 42 | noordbruis | Noordbruis | yes | 27 | 0 | voornaam=Annamieke, email=annamieke.noordbruis..., workdays_... |
 | team | 43 | feersma | Feersma | yes | 49 | 0 | voornaam=Rixt, email=rixt.feersma@swvzofr..., workdays_mo=0,... |
+| jobs | 2 | docent-mentor-voor-het-opdc | Docent/mentor voor het OPDC | no | 764 | 0 | enddate=2015-08-20, job_fte=0.60 FTE, job_location=Drachten,... |
+| jobs | 3 | vacature-onderwijsadviseur-passend-onderwijs | Vacature onderwijsadviseur Passend Onder... | no | 5389 | 0 | enddate=2017-02-03, job_fte=0,4 - 0,6 FTE, contact_email=zwa... |
+| jobs | 4 | vacature-beleidsmedewerker-kwaliteitsbeleid-en-avg | Vacature beleidsmedewerker kwaliteitsbel... | no | 412 | 0 | enddate=2019-11-01, job_fte=0,3 – 0,8 fte, job_location=Drac... |
+| jobs | 5 | vacature-onafhankelijk-deskundige-ondersteuningstoewijzing-samenwerkingsverband-passend-onderwijs-zuidoost-friesland-vo | Vacature onafhankelijk deskundige onders... | no | 111 | 0 | enddate=2020-06-08, job_fte=0,2 fte, job_location=De vacatur... |
+| jobs | 6 | consulent-passend-onderwijs-samenwerkingsverband-zuidoost-friesland-vo | Consulent Passend Onderwijs Samenwerking... | no | 1451 | 0 | enddate=2020-10-20, job_fte=0,4 - 0,8 fte, job_location=Drac... |
+| jobs | 7 | onderwijskundig-beleidsmedewerker-samenwerkingsverband-zuidoost-friesland-vo | Onderwijskundig beleidsmedewerker Samenw... | no | 1203 | 0 | enddate=2020-10-20, job_fte=0,4 -0,8 fte, job_location=Drach... |
+| jobs | 9 | vacature-docent-opdc-in-drachten-per-01-08-2021-2 | Vacature docent OPDC in Drachten per 01-... | no | 4881 | 0 | enddate=2021-04-09, job_fte=Minimaal 3 dagen max..., job_loc... |
+| jobs | 10 | vacature-voorzitter-bestuur-samenwerkingsverband-passend-onderwijs-zuidoost-friesland-vo | Vacature voorzitter bestuur  Samenwerkin... | no | 6391 | 0 | enddate=2021-05-28, job_fte=circa 75 uur op basi..., job_loc... |
+| jobs | 12 | vacature-docent-opdc | Vacature docent OPDC | no | 4806 | 0 | enddate=2022-02-10, job_fte=1,4 fte, job_location=Drachten,... |
+| jobs | 13 | onderwijskundig-beleidsadviseur-passend-onderwijs-04-07-fte | Onderwijskundig beleidsadviseur Passend... | no | 1501 | 0 | enddate=2022-07-01, job_fte=0,4 - 0,7 Fte, job_location=Drac... |
+| jobs | 14 | consulent-passend-onderwijs-specialist- | Consulent Passend Onderwijs specialist | no | 1558 | 0 | enddate=2022-07-06, job_fte=0,8 Fte, job_location=Drachten,... |
+| jobs | 15 | vacature-onafhankelijk-voorzitter-swvzo-friesland-2024pdf | Vacature Onafhankelijk voorzitter SWVZO... | no | 0 | 0 | enddate=2024-04-09 |
+| jobs | 16 | vacature-onafhankelijk-voorzitter-swvzo-friesland-2024pdf-2 | Vacature Onafhankelijk voorzitter SWVZO... | no | 0 | 0 | enddate=2024-04-26, job_fte=circa 75 uur op basi..., job_loc... |
+| jobs | 17 | vacature-consulent-passend-onderwijs-specialist- | Vacature Consulent Passend Onderwijs spe... | no | 2684 | 0 | enddate=2024-06-30, job_fte=0,8 fte, job_location=Drachten,... |
+| jobs | 18 | vacature-onderwijskundig-beleidsadviseur-passend-onderwijs-06-08-fte | Vacature Onderwijskundig beleidsadviseur... | no | 3622 | 0 | enddate=2024-06-30, job_fte=0,6-0,8 fte, job_location=Dracht... |
+| jobs | 19 | consulenten-inclusief-onderwijs-12-fte | Consulent(en) Inclusief Onderwijs (1,2 f... | no | 2988 | 0 | enddate=2025-12-08, job_fte=1,2 fte, job_location=Drachten,... |
+| jobs | 20 | onafhankelijk-lid-toezichthoudend-bestuur-namens-de-opr- | Onafhankelijk Lid Toezichthoudend Bestuu... | yes | 2842 | 0 | enddate=2026-01-07, job_fte=Circa 6 vergaderinge..., contact... |
+| innov | 1 | onderwijsatelier-plus | Onderwijsatelier Plus | yes | 0 | 1 | school=Burgemeester Harmsma... |
+| innov | 2 | check-in-check-out | Check in check out | yes | 0 | 1 | school=Bornego College Juni... |
+| innov | 3 | onderpresteerders-actief | Onderpresteerders Actief | yes | 0 | 1 | school=Lauwers College Buit... |
+| innov | 4 | versterken-begeleiding-anderstalige-leerlingen | Versterken begeleiding anderstalige leer... | no | 0 | 1 | school=Singelland ISK |
+| innov | 5 | taalloket | Taalloket | yes | 0 | 1 | school=Singelland VHS |
+| innov | 6 | studiehuiskamer | Studiehuiskamer | yes | 0 | 1 | school=Terra Wolvega |
+| innov | 9 | master-lab | Master Lab | no | 0 | 1 | school=Lauwers College Buit... |
+| innov | 10 | gemengde-onderbouwklas-pro-vmbo | Gemengde onderbouwklas PRO/VMBO | yes | 0 | 1 | school=CSG Liudger de Ring/... |
+| innov | 11 | lokaal-008 | Lokaal 008 | yes | 0 | 1 | school=CSG Liudger Splittin... |
+| innov | 12 | trajectklas | Trajectklas | yes | 0 | 1 | school=CSG Liudger Burgum |
+| innov | 13 | begaafdheid | Begaafdheid | yes | 0 | 1 | school=Lauwers College Buit... |
+| innov | 14 | -8-opstapklas-nordwin-college-buitenpost-2021 | 8+ opstapklas Nordwin College Buitenpost... | yes | 0 | 1 | school=Nordwin College Buit... |
+| innov | 15 | -binnenboord-osg-sevenwolden-2021 | Binnenboord OSG Sevenwolden 2021 | yes | 0 | 1 | school=OSG Sevenwolden |
+| innov | 16 | maatwerk-oza-en-samenwerking-campus-kollum-lauwers-2021 | Maatwerk, OZA en samenwerking Campus Kol... | yes | 0 | 1 | school=Lauwers College Koll... |
+| school | 11 | terra | Terra | yes | 0 | 1 | url=https://www.terra.nl... |
+| school | 12 | bornego-college | Bornego College | yes | 0 | 1 | url=https://www.bornego.... |
+| school | 16 | bhs-gorredijk | BHS Gorredijk | yes | 0 | 1 | url=https://www.bhs.frl/ |
+| school | 17 | csg-liudger | CSG Liudger | yes | 0 | 1 | url=https://www.csgliudg... |
+| school | 23 | de-zwaai | De Zwaai | yes | 0 | 1 | url=https://www.renn4.nl... |
+| school | 24 | gomarus-college | Gomarus College | yes | 0 | 1 | url=https://www.gomarusc... |
+| school | 25 | lauwers-college | Lauwers College | yes | 0 | 1 | url=https://www.lauwersc... |
+| school | 28 | linde-college | Linde College | yes | 0 | 1 | url=https://www.lindecol... |
+| school | 29 | duisterhoutschool | Duisterhoutschool | yes | 0 | 1 | url=http://duisterhout.n... |
+| school | 33 | osg-sevenwolden-2 | OSG Sevenwolden | yes | 0 | 1 | url=https://sevenwolden.... |
+| school | 36 | opb-sgm-singelland | Opb SGM Singelland | yes | 0 | 1 | url=https://www.singella... |
+| school | 43 | portalis | Portalis | no | 0 | 1 | url=https://www.elker.nl... |
+| school | 44 | school-lyndensteyn | School Lyndensteyn | yes | 0 | 1 | url=https://schoollynden... |
+| school | 46 | stellingwerf-college | Stellingwerf College | yes | 0 | 1 | url=https://www.stelling... |
+| school | 47 | stg-v-opb-vo-gem-s-t-a-drachten | Stg v Opb VO gem S T A Drachten | yes | 0 | 0 |  |
+| school | 50 | stg-ovo-ooststellingwerf-oosterwolde-fr | Stg. O.V.O. Ooststellingwerf Oosterwolde... | yes | 0 | 0 |  |
+| school | 52 | stg-scholengem-s-o-fryslan-drachten | Stg. Scholengem. S. O. Fryslan Drachten | yes | 0 | 0 |  |
+| school | 53 | carmel-lyceum-hurdegaryp | Carmel Lyceum Hurdegaryp | yes | 0 | 1 | email=info@clh.frl, url=http://www.carmellyc... |
+| school | 54 | sticht-gereform-scholengroep-groningen | Sticht. Gereform. Scholengroep Groningen | yes | 0 | 0 |  |
+| school | 55 | sticht-het-poortje-jeugdinr-groningen | Sticht. Het Poortje Jeugdinr. Groningen | yes | 0 | 0 |  |
+| school | 56 | sticht-svo-wolvega-steenwijk | Sticht. SVO Wolvega/Steenwijk | yes | 0 | 1 |  |
+| school | 60 | stichting-renn4-groningen-2 | Stichting RENN4 Groningen | yes | 0 | 0 |  |
+| school | 62 | talryk-smallingerland | Talryk Smallingerland | yes | 0 | 1 | url=https://vsotalryk.nl... |
+| school | 64 | ver-voor-chr-vgz-onderwijs-drachten | Ver. voor Chr. Vgz. Onderwijs Drachten | yes | 0 | 0 |  |
+| school | 65 | vereniging-c-v-o-heerenveen | Vereniging C V O Heerenveen | yes | 0 | 0 |  |
+| school | 66 | aeres | Aeres | yes | 0 | 1 | url=http://www.aeres.nl/ |
+| eventz | 2 | test-nr-1-voor-opr-agenda-2016 | Test nr 1 voor OPR Agenda 2016 | yes | 26 | 0 | startdate=2016-12-30, starttime=14:00:00, enddate=2016-12-30... |
+| eventz | 3 | test-nr-2-voor-opr-agenda-2016 | Test nr 2 voor OPR Agenda 2016 | yes | 26 | 0 | startdate=2016-12-31, starttime=20:00:00, enddate=2016-12-31... |
+| eventz | 4 | test-nr-1-voor-opr-agenda-2017 | Test nr 1 voor OPR Agenda 2017 | yes | 26 | 0 | startdate=2017-01-16, starttime=16:00:00, enddate=2017-01-16... |
+| eventz | 5 | test-nr-2-voor-opr-agenda-2017 | Test nr 2 voor OPR Agenda 2017 | yes | 26 | 0 | startdate=2017-01-20, starttime=10:00:00, enddate=2017-01-20... |
 | video | 1 | test-video | Test video | no | 0 | 0 | ytcode=-9iGvtzBrVM |
 | video | 2 | testvideo-nr-2 | Testvideo nr 2 | no | 0 | 0 | ytcode=DRHAI8mSoxk |
 
@@ -119,6 +180,7 @@
 | portfolio | 5 | Diversen | diversen | - | yes | 4 | 4 |
 | portfolio | 11 | div sub 1 | div-sub-1 | 5 | yes | 0 | 0 |
 | portfolio | 12 | div sub 2 | div-sub-2 | 5 | yes | 0 | 0 |
+| portfolio |  | (1 records in more than one category) |  |  |  |  |  |
 | docs | 35 | Algemeen | algemeen | - | yes | 5 | 4 |
 | docs | 54 | Nieuwsbrieven | nieuwsbrieven | - | yes | 16 | 3 |
 | docs | 55 | Beleid | beleid | - | yes | 4 | 2 |
@@ -149,12 +211,13 @@
 | sliders | 27 | organisatie | organisatie | - | yes | 1 | 1 |
 | sliders | 28 | scholen-besturen | scholen-besturen | - | yes | 0 | 0 |
 | sliders | 24 | contact | contact | - | yes | 1 | 1 |
-| schools | 13 | Regulier Voortgezet Onderwijs | regulier-voortgezet-onderwijs | - | yes | 32 | 0 |
-| schools | 14 | Voortgezet Speciaal Onderwijs | voortgezet-speciaal-onderwijs | - | yes | 6 | 0 |
-| schools | 15 | Bestuur | bestuur | - | yes | 17 | 0 |
-| school | 29 | Regulier Voortgezet Onderwijs | regulier-voortgezet-onderwijs | - | no | 12 | 0 |
-| school | 30 | Voortgezet Speciaal Onderwijs | voortgezet-speciaal-onderwijs | - | no | 5 | 0 |
-| school | 31 | Alle schoolbesturen | alle-schoolbesturen | - | yes | 10 | 0 |
+| schools | 13 | Regulier Voortgezet Onderwijs | regulier-voortgezet-onderwijs | - | yes | 32 | 32 |
+| schools | 14 | Voortgezet Speciaal Onderwijs | voortgezet-speciaal-onderwijs | - | yes | 6 | 6 |
+| schools | 15 | Bestuur | bestuur | - | yes | 17 | 17 |
+| school | 29 | Regulier Voortgezet Onderwijs | regulier-voortgezet-onderwijs | - | no | 12 | 12 |
+| school | 30 | Voortgezet Speciaal Onderwijs | voortgezet-speciaal-onderwijs | - | no | 5 | 4 |
+| school | 31 | Alle schoolbesturen | alle-schoolbesturen | - | yes | 10 | 10 |
+| school |  | (1 records in more than one category) |  |  |  |  |  |
 | schoolloc | 32 | Regulier Voortgezet Onderwijs | regulier-voortgezet-onderwijs | - | yes | 0 | 0 |
 | schoolloc | 33 | Voortgezet Speciaal Onderwijs | voortgezet-speciaal-onderwijs | - | yes | 0 | 0 |
 | schoolloc | 34 | Bestuur | bestuur | - | yes | 0 | 0 |
@@ -264,6 +327,7 @@
 | pages | 3 | 0 | 1 | 4 |
 | widgets | 2 | 0 | 0 | 2 |
 | news | 1 | 1 | 3 | 5 |
+| jobs | 0 | 0 | 4 | 4 |
 
 ### Settings
 
@@ -317,18 +381,8 @@
 | Table | Rows |
 | --- | --- |
 | next_nl_attachments | 99 |
-| next_nl_eventz | 4 |
-| next_nl_eventz_meta | 4 |
-| next_nl_innov | 14 |
-| next_nl_innov_meta | 14 |
-| next_nl_jobs | 17 |
-| next_nl_jobs_meta | 17 |
-| next_nl_school | 26 |
-| next_nl_schools | 55 |
-| next_nl_schools_meta | 55 |
 | next_nl_school_location | 56 |
 | next_nl_school_location_org | 4 |
-| next_nl_school_meta | 26 |
 | next_nl_school_meta_org | 2 |
 | next_nl_school_org | 2 |
 | next_system_group2modules | 47 |
@@ -343,70 +397,72 @@
 | # | Finding |
 | --- | --- |
 | 1 | Module 'links' has 11 record(s) (11 published) but no v10 content type in V4Map. |
-| 2 | Module 'portfolio' has 5 record(s) (5 published) but no v10 content type in V4Map. |
-| 3 | Module 'team' has 15 record(s) (15 published) but no v10 content type in V4Map. |
-| 4 | Module 'schools' is not in V4Map (neither content nor system). |
-| 5 | Module 'jobs' is not in V4Map (neither content nor system). |
-| 6 | Module 'places' has 1 record(s) (1 published) but no v10 content type in V4Map. |
-| 7 | Module 'school' is not in V4Map (neither content nor system). |
-| 8 | Module 'schoolloc' is not in V4Map (neither content nor system). |
-| 9 | Module 'eventz' is not in V4Map (neither content nor system). |
-| 10 | Module 'innov' is not in V4Map (neither content nor system). |
-| 11 | portfolio 1 'Lorem ipsum dolor 1' is published placeholder text (Lorem ipsum). |
-| 12 | portfolio 2 'Lorem ipsum dolor 2' is published placeholder text (Lorem ipsum). |
-| 13 | portfolio 3 'Lorem ipsum dolor 3' is published placeholder text (Lorem ipsum). |
-| 14 | portfolio 8 'Lorem ipsum dolor 4' is published placeholder text (Lorem ipsum). |
-| 15 | portfolio 9 'Lorem ipsum dolor 5' is published placeholder text (Lorem ipsum). |
-| 16 | news: 14 slug(s) that are not plain slugs (capitals, spaces or other characters): 36 'schoolondersteuningsprofiel-', 47 'nieuwsbrief-nummer-3-schooljaar-2018-2019-', 58 'maatregelen-rondom-het-coronavirus-', 65 'zomervakantie-', 72 'professionaliseringsaanbod-2020-2021-vervalt-'. |
-| 17 | docs: 13 slug(s) that are not plain slugs (capitals, spaces or other characters): 64 'formulier-1-zienswijze-voor-de-aanvraag-praktijkonderwijs-', 103 '20190409-veiligheidsbeleid-opdc-vastgesteld-', 104 '20190513-didactisch-beleid-opdc-vastgesteld-', 116 'jaarverslag-opr-2017-2018-', 158 '2020-2021-informatiefolder-ouders-opdc-'. |
-| 18 | events: slug 'bestuursvergadering-10' is used by 2 records (62, 63). |
-| 19 | events: slug 'bestuursvergadering-1' is used by 7 records (65, 418, 419, 420, 421, 422, 423). |
-| 20 | events: slug 'scholenoverleg-10' is used by 7 records (69, 74, 81, 82, 83, 84, 85). |
-| 21 | events: slug 'bestuurlijk-overleg--1' is used by 23 records (116, 117, 118, 119, 120, 121, 144, 145, 146, 147, 148, 149, 302, 303, 304, 305, 306, 353, 354, 355, 356, 357, 358). |
-| 22 | events: slug 'scholenoverleg-1' is used by 28 records (122, 123, 124, 125, 126, 150, 151, 152, 153, 154, 155, 209, 210, 211, 212, 214, 215, 252, 253, 254, 255, 256, 257, 307, 308, 309, 310, 311). |
-| 23 | events: slug 'opr-overleg-10' is used by 2 records (159, 160). |
-| 24 | events: slug 'bestuurlijk-overleg-10' is used by 7 records (208, 246, 247, 248, 249, 250, 251). |
-| 25 | events: slug 'opr-1' is used by 16 records (216, 217, 219, 220, 221, 258, 259, 260, 261, 262, 263, 312, 313, 314, 315, 316). |
-| 26 | events: slug 'vergadering-twc--1' is used by 19 records (319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337). |
-| 27 | events: slug 'scholenoverleg--1' is used by 10 records (361, 362, 363, 364, 424, 425, 426, 427, 428, 429). |
-| 28 | events: slug 'opr-overleg--1' is used by 4 records (367, 368, 369, 370). |
-| 29 | events: slug 'vergadering-toewijzingscommissie--1' is used by 19 records (442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 459, 460, 461). |
-| 30 | events: 113 slug(s) that are not plain slugs (capitals, spaces or other characters): 78 'bestuurlijk-overleg-', 79 'bestuurlijk-overleg--2', 116 'bestuurlijk-overleg--1', 117 'bestuurlijk-overleg--1', 118 'bestuurlijk-overleg--1'. |
-| 31 | links: 4 slug(s) that are not plain slugs (capitals, spaces or other characters): 6 'nieuwsbrief-nummer-1-schooljaar-2024-2025-', 9 'nieuwsbrief-september-2025-', 11 'nieuwsbrief-maart-2026-', 12 'nieuwsbrief-juni-2026-'. |
-| 32 | team: 2 slug(s) that are not plain slugs (capitals, spaces or other characters): 33 'boven-', 35 'pal-'. |
-| 33 | Category 1 'Algemeen' (news) has no records. |
-| 34 | Category 2 'Diversen' (news) has no records. |
-| 35 | Category 8 'alg sub 1' (portfolio) has no records. |
-| 36 | Category 9 'alg sub 2' (portfolio) has no records. |
-| 37 | Category 10 'alg sub 3' (portfolio) has no records. |
-| 38 | Category 11 'div sub 1' (portfolio) has no records. |
-| 39 | Category 12 'div sub 2' (portfolio) has no records. |
-| 40 | Category 50 'OPR Agenda 2017-2018' (docs) has no records. |
-| 41 | Category 51 'OPR Agenda 2018-2019' (docs) has no records. |
-| 42 | Category 53 '' (team) has no records. |
-| 43 | Category 52 'Orthopedagoog' (team) has no records. |
-| 44 | Category 23 'Leden toewijzingscommissie' (team) has no records. |
-| 45 | Category 16 'Docent' (team) has no records. |
-| 46 | Category 21 'ICT medewerker' (team) has no records. |
-| 47 | Category 26 'agenda' (sliders) has no records. |
-| 48 | Category 28 'scholen-besturen' (sliders) has no records. |
-| 49 | Menu item 6157 'Home' is published but links page 12, which is missing or unpublished. |
-| 50 | Menu item 6202 'Ons team' is published and links module 'team', which has no v10 content type. |
-| 51 | Menu item 6251 'Het scholenoverleg' is published but links page 35, which is missing or unpublished. |
-| 52 | Menu item 5875 'Aanmelding bijna klaar' is published but links page 3849, which is missing or unpublished. |
-| 53 | Menu item 5876 'Aanmelding voltooid' is published but links page 3850, which is missing or unpublished. |
-| 54 | SEO rows (object_titles) for pages records that do not exist: object id(s) 4035, 1, 6, 7, 22, 27, 48 (left out). |
-| 55 | SEO rows (object_titles) for news records that do not exist: object id(s) 1, 2, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 27, 29, 31, 33, 34, 37, 39, 40, 41, 42, 62, 69, 83, 85, 87, 101, 110, 116, 117, 119, 129 (left out). |
-| 56 | Setting 'backend_interface_language' (Backend Interface Taal (en/nl)) has a value but no v10 mapping. |
-| 57 | Setting 'image_min_width' (Afbeelding minimale breedte (px)) has a value but no v10 mapping. |
-| 58 | Setting 'image_min_height' (Afbeelding minimale hoogte (px)) has a value but no v10 mapping. |
-| 59 | Setting 'addthis_pubid' (AddThis Pub ID) has a value but no v10 mapping. |
-| 60 | Setting 'news_archive_split' (Archiefdatum) has a value but no v10 mapping. |
-| 61 | Setting 'slider_interval' (Slider Interval) has a value but no v10 mapping. |
-| 62 | Setting 'slider_animation_speed' (Slider Animation Speed) has a value but no v10 mapping. |
-| 63 | 12 v4 user(s): decide which get a v10 account (v4 passwords cannot be carried over). |
+| 2 | Module 'schools' has 55 record(s) (55 published) but no v10 content type in V4Map. |
+| 3 | Module 'jobs' has 17 record(s) (1 published) for the site type 'jobs': build it in the site before the import. |
+| 4 | Module 'places' has 1 record(s) (1 published) but no v10 content type in V4Map. |
+| 5 | Module 'school' has 26 record(s) (25 published) for the site type 'boards': build it in the site before the import. |
+| 6 | Module 'eventz' has 4 record(s) (4 published) but no v10 content type in V4Map. |
+| 7 | Module 'innov' has 14 record(s) (12 published) for the site type 'pilots': build it in the site before the import. |
+| 8 | portfolio 1 'Lorem ipsum dolor 1' is published placeholder text (Lorem ipsum). |
+| 9 | portfolio 2 'Lorem ipsum dolor 2' is published placeholder text (Lorem ipsum). |
+| 10 | portfolio 3 'Lorem ipsum dolor 3' is published placeholder text (Lorem ipsum). |
+| 11 | portfolio 8 'Lorem ipsum dolor 4' is published placeholder text (Lorem ipsum). |
+| 12 | portfolio 9 'Lorem ipsum dolor 5' is published placeholder text (Lorem ipsum). |
+| 13 | eventz 2 'Test nr 1 voor OPR Agenda 2016' is published placeholder text (Lorem ipsum). |
+| 14 | eventz 3 'Test nr 2 voor OPR Agenda 2016' is published placeholder text (Lorem ipsum). |
+| 15 | eventz 4 'Test nr 1 voor OPR Agenda 2017' is published placeholder text (Lorem ipsum). |
+| 16 | eventz 5 'Test nr 2 voor OPR Agenda 2017' is published placeholder text (Lorem ipsum). |
+| 17 | news: 14 slug(s) that are not plain slugs (capitals, spaces or other characters): 36 'schoolondersteuningsprofiel-', 47 'nieuwsbrief-nummer-3-schooljaar-2018-2019-', 58 'maatregelen-rondom-het-coronavirus-', 65 'zomervakantie-', 72 'professionaliseringsaanbod-2020-2021-vervalt-'. |
+| 18 | docs: 13 slug(s) that are not plain slugs (capitals, spaces or other characters): 64 'formulier-1-zienswijze-voor-de-aanvraag-praktijkonderwijs-', 103 '20190409-veiligheidsbeleid-opdc-vastgesteld-', 104 '20190513-didactisch-beleid-opdc-vastgesteld-', 116 'jaarverslag-opr-2017-2018-', 158 '2020-2021-informatiefolder-ouders-opdc-'. |
+| 19 | events: slug 'bestuursvergadering-10' is used by 2 records (62, 63). |
+| 20 | events: slug 'bestuursvergadering-1' is used by 7 records (65, 418, 419, 420, 421, 422, 423). |
+| 21 | events: slug 'scholenoverleg-10' is used by 7 records (69, 74, 81, 82, 83, 84, 85). |
+| 22 | events: slug 'bestuurlijk-overleg--1' is used by 23 records (116, 117, 118, 119, 120, 121, 144, 145, 146, 147, 148, 149, 302, 303, 304, 305, 306, 353, 354, 355, 356, 357, 358). |
+| 23 | events: slug 'scholenoverleg-1' is used by 28 records (122, 123, 124, 125, 126, 150, 151, 152, 153, 154, 155, 209, 210, 211, 212, 214, 215, 252, 253, 254, 255, 256, 257, 307, 308, 309, 310, 311). |
+| 24 | events: slug 'opr-overleg-10' is used by 2 records (159, 160). |
+| 25 | events: slug 'bestuurlijk-overleg-10' is used by 7 records (208, 246, 247, 248, 249, 250, 251). |
+| 26 | events: slug 'opr-1' is used by 16 records (216, 217, 219, 220, 221, 258, 259, 260, 261, 262, 263, 312, 313, 314, 315, 316). |
+| 27 | events: slug 'vergadering-twc--1' is used by 19 records (319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337). |
+| 28 | events: slug 'scholenoverleg--1' is used by 10 records (361, 362, 363, 364, 424, 425, 426, 427, 428, 429). |
+| 29 | events: slug 'opr-overleg--1' is used by 4 records (367, 368, 369, 370). |
+| 30 | events: slug 'vergadering-toewijzingscommissie--1' is used by 19 records (442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 459, 460, 461). |
+| 31 | events: 113 slug(s) that are not plain slugs (capitals, spaces or other characters): 78 'bestuurlijk-overleg-', 79 'bestuurlijk-overleg--2', 116 'bestuurlijk-overleg--1', 117 'bestuurlijk-overleg--1', 118 'bestuurlijk-overleg--1'. |
+| 32 | links: 4 slug(s) that are not plain slugs (capitals, spaces or other characters): 6 'nieuwsbrief-nummer-1-schooljaar-2024-2025-', 9 'nieuwsbrief-september-2025-', 11 'nieuwsbrief-maart-2026-', 12 'nieuwsbrief-juni-2026-'. |
+| 33 | team: 2 slug(s) that are not plain slugs (capitals, spaces or other characters): 33 'boven-', 35 'pal-'. |
+| 34 | jobs: 3 slug(s) that are not plain slugs (capitals, spaces or other characters): 14 'consulent-passend-onderwijs-specialist-', 17 'vacature-consulent-passend-onderwijs-specialist-', 20 'onafhankelijk-lid-toezichthoudend-bestuur-namens-de-opr-'. |
+| 35 | innov: 2 slug(s) that are not plain slugs (capitals, spaces or other characters): 14 '-8-opstapklas-nordwin-college-buitenpost-2021', 15 '-binnenboord-osg-sevenwolden-2021'. |
+| 36 | Category 1 'Algemeen' (news) has no records. |
+| 37 | Category 2 'Diversen' (news) has no records. |
+| 38 | Category 8 'alg sub 1' (portfolio) has no records. |
+| 39 | Category 9 'alg sub 2' (portfolio) has no records. |
+| 40 | Category 10 'alg sub 3' (portfolio) has no records. |
+| 41 | Category 11 'div sub 1' (portfolio) has no records. |
+| 42 | Category 12 'div sub 2' (portfolio) has no records. |
+| 43 | Category 50 'OPR Agenda 2017-2018' (docs) has no records. |
+| 44 | Category 51 'OPR Agenda 2018-2019' (docs) has no records. |
+| 45 | Category 53 '' (team) has no records. |
+| 46 | Category 52 'Orthopedagoog' (team) has no records. |
+| 47 | Category 23 'Leden toewijzingscommissie' (team) has no records. |
+| 48 | Category 16 'Docent' (team) has no records. |
+| 49 | Category 21 'ICT medewerker' (team) has no records. |
+| 50 | Category 26 'agenda' (sliders) has no records. |
+| 51 | Category 28 'scholen-besturen' (sliders) has no records. |
+| 52 | Menu item 6157 'Home' is published but links page 12, which is missing or unpublished. |
+| 53 | Menu item 6251 'Het scholenoverleg' is published but links page 35, which is missing or unpublished. |
+| 54 | Menu item 5875 'Aanmelding bijna klaar' is published but links page 3849, which is missing or unpublished. |
+| 55 | Menu item 5876 'Aanmelding voltooid' is published but links page 3850, which is missing or unpublished. |
+| 56 | SEO rows (object_titles) for pages records that do not exist: object id(s) 4035, 1, 6, 7, 22, 27, 48 (left out). |
+| 57 | SEO rows (object_titles) for news records that do not exist: object id(s) 1, 2, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 27, 29, 31, 33, 34, 37, 39, 40, 41, 42, 62, 69, 83, 85, 87, 101, 110, 116, 117, 119, 129 (left out). |
+| 58 | Setting 'backend_interface_language' (Backend Interface Taal (en/nl)) has a value but no v10 mapping. |
+| 59 | Setting 'image_min_width' (Afbeelding minimale breedte (px)) has a value but no v10 mapping. |
+| 60 | Setting 'image_min_height' (Afbeelding minimale hoogte (px)) has a value but no v10 mapping. |
+| 61 | Setting 'addthis_pubid' (AddThis Pub ID) has a value but no v10 mapping. |
+| 62 | Setting 'news_archive_split' (Archiefdatum) has a value but no v10 mapping. |
+| 63 | Setting 'slider_interval' (Slider Interval) has a value but no v10 mapping. |
+| 64 | Setting 'slider_animation_speed' (Slider Animation Speed) has a value but no v10 mapping. |
+| 65 | 12 v4 user(s): decide which get a v10 account (v4 passwords cannot be carried over). |
 
-63 finding(s): see the last section.
+65 finding(s): see the last section.
 
 ## Live checks (2026-12-12)
 

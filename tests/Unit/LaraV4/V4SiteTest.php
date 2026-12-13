@@ -98,4 +98,26 @@ class V4SiteTest extends TestCase
         $this->assertSame(PHP_INT_MAX, $site->rank('categories', 506), 'unlisted: last');
         $this->assertSame(PHP_INT_MAX, (new V4Site([]))->rank('categories', 516));
     }
+
+    public function test_records_can_be_published_and_pages_imported_as_widgets(): void
+    {
+        $site = new V4Site(['publish' => ['pages' => [12, '35']], 'as_widget' => [24 => 'jobs', 53 => 'pilots'], 'skip' => ['pages' => [59]]]);
+
+        $this->assertTrue($site->publishes('pages', 12));
+        $this->assertTrue($site->publishes('pages', 35), 'ids as strings');
+        $this->assertFalse($site->publishes('news', 12));
+        $this->assertSame([24 => 'jobs', 53 => 'pilots'], $site->asWidget());
+        $this->assertTrue($site->skips('pages', 24), 'a page imported as a widget is not a page');
+        $this->assertTrue($site->skips('pages', 59));
+        $this->assertFalse($site->skips('pages', 12));
+        $this->assertFalse($site->skips('news', 24));
+    }
+
+    public function test_meta_tags_have_a_fixed_id(): void
+    {
+        $site = new V4Site(['meta_tags' => ['990001' => ['module' => 'events', 'column' => 'event_type', 'value' => 'vacation', 'title' => 'Vakanties']]]);
+
+        $this->assertSame([990001 => ['module' => 'events', 'column' => 'event_type', 'value' => 'vacation', 'title' => 'Vakanties']], $site->metaTags());
+        $this->assertSame([], (new V4Site([]))->metaTags());
+    }
 }

@@ -135,6 +135,26 @@ class V4ImportTest extends TestCase
     }
 
     /**
+     * The test's v4-site.php.
+     *
+     * @return array<string, mixed>
+     */
+    protected function siteSettings(): array
+    {
+        return [
+            'skip' => ['pages' => [51], 'categories' => [606]],
+            'unpublish' => ['gallery' => [102]],
+            'publish' => ['pages' => [60]],
+            'users' => ['webmaster', 'redactie' => 'redactie@client.test'],
+            'redirects' => ['/nl/oud.html' => '/nl'],
+            'hidden' => [6260, 6264],
+            'as_page' => [6262],
+            'as_widget' => [62 => 'content_bottom'],
+            'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $captured
      */
     private function build(array $captured): void
@@ -145,15 +165,7 @@ class V4ImportTest extends TestCase
         $this->quoteFormType();
         $this->afterRestore();
 
-        $site = static::$site = new V4Site([
-            'skip' => ['pages' => [51], 'categories' => [606]],
-            'unpublish' => ['gallery' => [102]],
-            'users' => ['webmaster', 'redactie' => 'redactie@client.test'],
-            'redirects' => ['/nl/oud.html' => '/nl'],
-            'hidden' => [6260, 6264],
-            'as_page' => [6262],
-            'menu_items' => [['id' => 990001, 'parent' => 'contact', 'title' => 'Belmij', 'slug' => 'belmij', 'form' => 'contactforms', 'publish' => false]],
-        ]);
+        $site = static::$site = new V4Site($this->siteSettings());
 
         foreach (self::STEPS as $step) {
             foreach (['first', 'second'] as $run) {
@@ -205,7 +217,7 @@ class V4ImportTest extends TestCase
         $this->assertSame('welkom-bij-fixture', $home->slug);
         $this->assertSame(1, (int) $home->ishome);
         $this->assertSame('/', $home->menuroute);
-        $this->assertSame(0, (int) DB::table('lara_content_pages')->find(60)->publish);
+        $this->assertSame(1, (int) DB::table('lara_content_pages')->find(60)->publish, 'unpublished in v4, published by v4-site.php publish');
         $this->assertSame(User::where('email', 'webmaster@example.test')->value('id'), (int) $home->user_id);
     }
 
@@ -230,6 +242,18 @@ class V4ImportTest extends TestCase
         $gallery = DB::table('lara_resource_entities')->where('resource_slug', 'galleries')->first();
         $this->assertSame('publish_from', $gallery->sort_primary_field);
         $this->assertSame('desc', $gallery->sort_primary_order);
+    }
+
+    public function test_a_text_page_can_be_imported_as_a_widget(): void
+    {
+        $widget = DB::table('lara_blocks_widgets')->find(V4ContentImporter::MODULE_PAGE_ID + 62);
+
+        $this->assertNotNull($widget, 'page 62 as widget 900062');
+        $this->assertSame('Intro vacatures', $widget->title);
+        $this->assertSame('<p>Werken bij Fixture.</p>', $widget->body);
+        $this->assertSame('content_bottom', $widget->hook);
+        $this->assertSame(1, (int) $widget->publish, 'the text block is shown, although its v4 page is unpublished');
+        $this->assertFalse(DB::table('lara_content_pages')->where('id', 62)->exists(), 'not a page');
     }
 
     public function test_sliders_follow_the_v4_hero(): void

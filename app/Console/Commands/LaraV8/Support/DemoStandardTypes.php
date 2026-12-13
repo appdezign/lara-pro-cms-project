@@ -140,14 +140,24 @@ final class DemoStandardTypes
     {
         $lines = [];
 
+        // every kept type's tables first, then their foreign keys: a key can point to another kept
+        // type's table (the demo teams → locations; captured in id order, teams first)
+        $migrations = [];
+        $perType = [];
+        foreach ($captured['entities'] as $entity) {
+            $found = glob(rtrim($migrationsPath, '/').'/*_lara_{content,form}_'.$entity['resource_slug'].'_table.php', GLOB_BRACE) ?: [];
+            sort($found);
+            array_push($migrations, ...$found);
+            $perType[(string) $entity['resource_slug']] = count($found);
+        }
+        $foreignKeys = array_filter($migrations, fn (string $migration): bool => str_contains(basename($migration), '_add_foreign_keys_'));
+
+        foreach ([...array_diff($migrations, $foreignKeys), ...$foreignKeys] as $migration) {
+            Artisan::call('migrate', ['--force' => true, '--realpath' => true, '--path' => $migration]);
+        }
+
         foreach ($captured['entities'] as $entity) {
             $slug = (string) $entity['resource_slug'];
-            $migrations = glob(rtrim($migrationsPath, '/').'/*_lara_{content,form}_'.$slug.'_table.php', GLOB_BRACE) ?: [];
-            sort($migrations);
-
-            foreach ($migrations as $migration) {
-                Artisan::call('migrate', ['--force' => true, '--realpath' => true, '--path' => $migration]);
-            }
 
             $oldId = (int) $entity['id'];
 
@@ -160,7 +170,7 @@ final class DemoStandardTypes
             }
 
             $entityIds[$oldId] = $newId;
-            $lines[$slug] = [count($migrations), 0, 0];
+            $lines[$slug] = [$perType[$slug], 0, 0];
         }
 
         $entityIds ??= [];

@@ -61,9 +61,18 @@ final class V4Map
         'faq' => ['table' => 'faq', 'resource' => null, 'kind' => null],
         'links' => ['table' => 'links', 'resource' => null, 'kind' => null],
         'places' => ['table' => 'places', 'resource' => null, 'kind' => null],
-        'portfolio' => ['table' => 'portfolio', 'resource' => null, 'kind' => null],
+        'portfolio' => ['table' => 'portfolio', 'resource' => 'portfolios', 'kind' => self::KIND_DEMO],
         'product' => ['table' => 'product', 'resource' => null, 'kind' => null],
-        'team' => ['table' => 'team', 'resource' => null, 'kind' => null],
+        'team' => ['table' => 'team', 'resource' => 'teams', 'kind' => self::KIND_DEMO],
+        // swvzofriesland.nl: vacancies, innovation pilots (with a PDF each), school boards (with a
+        // logo) and their school locations (school_location rows, no object table: V4Source::schoolLocations())
+        'jobs' => ['table' => 'jobs', 'resource' => 'jobs', 'kind' => self::KIND_SITE],
+        'innov' => ['table' => 'innov', 'resource' => 'pilots', 'kind' => self::KIND_SITE],
+        'school' => ['table' => 'school', 'resource' => 'boards', 'kind' => self::KIND_SITE],
+        'schoolloc' => ['table' => null, 'resource' => 'locations', 'kind' => self::KIND_DEMO],
+        // swvzofriesland.nl: the school module before school/schoolloc (2015), and an OPR agenda with test rows
+        'schools' => ['table' => 'schools', 'resource' => null, 'kind' => null],
+        'eventz' => ['table' => 'eventz', 'resource' => null, 'kind' => null],
         'video' => ['table' => 'video', 'resource' => 'videos', 'kind' => self::KIND_DEMO],
         'newsletter' => ['table' => 'newsletters', 'resource' => null, 'kind' => null],
     ];
@@ -86,6 +95,23 @@ final class V4Map
         'mailchimp', 'facebook', 'language',
         // older schema (erwinnyhoff.nl): banner screen without a table, theme colour editor
         'banners', 'styles',
+    ];
+
+    /**
+     * v4 meta columns whose v10 column has another name, per module. Every other v4 meta column
+     * is copied to the v10 column of the same name when the v10 table has one (the site builds its
+     * types with the v4 names); a date column (…date) as a date (V4ContentImporter::metaColumns()).
+     */
+    public const META_COLUMNS = [
+        'team' => ['voornaam' => 'first_name', 'tussenvoegsel' => 'middle_name'],
+    ];
+
+    /**
+     * v4 tables of child rows without an object table of their own (the module of the rows =>
+     * their table): a module is used when its table has rows.
+     */
+    public const CHILD_TABLES = [
+        'schoolloc' => 'school_location',
     ];
 
     /**

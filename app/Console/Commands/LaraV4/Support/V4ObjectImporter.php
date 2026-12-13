@@ -5,6 +5,7 @@ namespace App\Console\Commands\LaraV4\Support;
 use App\Console\Commands\LaraV4\Support\Concerns\ReportsLines;
 use App\Console\Commands\LaraV8\Support\Concerns\SyncsRows;
 use App\Console\Commands\LaraV8\Support\V8Map;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -132,8 +133,69 @@ class V4ObjectImporter
             }
         }
 
+        $this->metaTags($taxonomy, $tags, $taggables);
+
         $this->sync('tags', 'lara_object_tags', ['id'], $tags, $dryRun, $fresh);
         $this->sync('taggables', 'lara_object_taggables', ['tag_id', 'entity_type', 'entity_id'], $taggables, $dryRun, $fresh);
+    }
+
+    /**
+     * The tags v4-site.php makes from a meta value (meta_tags: tag id => module, column, value,
+     * title; swvzofriesland.nl: the school holidays, event_type vacation, as a tag "Vakanties" of
+     * the events): a top-level tag after the module's categories, linked to every imported record
+     * of the module with that value.
+     *
+     * @param  Collection<int, array<string, mixed>>  $tags
+     * @param  Collection<int, array<string, mixed>>  $taggables
+     */
+    private function metaTags(int $taxonomy, $tags, $taggables): void
+    {
+        foreach ($this->site->metaTags() as $id => $tag) {
+            $entity = $this->targets->entity($tag['module']);
+            $table = $this->targets->table($tag['module']);
+
+            if ($entity === null || $table === null) {
+                $this->add('warning', 'tags', "v4-site.php meta_tags {$id}: module '{$tag['module']}' has no v10 type; not imported.");
+
+                continue;
+            }
+
+            $last = (int) $tags->where('resource_slug', $entity->resource_slug)->max('rgt');
+            $tags->push([
+                'id' => $id,
+                'language' => $this->source->language(),
+                'language_parent' => null,
+                'taxonomy_id' => $taxonomy,
+                'resource_slug' => $entity->resource_slug,
+                'title' => $tag['title'],
+                'slug' => Str::slug($tag['title']),
+                'slug_lock' => 0,
+                'lead' => null,
+                'body' => null,
+                'route' => null,
+                'locked_by_admin' => 0,
+                'publish' => 1,
+                'position' => $last + 1,
+                'parent_id' => null,
+                'depth' => 0,
+                'lft' => $last + 1,
+                'rgt' => $last + 2,
+                'locked_at' => null,
+                'locked_by' => null,
+            ]);
+
+            $records = DB::table($table)->pluck('id')->map(fn ($recordId): int => (int) $recordId)->flip()->all();
+            $linked = 0;
+
+            foreach ($this->source->objects($tag['module']) as $object) {
+                if (isset($records[(int) $object->id]) && (string) ($object->{$tag['column']} ?? '') === $tag['value']) {
+                    $taggables->push(['tag_id' => $id, 'entity_type' => $entity->model_class, 'entity_id' => (int) $object->id]);
+                    $linked++;
+                }
+            }
+
+            $this->add('info', 'tags', "{$tag['module']}: tag {$id} '{$tag['title']}' for {$tag['column']} = {$tag['value']} ({$linked} record(s), v4-site.php meta_tags).");
+        }
     }
 
     /**

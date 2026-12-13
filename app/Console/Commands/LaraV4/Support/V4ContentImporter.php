@@ -7,6 +7,7 @@ use App\Console\Commands\LaraV8\Support\ColumnShortcodes;
 use App\Console\Commands\LaraV8\Support\Concerns\SyncsRows;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -35,6 +36,16 @@ use Illuminate\Support\Str;
  *   body; sort → position (v4 lists releases by sort). The tracks are files (import-media).
  * - Attachments (lara_{language}_attachments, news → an audio track): the track is played in
  *   the news text, as v4 shows it (an audio player per attached file, after the body).
+ * - Meta columns (metaColumns()): every other v4 meta column goes to the v10 column of the same
+ *   name (or V4Map::META_COLUMNS) when the type has one, so a site type built with the v4 names
+ *   gets them (swvzofriesland.nl: jobs, pilots, boards). Team: the lead is the role (Functie),
+ *   the five workday flags a text "ma di wo", sort → position.
+ * - School locations (swvzofriesland.nl, school_location → the demo locations): one record per
+ *   location with its address and coordinates (geo_location manual), board_id = the school board.
+ * - v4-site.php 'publish': unpublished v4 records a published menu item shows, imported
+ *   published; 'as_widget': text pages imported as widgets (id MODULE_PAGE_ID + page id).
+ * - Columns the v10 table does not have are left out of the row; a value lost that way is
+ *   reported (the site has to add the field).
  *
  * Rerunnable: only rows that differ are written; with $fresh the v10 rows v4 does not have
  * are removed (the essential seed's pages).
@@ -108,6 +119,12 @@ class V4ContentImporter
 
             $rows = $kept->map(fn (object $o): array => $this->rewritten($this->row($module, $o)))->values();
 
+            if ($module === 'widgets') {
+                $rows = $rows->merge(array_map(fn (array $row): array => $this->rewritten($row), $this->pageWidgets()));
+            }
+
+            $rows = $this->onlyColumns($module, $this->targets->table($module), $rows);
+
             if ($module === 'pages') {
                 $rows = $rows->merge(array_map(fn (array $row): array => $this->rewritten($row), $this->modulePages()));
             }
@@ -119,6 +136,7 @@ class V4ContentImporter
             $this->sync($module, $this->targets->table($module), ['id'], $rows, $dryRun, $fresh, derived: $derived, from: $this->source->objectTable($module), ownRow: $ownRow);
         }
 
+        $this->schoolLocations($dryRun, $fresh);
         $this->galleryType($dryRun);
 
         return $this->report;
@@ -131,10 +149,15 @@ class V4ContentImporter
     {
         $created = V4Source::date($o->date_created) ?? V4Source::date($o->date_modified) ?? $this->fallbackDate($module, $o);
         $updated = V4Source::date($o->date_modified) ?? $created;
-        $publish = (int) $o->publish === 1 && ! $this->site->unpublishes($module, (int) $o->id);
+        $published = (int) $o->publish === 1 || $this->site->publishes($module, (int) $o->id);
+        $publish = $published && ! $this->site->unpublishes($module, (int) $o->id);
 
         if ((int) $o->publish === 1 && ! $publish) {
             $this->add('info', $module, "v4 record {$o->id} '{$o->object_title}' imported unpublished (v4-site.php).");
+        }
+
+        if ((int) $o->publish !== 1 && $publish) {
+            $this->add('info', $module, "v4 record {$o->id} '{$o->object_title}' is unpublished in v4; imported published (v4-site.php publish).");
         }
 
         $row = [
@@ -172,6 +195,7 @@ class V4ContentImporter
                 'type' => 'text',
             ],
             'events' => [...$row,
+                ...$this->metaColumns($module, $o),
                 'slug' => $this->eventSlugs[(int) $o->id] ?? $row['slug'],
                 'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
@@ -195,11 +219,218 @@ class V4ContentImporter
                 'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
                 'body' => $this->withPlayers($module, $o, V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body),
             ],
-            default => [...$row,
+            default => [
+                ...$row,
                 'lead' => V4Source::isEmpty($o->object_lead) ? null : (string) $o->object_lead,
                 'body' => V4Source::isEmpty($o->object_body) ? null : (string) $o->object_body,
+                ...$this->metaColumns($module, $o),
             ],
         };
+    }
+
+    /** The columns of a v4 object table; any other column of an object is a meta column. */
+    private const OBJECT_COLUMNS = ['id', 'object_user', 'object_slug', 'object_title', 'object_lead', 'object_body', 'date_created', 'date_modified', 'sort', 'publish', 'user_lock'];
+
+    /** Modules whose v4 sort is their order on the site (→ position, when the type has one). */
+    private const SORTED_MODULES = ['team', 'jobs', 'innov', 'school'];
+
+    /** @var array<string, list<string>> v10 table => its columns */
+    private array $columnCache = [];
+
+    /**
+     * @return list<string>
+     */
+    private function columnsOf(string $table): array
+    {
+        return $this->columnCache[$table] ??= Schema::getColumnListing($table);
+    }
+
+    /**
+     * The v4 meta columns of a record for the v10 columns of the same name (or the name
+     * V4Map::META_COLUMNS gives): only those the v10 table has. A column ending in date is a date.
+     * Team (the demo type): the lead is the role, the workday flags a text, sort the position.
+     *
+     * @return array<string, mixed>
+     */
+    private function metaColumns(string $module, object $o): array
+    {
+        $table = $this->targets->table($module);
+        $columns = $table === null ? [] : array_flip($this->columnsOf($table));
+        $renames = V4Map::META_COLUMNS[$module] ?? [];
+        $values = [];
+
+        foreach ((array) $o as $column => $value) {
+            if (in_array($column, self::OBJECT_COLUMNS, true)) {
+                continue;
+            }
+
+            $target = $renames[$column] ?? $column;
+
+            if (isset($columns[$target])) {
+                $values[$target] = str_ends_with($target, 'date') ? V4Source::date($value) : $this->text($value);
+            }
+        }
+
+        if (in_array($module, self::SORTED_MODULES, true) && isset($columns['position'])) {
+            $values['position'] = (int) $o->sort;
+        }
+
+        if ($module === 'team') {
+            if (isset($columns['role'])) {
+                $values['role'] = V4Source::isEmpty($o->object_lead) ? null : trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $o->object_lead)));
+                $values['lead'] = null;
+            }
+
+            if (isset($columns['workdays'])) {
+                $days = array_filter(['mo' => 'ma', 'tu' => 'di', 'we' => 'wo', 'th' => 'do', 'fr' => 'vr'], fn (string $short, string $key): bool => (int) ($o->{"workdays_{$key}"} ?? 0) === 1, ARRAY_FILTER_USE_BOTH);
+                $values['workdays'] = $days === [] ? null : implode(' ', $days);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * The rows with only the columns the v10 table has; a value lost that way is reported once per
+     * column (the site adds the field, e.g. in scripts/site-types.php, and imports again).
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function onlyColumns(string $module, string $table, Collection $rows): Collection
+    {
+        $columns = array_flip($this->columnsOf($table));
+        $lost = [];
+
+        $rows = $rows->map(function (array $row) use ($columns, &$lost): array {
+            foreach (array_diff_key($row, $columns) as $column => $value) {
+                if ($value !== null && $value !== '') {
+                    $lost[$column] = ($lost[$column] ?? 0) + 1;
+                }
+            }
+
+            return array_intersect_key($row, $columns);
+        });
+
+        foreach ($lost as $column => $count) {
+            $this->add('warning', $module, "{$table} has no column {$column}: its value in {$count} record(s) is not imported (add the field to the type).");
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The v4 pages v4-site.php imports as widgets (as_widget: page id => hook): a text block the
+     * template includes, kept editable but not reachable as a page of its own.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pageWidgets(): array
+    {
+        $rows = [];
+
+        foreach ($this->site->asWidget() as $pageId => $hook) {
+            $page = $this->source->objects('pages')->firstWhere('id', $pageId);
+
+            if ($page === null) {
+                $this->add('warning', 'widgets', "v4-site.php as_widget: page {$pageId} does not exist.");
+
+                continue;
+            }
+
+            $created = V4Source::date($page->date_created) ?? V4Source::date($page->date_modified) ?? '2000-01-01 00:00:00';
+            $rows[] = [
+                'id' => self::MODULE_PAGE_ID + (int) $pageId,
+                'user_id' => $this->targets->owner((int) $page->object_user),
+                'language' => $this->source->language(),
+                'title' => (string) $page->object_title,
+                'slug' => Str::slug((string) $page->object_title),
+                'created_at' => $created,
+                'updated_at' => V4Source::date($page->date_modified) ?? $created,
+                'publish' => 1,
+                'publish_from' => $created,
+                'lead' => null,
+                'body' => $this->html($page->object_lead, $page->object_body),
+                'linkurl' => null,
+                'linktext' => null,
+                'hook' => $this->widgetHook((object) ['id' => $pageId, 'object_title' => $page->object_title, 'area' => $hook]),
+                'type' => 'text',
+            ];
+            $this->add('info', 'widgets', "v4 page {$pageId} '{$page->object_title}' imported as widget ".(self::MODULE_PAGE_ID + (int) $pageId)." (hook {$hook}, v4-site.php as_widget).");
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The school locations (V4Source::schoolLocations()) as records of the v10 type of module
+     * schoolloc (the demo locations): id = loc_id, the address and coordinates as v4 has them
+     * (geo_location manual: the admin does not geocode them again), board_id = the school board,
+     * the board's dates. Unique slugs from the name.
+     */
+    private function schoolLocations(bool $dryRun, bool $fresh): void
+    {
+        $table = $this->targets->table('schoolloc');
+        $locations = $this->source->schoolLocations();
+
+        if ($locations->isEmpty()) {
+            return;
+        }
+
+        if ($table === null || $this->site->skipsModule('schoolloc')) {
+            $this->add($table === null ? 'warning' : 'info', 'schoolloc', "{$locations->count()} school location(s) not imported: ".($table === null ? 'no v10 content type ('.(V4Map::resource('schoolloc') ?? 'no mapping').').' : 'v4-site.php skips the module.'));
+
+            return;
+        }
+
+        $boards = $this->source->objects('school')->keyBy('id');
+        $kept = $locations->reject(fn (object $l): bool => $this->site->skips('schoolloc', (int) $l->loc_id));
+        $slugs = [];
+        $rows = collect();
+
+        foreach ($kept as $location) {
+            $board = $boards->get($location->object_id);
+            $created = ($board === null ? null : (V4Source::date($board->date_created) ?? V4Source::date($board->date_modified))) ?? '2000-01-01 00:00:00';
+            $slug = Str::slug((string) $location->loc_name) ?: 'locatie';
+            $slug = isset($slugs[$slug]) ? "{$slug}-{$location->loc_id}" : $slug;
+            $slugs[$slug] = true;
+
+            $rows->push($this->rewritten([
+                'id' => (int) $location->loc_id,
+                'user_id' => $this->targets->owner((int) ($board->object_user ?? 0)),
+                'language' => $this->source->language(),
+                'title' => trim((string) $location->loc_name),
+                'slug' => $slug,
+                'created_at' => $created,
+                'updated_at' => $board === null ? $created : (V4Source::date($board->date_modified) ?? $created),
+                'publish' => (int) ((int) $location->publish === 1 && ($board === null || (int) $board->publish === 1 || $this->site->publishes('school', (int) $board->id))),
+                'publish_from' => $created,
+                'lead' => null,
+                'body' => V4Source::isEmpty($location->description) ? null : (string) $location->description,
+                'geo_location' => 'manual',
+                'geo_address' => $this->text($location->address),
+                'geo_pcode' => $this->text($location->pcode),
+                'geo_city' => $this->text($location->city),
+                'geo_country' => $this->text($location->country),
+                // as the decimal columns store them (8 places), so a rerun changes nothing
+                'geo_latitude' => V4Source::isEmpty($location->latitude) ? null : sprintf('%.8f', (float) $location->latitude),
+                'geo_longitude' => V4Source::isEmpty($location->longitude) ? null : sprintf('%.8f', (float) $location->longitude),
+                'email' => $this->text($location->email),
+                'url' => $this->text($location->url),
+                'schooltype' => $this->text($location->schooltype),
+                'board_id' => $board === null ? null : (int) $board->id,
+            ]));
+
+            if ($board === null) {
+                $this->add('warning', 'schoolloc', "School location {$location->loc_id} '{$location->loc_name}': school board {$location->object_id} does not exist; imported without a board.");
+            }
+        }
+
+        if ($kept->count() < $locations->count()) {
+            $this->add('info', 'schoolloc', ($locations->count() - $kept->count()).' school location(s) left out by v4-site.php.');
+        }
+
+        $this->sync('schoolloc', $table, ['id'], $this->onlyColumns('schoolloc', $table, $rows), $dryRun, $fresh);
     }
 
     /**
