@@ -335,7 +335,10 @@ A v10 client theme is a folder `laracms/themes/{client}` with `_assets` and `vie
    - Zuidland is half-way between the two: next to the four files it still has demo's top-level `component.css` and `custom.css`.
 2. `vite.front.client.config.js`: `const THEME_NAME = '{client}';` — and `.env`: `LARA_CLIENT_THEME={client}`.
 3. Fonts: the theme loads Google fonts by name (`@googlefonts('lato')`); register each in `config/google-fonts.php`.
-   Rich editor grids (converted v8 column shortcodes, or made in the v10 editor): the base theme has no CSS for `.grid-layout` yet, so the columns stack. Add it to the client theme (doormode: `custom/doormode.css`, after Filament's `utilities.css`: one column, from `data-from-breakpoint` on `grid-template-columns: var(--cols)` and `grid-column: var(--col-span)`, with the v8 gutter).
+   **Rich editor grids** (converted v8 column shortcodes, or made in the v10 editor) need `.grid-layout` CSS in the client theme, or the columns stack on the front (the admin is not affected). Base and demo had the rules in `_assets/css/component/grid.css` until "Update rgb to modern syntax in css files" (22 April 2026) dropped them; they are back on `feature/package-upgrade` (base `c357e32`, demo `d1932f5`, 2026-12-15), so a theme copied from demo or base before that release lacks them.
+   - Check: `grep -rn "grid-layout" laracms/themes/{client}/_assets/css`. Missing: copy the block at the end of base's `component/grid.css` (one column, then from `data-from-breakpoint` on `grid-template-columns: var(--cols)` and `grid-column: var(--col-span)`). A B theme (no demo component CSS) puts it in `custom/{site}.css`; doormode has its own version with the v8 gutter in `custom/doormode.css`.
+   - Verify after the build: the served theme CSS contains `.grid-layout[data-from-breakpoint=`, and a page with a grid shows its columns side by side from the block's `data-from-breakpoint` up (`md` = 768 px for converted v8 shortcodes, `lg` = 1024 px), one column below it.
+   - **Sites already migrated:** check every client theme once, in the order of the Sites list below, and note the result in the site's section (has it / added in {version}).
 4. Build and refresh:
    ```bash
    npx vite build --config vite.front.client.config.js
