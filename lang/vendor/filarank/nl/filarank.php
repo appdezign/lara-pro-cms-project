@@ -31,6 +31,7 @@ return [
     'overall_score' => 'Overall score',
     'group_seo' => 'SEO',
     'group_readability' => 'Readability',
+    'group_geo' => 'GEO / AEO',
     'score_column' => 'SEO',
 
     'preview_no_title' => 'Add an SEO title to see the preview',

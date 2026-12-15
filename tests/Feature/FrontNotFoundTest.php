@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Lara\Common\Models\MenuItem;
+use Lara\Common\Models\Page;
 use Mcamara\LaravelLocalization\LaravelLocalization;
 use Tests\TestCase;
 use Usamamuneerchaudhary\FilaRank\Models\Redirect;
@@ -73,6 +75,23 @@ class FrontNotFoundTest extends TestCase
         $response = $this->get('/nl/oude-test-url');
 
         $response->assertStatus(301)->assertRedirect(url('/nl/news'));
+    }
+
+    /**
+     * filarank builds URLs as /{slug}, which are not Lara URLs, so a slug change
+     * must not add or remove redirects, nor submit the record to IndexNow.
+     */
+    public function test_changing_a_slug_leaves_redirects_alone_and_sends_nothing(): void
+    {
+        Http::fake();
+        $page = Page::factory()->create(['language' => 'nl', 'publish' => 1, 'slug' => 'zz-slug-oud']);
+        Redirect::create(['from_path' => '/zz-slug-nieuw', 'to_path' => '/nl/news', 'status' => 301, 'active' => true]);
+        $redirects = Redirect::query()->pluck('to_path', 'from_path')->all();
+
+        $page->update(['slug' => 'zz-slug-nieuw']);
+
+        $this->assertSame($redirects, Redirect::query()->pluck('to_path', 'from_path')->all());
+        Http::assertNothingSent();
     }
 
     private function assertShowsTheMainMenu(string $html): void
