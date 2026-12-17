@@ -104,6 +104,12 @@ return [
 
         ],
 
+        'reordering' => [
+            'item' => 'Blok',
+            'position' => ':label, positie :position van :count',
+            'moved' => ':label verplaatst naar positie :position van :count',
+        ],
+
     ],
 
     'checkbox_list' => [
@@ -119,6 +125,8 @@ return [
             ],
 
         ],
+
+        'required_description' => 'Selecteer ten minste één optie.',
 
     ],
 
@@ -246,6 +254,22 @@ return [
 
             ],
 
+            'label' => 'Afbeeldingseditor',
+
+        ],
+
+        'placeholder' => 'Geen bestanden geüpload',
+
+        'actions' => [
+
+            'download' => [
+                'label' => 'Downloaden',
+            ],
+
+            'open' => [
+                'label' => 'Openen in nieuw tabblad',
+            ],
+
         ],
 
     ],
@@ -266,6 +290,14 @@ return [
                 'label' => 'Rij herordenen',
             ],
 
+            'move_down' => [
+                'label' => 'Omlaag verplaatsen',
+            ],
+
+            'move_up' => [
+                'label' => 'Omhoog verplaatsen',
+            ],
+
         ],
 
         'fields' => [
@@ -278,6 +310,24 @@ return [
                 'label' => 'Waarde',
             ],
 
+        ],
+
+        'columns' => [
+
+            'actions' => [
+                'label' => 'Acties',
+            ],
+
+            'reorder' => [
+                'label' => 'Volgorde wijzigen',
+            ],
+
+        ],
+
+        'reordering' => [
+            'row' => 'Rij',
+            'position' => ':label, positie :position van :count',
+            'moved' => ':label verplaatst naar positie :position van :count',
         ],
 
     ],
@@ -383,6 +433,24 @@ return [
 
         ],
 
+        'reordering' => [
+            'item' => 'Item',
+            'position' => ':label, positie :position van :count',
+            'moved' => ':label verplaatst naar positie :position van :count',
+        ],
+
+        'columns' => [
+
+            'actions' => [
+                'label' => 'Acties',
+            ],
+
+            'reorder' => [
+                'label' => 'Volgorde wijzigen',
+            ],
+
+        ],
+
     ],
 
     'rich_editor' => [
@@ -445,61 +513,62 @@ return [
 
             'grid' => [
 
-                'label' => 'Grid',
+                'label' => 'Raster',
 
                 'modal' => [
 
-                    'heading' => 'Grid',
+                    'heading' => 'Raster',
 
                     'form' => [
 
                         'preset' => [
 
-                            'label' => 'Preset',
+                            'label' => 'Voorinstelling',
 
-                            'placeholder' => 'None',
+                            'placeholder' => 'Geen',
 
                             'options' => [
-                                'two' => 'Two',
-                                'three' => 'Three',
-                                'four' => 'Four',
-                                'five' => 'Five',
-                                'two_start_third' => 'Two (Start Third)',
-                                'two_end_third' => 'Two (End Third)',
-                                'two_start_fourth' => 'Two (Start Fourth)',
-                                'two_end_fourth' => 'Two (End Fourth)',
+                                'two' => 'Twee',
+                                'three' => 'Drie',
+                                'four' => 'Vier',
+                                'five' => 'Vijf',
+                                'two_start_third' => 'Twee (Start Derde)',
+                                'two_end_third' => 'Twee (Einde Derde)',
+                                'two_start_fourth' => 'Twee (Start Vierde)',
+                                'two_end_fourth' => 'Twee (Einde Vierde)',
                             ],
+
                         ],
 
                         'columns' => [
-                            'label' => 'Columns',
+                            'label' => 'Kolommen',
                         ],
 
                         'from_breakpoint' => [
 
-                            'label' => 'From breakpoint',
+                            'label' => 'Vanaf breekpunt',
 
                             'options' => [
-                                'default' => 'All',
-                                'sm' => 'Small',
+                                'default' => 'Alle',
+                                'sm' => 'Klein',
                                 'md' => 'Medium',
-                                'lg' => 'Large',
-                                'xl' => 'Extra large',
-                                '2xl' => 'Two extra large',
+                                'lg' => 'Groot',
+                                'xl' => 'Extra groot',
+                                '2xl' => 'Twee keer extra groot',
                             ],
 
                         ],
 
                         'is_asymmetric' => [
-                            'label' => 'Two asymmetric columns',
+                            'label' => 'Twee asymmetrische kolommen',
                         ],
 
                         'start_span' => [
-                            'label' => 'Start span',
+                            'label' => 'Start bereik',
                         ],
 
                         'end_span' => [
-                            'label' => 'End span',
+                            'label' => 'Eind bereik',
                         ],
 
                     ],
@@ -524,6 +593,55 @@ return [
 
                         'should_open_in_new_tab' => [
                             'label' => 'Open in nieuwe tab',
+                        ],
+
+                    ],
+
+                ],
+
+            ],
+
+            'close_panel' => [
+                'label' => 'Paneel sluiten',
+            ],
+
+            'text_color' => [
+
+                'modal' => [
+
+                    'form' => [
+
+                        'color' => [
+
+                            'options' => [
+                                'slate' => 'Leisteen',
+                                'gray' => 'Grijs',
+                                'zinc' => 'Zink',
+                                'neutral' => 'Neutraal',
+                                'stone' => 'Steen',
+                                'mauve' => 'Mauve',
+                                'olive' => 'Olijf',
+                                'mist' => 'Mist',
+                                'taupe' => 'Taupe',
+                                'red' => 'Rood',
+                                'orange' => 'Oranje',
+                                'amber' => 'Amber',
+                                'yellow' => 'Geel',
+                                'lime' => 'Limoen',
+                                'green' => 'Groen',
+                                'emerald' => 'Smaragd',
+                                'teal' => 'Blauwgroen',
+                                'cyan' => 'Cyaan',
+                                'sky' => 'Hemelsblauw',
+                                'blue' => 'Blauw',
+                                'indigo' => 'Indigo',
+                                'violet' => 'Violet',
+                                'purple' => 'Paars',
+                                'fuchsia' => 'Fuchsia',
+                                'pink' => 'Roze',
+                                'rose' => 'Rozerood',
+                            ],
+
                         ],
 
                     ],
@@ -580,6 +698,32 @@ return [
             'undo' => 'Ongedaan maken',
         ],
 
+        'custom_blocks' => [
+
+            'actions' => [
+
+                'delete' => [
+                    'label' => 'Blok verwijderen',
+                ],
+
+                'edit' => [
+                    'label' => 'Blok bewerken',
+                ],
+
+            ],
+
+            'no_search_results_message' => 'Geen blokken gevonden.',
+
+            'search_label' => 'Blokken zoeken',
+
+            'search_prompt' => 'Blokken zoeken',
+
+        ],
+
+        'toolbar' => [
+            'label' => 'Werkbalk van de editor',
+        ],
+
     ],
 
     'select' => [
@@ -630,6 +774,14 @@ return [
 
             ],
 
+            'clear' => [
+                'label' => 'Selectie wissen',
+            ],
+
+            'remove_option' => [
+                'label' => ':label verwijderen',
+            ],
+
         ],
 
         'boolean' => [
@@ -649,10 +801,18 @@ return [
 
         'search_prompt' => 'Start met typen om te zoeken...',
 
+        'error_message' => 'De opties konden niet worden geladen. Probeer het opnieuw.',
+
+        'required_description' => 'Selecteer een optie.',
+
+        'search_label' => 'Zoeken',
+
     ],
 
     'tags_input' => [
         'placeholder' => 'Nieuwe tag',
+        'tag_added' => 'Toegevoegd: :tag',
+        'tag_removed' => 'Verwijderd: :tag',
     ],
 
     'text_input' => [
@@ -681,6 +841,36 @@ return [
         'boolean' => [
             'true' => 'Ja',
             'false' => 'Nee',
+        ],
+
+        'required_description' => 'Selecteer ten minste één optie.',
+
+    ],
+
+    'color_picker' => [
+        'panel_label' => 'Kleurkiezer',
+    ],
+
+    'date_time_picker' => [
+
+        'month_select' => [
+            'label' => 'Maand',
+        ],
+
+        'year_input' => [
+            'label' => 'Jaar',
+        ],
+
+        'hour_input' => [
+            'label' => 'Uur',
+        ],
+
+        'minute_input' => [
+            'label' => 'Minuut',
+        ],
+
+        'second_input' => [
+            'label' => 'Seconde',
         ],
 
     ],
